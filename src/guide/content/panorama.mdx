@@ -10,7 +10,7 @@ Cada petición a un agente empresarial atraviesa las mismas capas. Recorre los p
 
 <Diagram id="ecosistema" />
 
-| Capa | Qué resuelve | Opciones representativas (oct. 2026) |
+| Capa | Qué resuelve | Opciones representativas (dic. 2026) |
 |---|---|---|
 | **Modelos** | Razonamiento y decisión | Claude en Bedrock / Foundry / Agent Platform, Gemini, GPT, modelos abiertos (Workers AI, vLLM) |
 | **Acceso a modelos (LLM gateway)** | Claves, presupuestos, fallbacks, caché, auditoría | LiteLLM Proxy, Cloudflare AI Gateway, Vercel AI Gateway, Kong, Agent Router, AgentCore Gateway (inference targets) |
@@ -40,39 +40,40 @@ AWS renombró el servicio original a **Bedrock Agents Classic** y recomienda **B
 Hay más de diez frameworks serios. Estos son los que más vas a encontrar en entornos empresariales:
 
 <Cards cols={3}>
-  <Card title="Google ADK" tag="Py · TS · Go · Java" href="/guia/google-adk">
-    Agentes jerárquicos, workflows en grafo (2.x), sesiones y callbacks. Multimodelo vía LiteLLM, A2A nativo.
+  <Card title="Google ADK" tag="Py · TS · Go · Java · Kotlin" href="/guia/google-adk">
+    Agentes jerárquicos, workflows en grafo (2.x, también en Java y Kotlin desde dic. 2026), sesiones y callbacks. Multimodelo vía LiteLLM; A2A estable desde 2.14.
   </Card>
-  <Card title="AWS Strands" tag="Py · TS" href="/guia/strands-agents">
+  <Card title="AWS Strands" tag="Py · TS · Rust (preview)" href="/guia/strands-agents">
     Enfoque *model-driven* con poco código; agents-as-tools, Swarm y Graph; integración directa con AgentCore.
   </Card>
   <Card title="LangGraph" tag="Py · JS" href="/guia/langgraph">
     Grafos de estado explícitos, ejecución durable con checkpointers y human-in-the-loop de primera clase.
   </Card>
   <Card title="Microsoft Agent Framework" tag=".NET · Py" href="/guia/otros-frameworks">
-    Sucesor de Semantic Kernel y AutoGen, 1.0 GA en abril de 2026; natural en Azure/Foundry.
+    Sucesor de Semantic Kernel y AutoGen, 1.0 GA en abril de 2026 (1.29 en dic.); natural en Azure/Foundry.
   </Card>
   <Card title="OpenAI Agents SDK" tag="Py · JS" href="/guia/otros-frameworks">
-    Pocas primitivas (agents, handoffs, guardrails), sessions y tracing integrado.
+    Pocas primitivas (agents, handoffs, guardrails), sessions y tracing integrado. 0.28 en PyPI; una v1 en alpha.
   </Card>
   <Card title="Claude Agent SDK" tag="Py · TS" href="/guia/otros-frameworks">
     El harness de Claude Code como librería: herramientas de archivos/terminal, subagentes, skills, MCP.
   </Card>
 </Cards>
 
-La [comparativa de frameworks](/guia/comparativa-frameworks) incluye una tabla detallada y un diagrama de decisión.
+La [comparativa de frameworks](/guia/comparativa-frameworks) incluye una tabla detallada y un diagrama de decisión. Alrededor de los frameworks crecieron categorías propias —ejecución durable, memoria, sandboxes y automatización de navegador—, mapeadas en [otros frameworks](/guia/otros-frameworks).
 
 ## Protocolos: el gran cambio de 2025–2026
 
-Hace dos años cada framework tenía su propia forma de conectar herramientas y agentes. Hoy hay **estándares abiertos bajo gobernanza neutral**: en diciembre de 2025 la Linux Foundation creó la **Agentic AI Foundation (AAIF)**, que hoy alberga MCP, AGENTS.md, goose, A2A (desde agosto de 2026) y Agent Skills (desde octubre de 2026).
+Hace dos años cada framework tenía su propia forma de conectar herramientas y agentes. Hoy hay **estándares abiertos bajo gobernanza neutral**: en diciembre de 2025 la Linux Foundation creó la **Agentic AI Foundation (AAIF)**. Al cumplir un año (diciembre de 2026) reúne **10 proyectos** —entre ellos MCP, AGENTS.md, goose, A2A (desde agosto de 2026), Agent Router (septiembre) y Agent Skills (octubre)— y pasó de 49 miembros fundadores a **310 organizaciones**.
 
-| Protocolo | Conecta | Estado (oct. 2026) |
+| Protocolo | Conecta | Estado (dic. 2026) |
 |---|---|---|
-| [MCP](/guia/mcp) | Agente ↔ herramientas y datos | Spec `2026-07-28`: **stateless**, MRTR, extensión Tasks, OAuth 2.1 |
-| [A2A](/guia/a2a) | Agente ↔ agente | v1.0.1; Agent Cards firmadas, gRPC/JSON-RPC/REST |
-| AG-UI | Agente ↔ interfaz de usuario | Protocolo de eventos (CopilotKit) |
-| Agent Skills | Conocimiento procedimental empaquetado | Estándar abierto, adoptado por 70+ plataformas |
-| AGENTS.md | Instrucciones para agentes de código | "README para agentes", 60k+ repos |
+| [MCP](/guia/mcp) | Agente ↔ herramientas y datos | Spec `2026-07-28` (**stateless**, MRTR, OAuth 2.1); la próxima, `2027-03-30`. Extensiones oficiales con ciclo de vida: MCP Apps estable; Tasks, Skills over MCP, Events y Server Cards en beta |
+| [A2A](/guia/a2a) | Agente ↔ agente | v1.0.1 sigue siendo la última versión publicada; Agent Cards firmadas, gRPC/JSON-RPC/REST; CLI oficial `a2a` |
+| AG-UI · A2UI · MCP Apps | Agente ↔ interfaz de usuario | AG-UI (eventos, CopilotKit) en 1.0.x; A2UI (UI declarativa, Google) muestra v1.0; MCP Apps (UI en iframe desde un servidor MCP). No compiten: AG-UI transporta las otras dos |
+| Agent Skills | Conocimiento procedimental empaquetado | Proyecto de la AAIF desde oct. 2026; también se distribuye por MCP (Skills over MCP) |
+| AGENTS.md | Instrucciones para agentes de código | "README para agentes", 60k+ repos, sin versiones |
+| [Comercio agéntico](/guia/comercio-agentico) | Agente ↔ tienda y medios de pago | UCP y ACP (checkout), mandatos AP2, x402 y MPP (pago por llamada con HTTP 402) |
 
 <Callout type="tip">
 Diseña tus integraciones **con MCP desde el día uno**, aunque hoy uses un solo framework: tus herramientas quedan reutilizables por cualquier agente, IDE o plataforma, y puedes gobernarlas centralmente con un tool gateway.
@@ -94,6 +95,8 @@ Los tres hiperescaladores convergieron en la misma arquitectura: **runtime aisla
   </Card>
 </Cards>
 
+Los **laboratorios de modelos** también ofrecen su propio runtime gestionado: el Agents API de OpenAI y Claude Managed Agents de Anthropic, ambos en beta a diciembre de 2026. Ganas acceso inmediato a sus modelos y herramientas más nuevas a cambio de atarte a una familia de modelos: lo comparamos en [Plataformas de OpenAI y Anthropic](/guia/openai-anthropic).
+
 Y en el borde, **Cloudflare** ofrece agentes con estado sobre Durable Objects, AI Gateway y AI Search: ideal para agentes de cara al público con baja latencia.
 
 ## Qué cambió en 2026 (y desactualiza tutoriales)
@@ -104,8 +107,12 @@ Y en el borde, **Cloudflare** ofrece agentes con estado sobre Durable Objects, A
 2. **A2A llegó a v1.0** (marzo de 2026) con cambios incompatibles respecto de 0.3 (operaciones en PascalCase, `Part` unificado).
 3. **Renombres masivos**: Vertex AI → Gemini Enterprise Agent Platform (Agent Engine → Agent Runtime); Azure AI Foundry → Microsoft Foundry; Cloudflare AutoRAG → AI Search; LangGraph Platform → LangSmith Deployment.
 4. **ADK 2.0** (GA mayo de 2026 en Python) introduce workflows en grafo que reemplazan a los agentes de workflow clásicos; las docs se mudaron a **adk.dev**.
-5. **Los "harness" se volvieron una categoría**: agentes preconfigurados con compactación y planificación (Claude Agent SDK, Strands Harness, AgentCore Harness, Microsoft Harness Agent).
-6. **Seguridad de la cadena de suministro**: las versiones 1.82.7 y 1.82.8 de LiteLLM en PyPI fueron comprometidas (marzo de 2026). Fija versiones (`litellm>=1.84`) y verifica dependencias.
+5. **Los "harness" se volvieron una categoría** con tres familias: open source (Strands Harness, Deep Agents, OpenCode), SDKs que envuelven un agente de código (Claude Agent SDK, Codex SDK) y harnesses gestionados (AgentCore Harness, Agents API de OpenAI, Claude Managed Agents). Más en [agentes de código](/guia/agentes-de-codigo).
+6. **Seguridad de la cadena de suministro**: las versiones 1.82.7 y 1.82.8 de LiteLLM (marzo de 2026) y 1.26.1 y 1.26.2 de `agent-framework` (17 de noviembre de 2026) publicadas en PyPI eran maliciosas. Fija versiones exactas e instala desde un lockfile con hashes.
+7. **OpenAI apagó Agent Builder, la Evals API y `/v1/prompts`** el 30 de noviembre de 2026 (la Assistants API ya había cerrado en agosto). Su guía ofrece hoy cuatro caminos: Agents API, Agents SDK, Responses API y ChatKit.
+8. **MCP sumó extensiones oficiales** con ciclo de vida Experimental → Beta → Stable (Skills over MCP, Events, Server Cards, Tasks) y publicará versiones cada seis meses: la próxima es `2027-03-30`.
+9. **OWASP LLM Top 10 2026** reordenó la lista: la agencia excesiva subió a LLM03 y "Hidden Context Exposure" reemplazó a System Prompt Leakage. Revisa material que cite la numeración 2025.
+10. **Los agentes empezaron a comprar**: UCP, ACP y los mandatos de AP2 definen cómo un agente arma un carrito y demuestra que el usuario lo autorizó. Ver [comercio agéntico](/guia/comercio-agentico).
 
 </Steps>
 
@@ -124,6 +131,6 @@ Y en el borde, **Cloudflare** ofrece agentes con estado sobre Durable Objects, A
 ## Por dónde seguir
 
 <Cards cols={2}>
-  <Card title="Ruta de aprendizaje" href="/guia/ruta-de-aprendizaje">Siete niveles, de fundamentos a orquestación multiagente, con proyectos hito.</Card>
+  <Card title="Ruta de aprendizaje" href="/guia/ruta-de-aprendizaje">Siete niveles de fundamentos a orquestación multiagente, más uno optativo de agentes especializados.</Card>
   <Card title="¿Qué es un agente?" href="/guia/que-es-un-agente">El loop agéntico por dentro y la decisión workflow vs. agente.</Card>
 </Cards>

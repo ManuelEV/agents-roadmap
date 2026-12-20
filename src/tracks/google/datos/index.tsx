@@ -131,6 +131,11 @@ export default function Lesson() {
         <AuthLab />
         <LocalTerminalLab />
         <EditTerminalLab />
+        <Callout tone="info" title="Toolbox al 20-dic-2026: v1.21.0, mismo tools.yaml">
+          Entre la v1.17 y la v1.21.0 (18-dic-2026) no hubo cambios que rompan ni cambios en el formato de <code>tools.yaml</code>: lo de esta lección
+          sigue igual. Dos novedades que apuntan al mismo objetivo de mínimo privilegio: integración con Secret Manager y filtro de tools por un
+          archivo allowlist (v1.21.0), y restricción de sources y tools por variables de entorno (v1.20.0).
+        </Callout>
         <Callout tone="tip" title="La otra vía hacia 'fuera de Google': Application Integration">
           Para SaaS (Salesforce, ServiceNow, SAP, JIRA… más de 100 conectores) no uses Toolbox: <code>ApplicationIntegrationToolset</code> expone
           entidades y acciones del conector como herramientas, con OAuth gestionado por Integration Connectors. Toolbox es para bases de datos; Application
@@ -168,6 +173,7 @@ export default function Lesson() {
           { label: 'ADK · MCP Toolbox for Databases (ToolboxToolset, credenciales)', href: 'https://adk.dev/integrations/mcp-toolbox-for-databases/' },
           { label: 'MCP Toolbox · configuración de tools.yaml (sources, tools, toolsets)', href: 'https://mcp-toolbox.dev/documentation/configuration/' },
           { label: 'MCP Toolbox · documentación', href: 'https://mcp-toolbox.dev/' },
+          { label: 'MCP Toolbox · releases (v1.21.0)', href: 'https://github.com/googleapis/mcp-toolbox/releases' },
           { label: 'ADK · Application Integration toolset', href: 'https://adk.dev/integrations/application-integration/' },
           { label: 'Arquitectura de referencia: agente ADK + MCP Toolbox en Cloud Run', href: 'https://docs.cloud.google.com/architecture/single-agent-ai-system-adk-cloud-run' },
         ]}

@@ -186,7 +186,7 @@ export function LoopLab() {
     <Lab
       title="Dónde se detiene el loop"
       hint="Mueve el límite y prueba las condiciones"
-      footer={<span className="small muted">Plan de pasos y tokens simulados; las reglas de stopWhen, sus valores por defecto y prepareStep son las del AI SDK 7. Costos con precios de lista del 15-nov-2026.</span>}
+      footer={<span className="small muted">Plan de pasos y tokens simulados; las reglas de stopWhen, sus valores por defecto y prepareStep son las del AI SDK 7. Costos con precios de lista del 20-dic-2026.</span>}
     >
       <div className="vc-pa-q">
         <span className="label">pregunta</span>

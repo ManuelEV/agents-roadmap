@@ -2,31 +2,43 @@ No existe "el mejor framework de agentes". Existe el que encaja con **tu nube, t
 
 Antes de comparar, una advertencia que ahorra meses: **el framework es la decisión más reversible de tu arquitectura**. Las herramientas expuestas por MCP, los agentes remotos por A2A, las trazas en OpenTelemetry y los datos de evaluación sobreviven a un cambio de framework. Invierte primero en eso.
 
-## Tabla comparativa (noviembre de 2026)
+## Tabla comparativa (dic. 2026)
 
 | Framework | Lenguajes | Modelo multiagente | Estado y durabilidad | MCP | A2A | Lock-in | Madurez | Mejor para |
 |---|---|---|---|---|---|---|---|---|
-| **Google ADK** | Py, TS, Go, Java, Kotlin | `sub_agents`, `AgentTool`, grafos `Workflow` 2.0 | Sessions, State, Memory, Artifacts; HITL en grafos | Sí (`McpToolset`) | Sí | Bajo-medio | Alta (Py 2.14) | GCP, multilenguaje, ADK + Bedrock vía LiteLLM |
-| **AWS Strands** | Py, TS | Agents as Tools, Swarm, Graph, Workflow | Session managers, AgentCore Memory | Sí (`MCPClient`) | Sí | Bajo-medio | Alta (Py 1.65) | AWS/Bedrock, producir rápido |
-| **LangGraph** | Py, JS | Grafos, subgrafos, supervisor, handoffs | Checkpointers, interrupts, durable execution | Sí | No verificado | Bajo | Muy alta (1.2) | Control explícito, HITL, durabilidad |
-| **OpenAI Agents SDK** | Py, JS | Handoffs, agents as tools | Sessions; durable con Temporal | Sí | No verificado | Medio | Media (0.24) | Modelos OpenAI, primitivas simples |
-| **Claude Agent SDK** | Py, TS | Subagentes | Sessions con resume/fork | Sí | No verificado | Alto (Claude) | Media-alta | Agentes sobre archivos y código |
-| **MS Agent Framework** | .NET, Py, Go (preview) | Workflows, handoff, group chat, Magentic | Checkpointing, HITL | Sí | Sí (paquete beta) | Medio | Alta (GA; Py 1.26) | .NET, Azure, M365 |
-| **CrewAI** | Py | Crews (secuencial/jerárquico), Flows | Estado de Flow | Sí | No verificado | Bajo | Alta | Prototipos multiagente por roles |
-| **LlamaIndex** | Py, TS | `AgentWorkflow` | Contexto del workflow | Sí | No verificado | Bajo | Alta | RAG y documentos |
-| **Pydantic AI v2** | Py | Delegación, Pydantic Graph | Durable (Temporal, DBOS, Prefect, Restate) | Sí | No verificado | Bajo | Alta (v2) | Salidas tipadas, DI, testabilidad |
-| **Mastra** | TS | Agentes + workflows | Memoria y storage | No verificado | No verificado | Bajo | Media-alta | Equipos full-stack JS |
-| **Vercel AI SDK** | TS | `ToolLoopAgent`, subagentes como tools | En memoria; durable con `WorkflowAgent` (Vercel Workflows) | Sí | No verificado | Bajo | Alta (v7) | Agentes en apps web |
-| **Cloudflare Agents** | TS | Agentes como Durable Objects | Nativo (DO + SQLite) | Sí | No verificado | Alto | Media (0.x) | Estado por entidad, tiempo real, edge |
+| **Google ADK** | Py, TS, Go, Java, Kotlin (las cinco en 2.x) | `sub_agents`, `AgentTool`, grafos `Workflow` 2.0 | Sessions, State, Memory, Artifacts; HITL en grafos | Sí (`McpToolset`) | Sí (estable desde 2.14) | Bajo-medio | Alta (Py 2.17) | GCP, multilenguaje, ADK + Bedrock vía LiteLLM |
+| **AWS Strands** | Py, TS, Rust (preview) | Agents as Tools, Swarm, Graph, Workflow | Session managers, AgentCore Memory | Sí (`MCPClient`) | Sí | Bajo-medio | Alta (Py 1.70) | AWS/Bedrock, producir rápido |
+| **LangGraph** | Py, JS | Grafos, subgrafos, supervisor, handoffs | Checkpointers, interrupts, durable execution | Sí | En el servidor (endpoint A2A de LangSmith Agent Server); en la librería, no verificado | Bajo | Muy alta (1.3) | Control explícito, HITL, durabilidad |
+| **OpenAI Agents SDK** | Py, JS | Handoffs, agents as tools | Sessions; durable con Temporal | Sí | Cliente opcional (Py 0.28, JS 0.24) | Medio | Media (0.28; v1 en alpha) | Modelos OpenAI, primitivas simples |
+| **Claude Agent SDK** | Py, TS | Subagentes | Sessions con resume/fork | Sí | No verificado | Alto (Claude) | Media-alta (0.x) | Agentes sobre archivos y código |
+| **MS Agent Framework** | .NET, Py, Go (preview) | Workflows, handoff, group chat, Magentic | Checkpointing, HITL; Durable Extension GA | Sí | Sí (.NET en RC) | Medio | Alta (GA; 1.29) | .NET, Azure, M365 |
+| **CrewAI** | Py | Crews (secuencial/jerárquico), Flows | Estado de Flow | Sí | No verificado | Bajo | Alta (1.15) | Prototipos multiagente por roles |
+| **LlamaIndex** | Py (TS: sin releases en npm desde dic. 2025) | `AgentWorkflow` | Contexto del workflow | Sí | No verificado | Bajo | Alta (core 0.14) | RAG y documentos |
+| **Pydantic AI v2** | Py | Delegación, Pydantic Graph | Durable con diez motores (Temporal, DBOS, Prefect, Restate, AWS Lambda…) | Sí | No verificado | Bajo | Alta (2.83) | Salidas tipadas, DI, testabilidad |
+| **Mastra** | TS | Agentes + workflows | Memoria y storage; Workers (beta) | Sí (servidor MCP incorporado) | No verificado | Bajo | Media-alta (1.91) | Equipos full-stack JS |
+| **Vercel AI SDK** | TS | `ToolLoopAgent`, subagentes como tools | En memoria; durable con `WorkflowAgent` o con `HarnessAgent` v2 + `world` (experimental) | Sí | No verificado | Bajo | Alta (7.1) | Agentes en apps web |
+| **Cloudflare Agents** | TS | Agentes como Durable Objects; harnesses (Pi, OpenCode, Think) | Nativo (DO + SQLite) | Sí | No verificado | Alto | Media (0.37) | Estado por entidad, tiempo real, edge |
 
-"No verificado" significa que no confirmamos soporte nativo en la documentación oficial durante esta revisión; en casi todos los casos puedes integrar A2A con el SDK oficial del protocolo, aunque sea con más código.
+"No verificado" significa que no confirmamos soporte nativo en la documentación oficial durante esta revisión (20-12-2026); en casi todos los casos puedes integrar A2A con el SDK oficial del protocolo, aunque sea con más código.
+
+Lo que cambió en la tabla desde noviembre:
+
+- **ADK**: A2A dejó de ser experimental en la 2.14.0 (07-11-2026), y ADK 2.0 llegó a Kotlin (07-12-2026) y a Java (14-12-2026) con graph workflows.
+- **Strands**: hay SDK y harness en Rust como *developer preview* (0.1.0). El paquete `strands-agents-tools` quedó deprecado: `from strands_tools import ...` falla desde la 0.9.0 (04-11-2026) y las herramientas viven ahora en `strands.vended_tools.*`. Detalle en [Strands](/guia/strands-agents).
+- **OpenAI Agents SDK**: la línea 0.x sigue en PyPI (0.28.0); existe una v1 en alpha que cambia el namespace y el loop. Detalle en [otros frameworks](/guia/otros-frameworks).
+- **Microsoft Agent Framework**: va en 1.29.0. Las versiones 1.26.1 y 1.26.2 del paquete de PyPI fueron maliciosas (ver la nota de cadena de suministro más abajo).
+- **LlamaIndex**: el paquete npm `llamaindex` no publica desde el 02-12-2025; el estado de la variante TypeScript está a confirmar en su documentación.
+- **Mastra**: MCP pasó de "no verificado" a confirmado (servidor MCP incorporado desde el 17-11-2026); además sumó Mastra Workers en beta.
+- **Pydantic AI**: la documentación lista diez motores de ejecución durable, no cuatro.
+- **Vercel AI SDK y Cloudflare Agents**: la durabilidad del AI SDK ya no depende solo de `WorkflowAgent` (`HarnessAgent` v2 es durable con un `world`, aún experimental), y el Agents SDK de Cloudflare ahora maneja harnesses (Pi, OpenCode, Think).
+- **Claude Agent SDK**: sin cambios de API; Managed Agents, su versión alojada, ya corre también self-hosted y en Amazon Bedrock (beta).
 
 ### Cómo leer las columnas
 
 - **Modelo multiagente**: lo que importa es **quién decide el siguiente paso**. En un grafo decide tu código; en handoffs, transferencias o Swarm decide el LLM. Los frameworks maduros ofrecen ambos.
 - **Estado y durabilidad**: ¿puede el agente pausarse tres días esperando una aprobación y reanudar en otro servidor? LangGraph, Microsoft Agent Framework, los grafos de ADK 2.0 y Pydantic AI con Temporal están diseñados para eso; en otros lo construyes tú.
 - **Lock-in**: no se trata solo de licencia (todos son open source salvo matices), sino de **cuánto te ata a un proveedor de modelos o de nube**. Claude Agent SDK solo funciona con Claude; Cloudflare Agents solo en Cloudflare.
-- **Madurez**: versión, ritmo de cambios *breaking* y comunidad. Los 0.x (OpenAI Agents SDK, Cloudflare Agents) cambian más.
+- **Madurez**: versión, ritmo de cambios *breaking* y comunidad. Los 0.x (OpenAI Agents SDK, Claude Agent SDK, Cloudflare Agents) cambian más.
 
 ## Guía de decisión por contexto
 
@@ -38,7 +50,7 @@ Antes de comparar, una advertencia que ahorra meses: **el framework es la decisi
     **Google ADK** con Agent Runtime, Sessions y Memory Bank, Agent Gateway y Agent Registry. Para flujos estrictos, los grafos `Workflow` de ADK 2.0 evitan sumar LangGraph.
   </Card>
   <Card title="Azure, .NET y Microsoft 365" tag="Microsoft">
-    **Microsoft Agent Framework** (1.0 GA) con Foundry Agent Service: hosted agents, Toolboxes MCP, identidad Entra y publicación en Teams/Copilot.
+    **Microsoft Agent Framework** (GA desde abril de 2026, hoy 1.29) con Foundry Agent Service: hosted agents, Toolboxes MCP, identidad Entra y publicación en Teams/Copilot. Fija la versión del paquete de Python.
   </Card>
   <Card title="TypeScript y edge" tag="JS/TS">
     **Mastra** si quieres un framework completo; **Vercel AI SDK** si el agente vive en una app Next.js; **Cloudflare Agents** si necesitas estado por usuario y tiempo real en el edge.
@@ -47,7 +59,7 @@ Antes de comparar, una advertencia que ahorra meses: **el framework es la decisi
     **LlamaIndex** por su ecosistema de ingesta, índices y query engines. Combínalo con otro orquestador si el flujo crece. Ver [RAG](/guia/rag).
   </Card>
   <Card title="HITL fuerte y durabilidad" tag="control">
-    **LangGraph** (interrupts + checkpointers), **Microsoft Agent Framework** workflows, **ADK 2.0** grafos, o **Pydantic AI / OpenAI Agents SDK + Temporal** para workflows de días.
+    **LangGraph** (interrupts + checkpointers), **Microsoft Agent Framework** workflows, **ADK 2.0** grafos, o un motor durable externo: Temporal tiene integraciones GA con ADK, Strands, LangGraph, OpenAI Agents SDK y el AI SDK de Vercel. Ver [orquestación avanzada](/guia/orquestacion-avanzada).
   </Card>
 </Cards>
 
@@ -61,7 +73,7 @@ Algunos matices que el diagrama simplifica:
 
 - **Multinube o sin nube dominante**: ADK, LangGraph y Strands son portables. Elige por lenguaje y estilo (grafos vs. model-driven), y pon un **AI gateway** (LiteLLM, Agent Router) entre el agente y los modelos. Ver [gateways](/guia/gateways).
 - **Agentes sobre código o archivos**: si el agente revisa repositorios, edita documentos o automatiza tareas de ingeniería, el **Claude Agent SDK** suele ganar aunque estés en cualquier nube: corre con Claude en Bedrock, Google Cloud o Foundry.
-- **Prototipo de una semana para negocio**: CrewAI u OpenAI Agents SDK producen demos rápidas; antes de producción, re-evalúa con esta misma tabla.
+- **Prototipo de una semana para negocio**: CrewAI u OpenAI Agents SDK producen demos rápidas; antes de producción, re-evalúa con esta misma tabla. El constructor visual Agent Builder de OpenAI ya no es una opción: se apagó el 30-11-2026.
 
 ## Framework y runtime son decisiones distintas
 
@@ -70,6 +82,19 @@ En 2026 los grandes runtimes gestionados son **agnósticos de framework**: Agent
 <Diagram id="comparativa-runtimes" />
 
 Esto cambia la conversación: no necesitas Strands para usar AgentCore ni ADK para usar Google Cloud. Decide el **framework** por equipo y tipo de flujo, y el **runtime** por dónde están tus datos, tu identidad corporativa y tus modelos. Los detalles de cada plataforma están en [AWS Bedrock y AgentCore](/guia/aws-bedrock-agentcore), [Google Agent Platform](/guia/google-agent-platform) y [Microsoft Foundry y Cloudflare](/guia/microsoft-foundry-cloudflare).
+
+### La tercera opción: un harness administrado
+
+En 2026 apareció un camino que no es ni framework ni runtime: el proveedor aloja **el loop completo y su sandbox**, y tú declaras modelo, instrucciones, herramientas y skills. No escribes el agente; lo configuras.
+
+| Harness administrado | Qué es | Estado (20-12-2026) |
+|---|---|---|
+| **AgentCore harness** (AWS) | Loop administrado sobre Strands; cada sesión corre en un microVM con filesystem y shell; admite modelos de Bedrock, OpenAI, Gemini o compatibles con LiteLLM; exportable a código Strands | GA |
+| **OpenAI Agents API** | Harness de Codex gestionado, con sesiones durables, conexiones MCP y sandboxes | Beta pública desde el 10-09-2026 |
+| **Managed Agents en la Gemini API** | Una llamada a la Interactions API aprovisiona un agente con sandbox Linux remoto | Preview |
+| **Claude Managed Agents** | El harness de Claude Code alojado; en la nube de Anthropic, self-hosted (12-11-2026) o en Amazon Bedrock (beta, 01-12-2026) | Beta |
+
+Encaja cuando el agente es de propósito general (archivos, shell, código) y prefieres no operar sandbox ni sesiones. A cambio, el control del flujo es menor que con un grafo propio y el acoplamiento con el proveedor es mayor: aplica los mismos criterios de *lock-in* de la tabla.
 
 <Callout type="info" title="Ejemplo: un equipo ADK en una empresa AWS">
 Un equipo que eligió **Google ADK** por su modelo de agentes y evaluación integrada, pero cuya empresa estandarizó en **AWS**, no tiene que elegir: usa Claude en Bedrock vía LiteLLM (idealmente a través de un proxy LiteLLM como AI gateway) y despliega en **AgentCore Runtime** con el sample oficial. La [arquitectura ADK + gateway + Bedrock](/guia/arquitectura-de-referencia) muestra el diseño completo.
@@ -103,6 +128,16 @@ Leer documentación no alcanza: los problemas aparecen al integrar herramientas 
 | Evaluación | ¿Hay soporte de evals o es fácil integrarlo en CI? | Imposible reproducir una ejecución |
 | Seguridad | ¿Hooks/callbacks para políticas, filtrado de tools, secretos fuera del código? | Credenciales en el prompt o en el agente |
 | Operación | ¿Ritmo de breaking changes? ¿Changelog claro? ¿Soporte del runtime objetivo? | Versiones 0.x sin guía de migración |
+| Cadena de suministro | ¿Las dependencias están fijadas a una versión exacta y se instalan desde un lockfile con hashes? | `pip install paquete` sin versión en la imagen de producción |
+
+<Callout type="danger" title="Cadena de suministro: dos incidentes en 2026">
+Los paquetes de agentes manejan credenciales de modelos, nubes y sistemas internos, y eso los vuelve un blanco. En 2026 hubo dos incidentes confirmados en PyPI:
+
+- **LiteLLM** (24-03-2026): las versiones 1.82.7 y 1.82.8 contuvieron código no autorizado. La documentación de ADK pide `litellm>=1.84` y rotar credenciales si se instalaron.
+- **Microsoft Agent Framework** (17-11-2026): las versiones 1.26.1 y 1.26.2 del meta-paquete `agent-framework` se subieron sin autorización, con código que roba credenciales (advisory PYSEC-2026-4388). PyPI las eliminó; la 1.26.0 y anteriores, los demás paquetes de Python, .NET y Semantic Kernel no se vieron afectados.
+
+Tres prácticas que valen para cualquier framework: **fija versiones exactas** (nada de rangos abiertos en producción), **instala desde un lockfile con hashes** y **espera antes de adoptar** una versión recién publicada. Si instalaste una versión comprometida, trata el entorno como comprometido: rota todas las credenciales y reconstruye desde una imagen limpia.
+</Callout>
 
 <Callout type="warning" title="Errores típicos al elegir">
 - **Elegir por estrellas en GitHub** o por la demo más vistosa, no por el caso de uso.
@@ -116,7 +151,8 @@ Leer documentación no alcanza: los problemas aparecen al integrar herramientas 
 
 - No hay framework universal: decide por **nube, lenguaje, control del flujo y equipo**.
 - Control explícito y HITL fuerte → **LangGraph**, grafos de **ADK 2.0** o **Microsoft Agent Framework**. Model-driven en AWS → **Strands**. GCP → **ADK**. .NET → **Agent Framework**. TS → **Mastra / Vercel / Cloudflare**.
-- **Framework y runtime son decisiones separadas**: AgentCore, Agent Runtime y Foundry hosted agents son agnósticos.
+- **Framework y runtime son decisiones separadas**: AgentCore, Agent Runtime y Foundry hosted agents son agnósticos. Los **harnesses administrados** son una tercera opción.
+- **Fija versiones y verifica hashes**: en 2026 hubo paquetes maliciosos de LiteLLM y de `agent-framework` en PyPI.
 - MCP, A2A y OpenTelemetry hacen reversible la elección del framework.
 - Valida con una **PoC de 2 semanas**, mismo modelo, mismas herramientas MCP y los mismos 20-30 evals.
 

@@ -101,8 +101,9 @@ export default function Lesson() {
         </p>
         <TraceLab />
         <Callout tone="info" title="Convenciones en evolución">
-          A octubre de 2026 las convenciones GenAI siguen en estado <em>Development</em>: los nombres pueden cambiar (ya pasó: <code>gen_ai.system</code> se
-          renombró <code>gen_ai.provider.name</code>). Fija la versión de tu librería de instrumentación. Los atributos <code>app.*</code> de la traza son propios,
+          A diciembre de 2026 las convenciones GenAI siguen en estado <em>Development</em>, aunque su repositorio ya publicó un primer release
+          etiquetado (v0.1.0): los nombres pueden cambiar (ya pasó: <code>gen_ai.system</code> se renombró <code>gen_ai.provider.name</code>). Fija la
+          versión de las convenciones y de tu librería de instrumentación. Los atributos <code>app.*</code> de la traza son propios,
           no parte del estándar. Tiempos, IDs y conteos son simulados.
         </Callout>
         <details className="observabilidad-details">

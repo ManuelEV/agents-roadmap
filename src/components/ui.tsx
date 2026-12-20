@@ -152,7 +152,7 @@ export function DocLink({ href, children }: { href: string; children: ReactNode 
 export function Sources({ items }: { items: { label: string; href: string }[] }) {
   return (
     <div className="sources">
-      <div className="label">Fuentes verificadas (nov-2026)</div>
+      <div className="label">Fuentes oficiales</div>
       <ul>
         {items.map((s) => (
           <li key={s.href}>

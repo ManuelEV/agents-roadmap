@@ -515,7 +515,7 @@ export const LAYERS: { id: string; title: string; api: string; tone: Tone; what:
     title: 'Memory · corto plazo',
     api: 'CreateEvent / ListEvents',
     tone: 'memory',
-    what: 'Eventos crudos por actorId + sessionId, retenidos hasta 365 días.',
+    what: 'Eventos crudos por actorId + sessionId, retenidos el plazo que fijes en la memoria: hasta 10 años desde el 17-nov-2026 (antes, 1 año).',
     by: {
       turn: [true, 'Cada turno es un evento más.'],
       vm: [true, 'Los eventos viven en el servicio, no en la microVM.'],
@@ -550,7 +550,7 @@ session_manager = SnapshotSessionManager(
 agent = Agent(
     session_manager=session_manager,                                          # qué se guarda
     conversation_manager=SlidingWindowConversationManager(window_size=10),    # qué entra a la ventana
-)
+)   # conversation_manager: deprecado en Strands 1.70.0, se elimina en la v2.0.0
 `
 
 /* -------------------------------------------------------------------------- */

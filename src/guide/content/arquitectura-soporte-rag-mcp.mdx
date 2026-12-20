@@ -243,13 +243,13 @@ El traspaso debe incluir un **resumen estructurado** para que el ejecutivo no te
 
 Un asistente de soporte tiene **dos superficies de inyección**: lo que escribe el cliente y lo que el agente lee (documentos de la KB, notas del CRM escritas por otros clientes, descripciones de productos). Las defensas, en capas:
 
-| Riesgo (OWASP) | Defensa |
+| Riesgo (OWASP LLM Top 10 2026) | Defensa |
 |---|---|
 | Prompt injection directa (LLM01) | Guardrail de entrada (filtro de prompt attack), instrucciones claras, herramientas con mínimo privilegio |
 | Inyección indirecta vía KB o CRM (LLM01) | Contenido recuperado delimitado y marcado como datos; ingesta solo desde fuentes curadas; las escrituras dependen de política, no del texto |
 | Fuga de datos sensibles (LLM02) | Enmascarado de PII en entrada y logs; herramientas que devuelven solo campos necesarios; filtro por `customer_id` en el servidor |
-| Agencia excesiva (LLM06) | Herramientas de escritura acotadas, umbrales, aprobación humana, idempotencia |
-| Desinformación (LLM09) | Citas obligatorias, *contextual grounding* en la salida, temas denegados (asesoría legal) |
+| Agencia excesiva (LLM03; LLM06 en 2025) | Herramientas de escritura acotadas, umbrales, aprobación humana, idempotencia |
+| Desinformación (LLM07; LLM09 en 2025) | Citas obligatorias, *contextual grounding* en la salida, temas denegados (asesoría legal) |
 
 Bedrock Guardrails cubre buena parte con un solo recurso: filtros de contenido con **prompt attack**, PII por tipo o regex (bloquear o enmascarar), temas denegados y **contextual grounding** sobre la respuesta y sus fuentes. Con `ApplyGuardrail` se aplica sin importar qué modelo o framework uses. Recuerda que el MCP 2026-07-28 también considera **no confiables** las descripciones de herramientas: incorpora servidores MCP solo desde un catálogo aprobado.
 

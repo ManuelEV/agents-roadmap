@@ -1,8 +1,11 @@
 import type { Tone } from '@/components/ui'
 
-/* Todos los datos salen de docs/research/vercel-2026-11.md (verificado el 2026-11-15). */
+/* Los datos salen de docs/research/vercel-2026-11.md (2026-11-15) y del delta
+   docs/research/delta-2026-12/frameworks-vercel.md (verificado el 2026-12-20). */
 
-export const PRICE_DATE = '15-nov-2026'
+export const PRICE_DATE = '20-dic-2026'
+/** Día en que se vieron las versiones en npm. */
+export const PKG_DATE = '20-dic-2026'
 
 /* -------------------------------------------------------------------------- */
 /* Lab 1 · Mapa por capas                                                      */
@@ -43,7 +46,7 @@ export const PIECES: Piece[] = [
       'useChat hace POST a /api/chat y pinta la respuesta mientras llega. Cada mensaje trae parts ordenadas: texto, llamadas a tools con su estado, pasos. No guarda nada: el historial lo persistes tú.',
     status: 'Estable',
     since: 'Vigente en v7',
-    pkg: '@ai-sdk/react@4.0.177',
+    pkg: '@ai-sdk/react@4.0.211',
     docs: 'https://ai-sdk.dev/docs/ai-sdk-ui/overview',
     lesson: 'interfaz',
   },
@@ -54,7 +57,7 @@ export const PIECES: Piece[] = [
     tone: 'user',
     what: 'Componentes React (sobre shadcn/ui) para interfaces de chat.',
     detail:
-      'Piezas prearmadas como Message o MessageResponse. Ojo: la propia documentación avisa que se muda a shadcn/ui y que el paquete ai-elements queda deprecado a fines de noviembre de 2026; en proyectos nuevos se instala desde shadcn/ui.',
+      'Piezas prearmadas como Message o MessageResponse. Ojo: la propia documentación avisa que se muda a shadcn/ui y anunció la deprecación del paquete ai-elements para fines de noviembre de 2026. Al 20-dic-2026 el aviso sigue publicado y el paquete de npm no está marcado como deprecado (estado a confirmar en la documentación); para proyectos nuevos la documentación pide instalarlo desde shadcn/ui.',
     status: 'Se muda a shadcn/ui',
     since: '2025-08-06',
     pkg: 'ai-elements@1.9.1',
@@ -68,10 +71,10 @@ export const PIECES: Piece[] = [
     tone: 'user',
     what: 'Un solo código para bots en Slack, Teams, Google Chat, Discord, Telegram o WhatsApp.',
     detail:
-      'Si tu "interfaz" no es una web sino un canal de mensajería, esta es la pieza. Es open source; el blog del 2026-03-19 lo presentó como beta pública (estado actual a confirmar en la documentación).',
-    status: 'Open source · beta pública (mar-2026)',
+      'Si tu "interfaz" no es una web sino un canal de mensajería, esta es la pieza. Es open source (MIT); el blog del 2026-03-19 lo presentó como beta pública. Su sitio ya no dice «beta», pero no hay anuncio de disponibilidad general: estado a confirmar en la documentación.',
+    status: 'Open source · estado formal a confirmar',
     since: '2026-03-19',
-    pkg: 'chat@4.45.0',
+    pkg: 'chat@4.49.0',
     docs: 'https://chat-sdk.dev',
   },
   {
@@ -81,10 +84,10 @@ export const PIECES: Piece[] = [
     tone: 'model',
     what: 'generateText, streamText, tools, salida estructurada, middleware y telemetría.',
     detail:
-      'El paquete ai: la capa que llama al modelo y ejecuta tus tools. La versión 7 exige Node.js 22 o superior y es solo ESM. Todo lo demás del SDK se apoya aquí.',
-    status: 'Estable · v7',
-    since: '7.0.0 el 2026-06-25',
-    pkg: 'ai@7.0.173',
+      'El paquete ai: la capa que llama al modelo y ejecuta tus tools. La versión 7 exige Node.js 22 o superior y es solo ESM. Todo lo demás del SDK se apoya aquí. La 7.1 es un minor: no renombró ninguna API estable y sumó opciones al loop (toolCallConcurrency, onStepError, toolSearch) más varias experimentales (steering, code mode, experimental_decide). generateObject y streamObject siguen exportados pero deprecados: la salida estructurada va en output.',
+    status: 'Estable · v7.1',
+    since: '7.0.0 el 2026-06-25 · 7.1.0 el 2026-12-03',
+    pkg: 'ai@7.1.15',
     docs: 'https://ai-sdk.dev/docs/ai-sdk-core/overview',
     lesson: 'primer-agente',
   },
@@ -98,7 +101,7 @@ export const PIECES: Piece[] = [
       'Lo que en Google es LlmAgent de ADK. Corre entero dentro del proceso: si el proceso muere, se pierde el progreso. Por defecto corta a los 20 pasos. Se sirve a la interfaz con createAgentUIStreamResponse.',
     status: 'Estable',
     since: 'Vigente en v7',
-    pkg: 'ai@7.0.173',
+    pkg: 'ai@7.1.15',
     docs: 'https://ai-sdk.dev/docs/agents/building-agents',
     lesson: 'primer-agente',
   },
@@ -109,10 +112,10 @@ export const PIECES: Piece[] = [
     tone: 'model',
     what: 'Agente durable que corre dentro de un workflow.',
     detail:
-      'Reemplaza a DurableAgent. Las tools marcadas con "use step" son pasos con reintentos; el agente puede suspenderse esperando una aprobación y seguir días después. Requiere workflow@5.',
+      'Reemplaza a DurableAgent. Las tools marcadas con "use step" son pasos con reintentos; el agente puede suspenderse esperando una aprobación y seguir días después. Requiere workflow@5. stream() no trae tope de pasos; generate(), que llegó con AI SDK 7.1, corre sin streaming y se detiene a los 20 pasos por defecto.',
     status: 'Estable',
     since: 'AI SDK 7 (2026-06-25)',
-    pkg: '@ai-sdk/workflow@2.0.105',
+    pkg: '@ai-sdk/workflow@2.0.137',
     docs: 'https://ai-sdk.dev/docs/agents/workflow-agent',
     lesson: 'produccion',
   },
@@ -123,10 +126,10 @@ export const PIECES: Piece[] = [
     tone: 'model',
     what: 'Corre un harness completo (Claude Code, Codex, Pi…) detrás de la API del AI SDK.',
     detail:
-      'Usa un adaptador por harness y una sesión que es dueña del estado. Devuelve los mismos tipos que generateText y streamText. Los paquetes son experimentales: la documentación avisa que habrá cambios incompatibles.',
-    status: 'Experimental',
-    since: '2026-06-12',
-    pkg: '@ai-sdk/harness@1.0.184',
+      'Usa un adaptador por harness y una sesión que es dueña del estado. Devuelve los mismos tipos que generateText y streamText. La versión 2 (2026-12-16) trae durabilidad nativa: con un world del Workflow SDK y un id estable la sesión sobrevive a un reinicio; sin world corre en memoria. Es un cambio incompatible: getSandboxSession pasó a ser obligatorio y las sesiones guardadas con la v1 no se reanudan. Los paquetes siguen siendo experimentales: la documentación avisa que habrá más cambios incompatibles.',
+    status: 'Experimental · v2',
+    since: '2026-06-12 · v2 el 2026-12-16',
+    pkg: '@ai-sdk/harness@2.0.8',
     docs: 'https://ai-sdk.dev/docs/ai-sdk-harnesses/overview',
   },
   {
@@ -136,10 +139,10 @@ export const PIECES: Piece[] = [
     tone: 'tool',
     what: 'createMCPClient convierte tools de un servidor MCP en tools del AI SDK; mcp-handler crea un servidor MCP en una ruta de Next.js.',
     detail:
-      'El cliente es liviano: descubre tools, recursos y prompts. Hay que cerrarlo al terminar. mcp-handler sirve para escribir tu propio servidor; no es un toolbox de bases de datos listo.',
+      'El cliente es liviano: descubre tools, recursos y prompts. Hay que cerrarlo al terminar. mcp-handler sirve para escribir tu propio servidor; no es un toolbox de bases de datos listo. Desde diciembre de 2026 trae además un puente experimental a WebMCP, que todavía es un borrador de un Community Group.',
     status: 'Disponible',
     since: 'mcp-handler 2.0.0 el 2026-07-29',
-    pkg: '@ai-sdk/mcp@2.0.99 · mcp-handler@2.4.0',
+    pkg: '@ai-sdk/mcp@2.0.119 · mcp-handler@2.6.0',
     docs: 'https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools',
     lesson: 'primer-agente',
   },
@@ -150,10 +153,10 @@ export const PIECES: Piece[] = [
     tone: 'data',
     what: 'Funciones durables con las directivas "use workflow" y "use step". Open source.',
     detail:
-      'Antes se llamaba Workflow DevKit. Escribes código async normal; el SDK lo reproduce desde un log de eventos, reintenta pasos y puede dormir días sin consumir cómputo. El mismo código corre en local, en Vercel o en otra infraestructura.',
+      'Antes se llamaba Workflow DevKit. Escribes código async normal; el SDK lo reproduce desde un log de eventos, reintenta pasos y puede dormir días sin consumir cómputo. El mismo código corre en local, en Vercel o en otra infraestructura. Desde workflow 5.8 el motor usa ejecución especulativa por defecto y puede volver a ejecutar un step: cada step tiene que ser idempotente.',
     status: 'Estable',
     since: 'Beta 2025-10-23 · estable 2026-04-16',
-    pkg: 'workflow@5.5.0',
+    pkg: 'workflow@5.13.1',
     docs: 'https://workflow-sdk.dev',
     lesson: 'produccion',
   },
@@ -164,10 +167,10 @@ export const PIECES: Piece[] = [
     tone: 'model',
     what: 'Framework open source "filesystem-first" para agentes backend durables, sobre el AI SDK.',
     detail:
-      'Para cuando quieres el agente de producción completo (canales, cron, aprobaciones, memoria, eve eval) sin armar las piezas. En npm la versión latest es una release candidate; su estado formal está a confirmar en la documentación.',
-    status: 'Release candidate en npm',
-    since: '2026-06-17',
-    pkg: 'eve@1.0.0-rc.18',
+      'Para cuando quieres el agente de producción completo (canales, cron, aprobaciones, memoria, eve eval) sin armar las piezas. Es de disponibilidad general desde el 2026-11-17 (eve@1.0.0), con licencia Apache-2.0, y pide Node.js 24 o superior.',
+    status: 'GA · open source',
+    since: 'Presentado 2026-06-17 · GA 2026-11-17',
+    pkg: 'eve@1.21.0',
     docs: 'https://ai-sdk.dev/docs/agents/eve',
   },
   {
@@ -180,7 +183,7 @@ export const PIECES: Piece[] = [
       'Vive en https://ai-gateway.vercel.sh. En el AI SDK es el proveedor por defecto: un string "proveedor/modelo" ya pasa por él. Hace ruteo, fallbacks, presupuestos y registro de costos. No hace falta desplegar en Vercel para usarlo. Es un proxy de modelos: no gobierna tools ni agentes.',
     status: 'GA · todos los planes',
     since: 'GA 2025-08-21',
-    pkg: '@ai-sdk/gateway@4.0.146',
+    pkg: '@ai-sdk/gateway@4.0.176',
     docs: 'https://vercel.com/docs/ai-gateway',
     lesson: 'produccion',
   },
@@ -217,10 +220,10 @@ export const PIECES: Piece[] = [
     tone: 'tool',
     what: 'microVMs aisladas para ejecutar código no confiable o generado por el agente.',
     detail:
-      'Lo que en Google es Code Execution. Es un producto general de microVMs: creas el sandbox, corres comandos, lo detienes. La memoria se cobra aunque la CPU esté inactiva: detenlo al terminar.',
+      'Lo que en Google es Code Execution. Es un producto general de microVMs: creas el sandbox, corres comandos, lo detienes. La memoria se cobra aunque la CPU esté inactiva: detenlo al terminar. Desde @vercel/sandbox 5 (2026-11-25) ya no existe la opción runtime: el sandbox se crea siempre desde una imagen (image; por defecto vercel/sandbox/universal).',
     status: 'GA',
     since: 'GA 2026-01-30',
-    pkg: '@vercel/sandbox@4.0.0',
+    pkg: '@vercel/sandbox@5.4.1',
     docs: 'https://vercel.com/docs/vercel-sandbox',
     lesson: 'produccion',
   },
@@ -234,7 +237,7 @@ export const PIECES: Piece[] = [
       'Protegen el endpoint, no el contenido: frenan bots y abuso de requests. No detectan prompt injection ni datos sensibles; eso lo construyes tú. Los contadores del rate limit son por región.',
     status: 'BotID GA · todos los planes',
     since: 'BotID GA 2025-06-25',
-    pkg: 'botid@1.5.13',
+    pkg: 'botid@1.5.16',
     docs: 'https://vercel.com/docs/botid',
     lesson: 'produccion',
   },
@@ -248,9 +251,22 @@ export const PIECES: Piece[] = [
       'El AI SDK emite OpenTelemetry desde el paquete @ai-sdk/otel. El gateway registra cada request: modelo, intentos por proveedor, latencia, tokens y costo. Todo es exportable a terceros.',
     status: 'Todos los planes',
     since: 'Telemetría en @ai-sdk/otel desde v7',
-    pkg: '@ai-sdk/otel@1.0.173',
+    pkg: '@ai-sdk/otel@1.0.206',
     docs: 'https://vercel.com/docs/observability',
     lesson: 'produccion',
+  },
+  {
+    id: 'board',
+    layer: 'platform',
+    name: 'Vercel Board',
+    tone: 'system',
+    what: 'Mensajería y tareas para coordinar agentes y personas entre distintos harnesses.',
+    detail:
+      'Una primitiva nueva, presentada el 2026-11-18: CLI (vercel board), SDK y sincronización con Slack y GitHub. Funciona con Claude Code, Codex, Pi, OpenCode, eve y otros. Es experimental, y gratis mientras lo sea.',
+    status: 'Experimental · todos los planes',
+    since: '2026-11-18',
+    pkg: '@vercel/board@0.87.1',
+    docs: 'https://vercel.com/docs/board',
   },
 ]
 
@@ -273,7 +289,7 @@ export const NEEDS: Need[] = [
     id: 'framework',
     need: 'Un framework para el loop del agente',
     tone: 'model',
-    vercel: { have: 'si', piece: 'AI SDK · ToolLoopAgent', note: 'Equivalentes en concepto. ADK es Python primero; el AI SDK es TypeScript.' },
+    vercel: { have: 'si', piece: 'AI SDK · ToolLoopAgent', note: 'Equivalentes en concepto. ADK es Python primero; el AI SDK es TypeScript (existe un AI SDK para Python, en beta).' },
     google: { have: 'si', piece: 'ADK · LlmAgent' },
   },
   {
@@ -364,7 +380,7 @@ export const NEEDS: Need[] = [
     id: 'evals',
     need: 'Un framework de evaluación',
     tone: 'data',
-    vercel: { have: 'no', piece: 'Ninguno en el AI SDK', note: 'El SDK trae mocks deterministas (ai/test) para pruebas unitarias; la evaluación la haces con integraciones externas, o con eve eval si usas eve.' },
+    vercel: { have: 'no', piece: 'Ninguno en el AI SDK', note: 'El SDK trae mocks deterministas (ai/test) para pruebas unitarias; la evaluación la haces con integraciones externas, o con eve eval si usas eve. Para evaluar agentes completos Vercel documenta cómo usar Sandbox y AI Gateway con Harbor, un framework open source: no es un producto propio.' },
     google: { have: 'si', piece: 'adk eval · Gen AI Evaluation Service' },
   },
   {
@@ -377,7 +393,7 @@ export const NEEDS: Need[] = [
 ]
 
 /* -------------------------------------------------------------------------- */
-/* Lab 4 · Modelos y precios (API v1/models de AI Gateway, 2026-11-15)          */
+/* Lab 4 · Modelos y precios (API v1/models de AI Gateway, 2026-12-20)          */
 /* -------------------------------------------------------------------------- */
 
 export type ModelRow = { id: string; input: number; output: number; context: string; role?: 'orquestador' | 'worker' | 'router' }
@@ -391,7 +407,7 @@ export const MODELS: ModelRow[] = [
   { id: 'openai/gpt-6.1-sol', input: 2, output: 10, context: '1.05M' },
   { id: 'openai/gpt-6.1-terra', input: 1, output: 5, context: '1.05M', role: 'worker' },
   { id: 'openai/gpt-6-luna', input: 0.1, output: 0.5, context: '1.05M', role: 'router' },
-  { id: 'google/gemini-4-argon', input: 2, output: 10, context: '1M' },
+  { id: 'google/gemini-4-argon', input: 4, output: 20, context: '1M' },
   { id: 'google/gemini-4-hydrogen', input: 1.5, output: 7.5, context: '1M' },
   { id: 'google/gemini-3.8-flash', input: 0.75, output: 3.75, context: '1M', role: 'worker' },
   { id: 'google/gemini-3.5-flash-lite', input: 0.3, output: 2.5, context: '1M' },
@@ -576,6 +592,9 @@ export const OTHER_RENAMES: { before: string; after: string; note: string }[] = 
   { before: 'DurableAgent · workflow/ai', after: 'WorkflowAgent · @ai-sdk/workflow', note: 'Y con él, maxSteps → stopWhen.' },
   { before: 'Workflow DevKit · useworkflow.dev', after: 'Workflow SDK · workflow-sdk.dev', note: 'El producto administrado es Vercel Workflows.' },
   { before: 'require("ai") · Node 18/20', after: 'import · Node 22+', note: 'v7 es solo ESM.' },
+  { before: 'generateObject · streamObject', after: 'generateText · streamText + output', note: 'Siguen exportados en ai@7.1, pero deprecados.' },
+  { before: 'runtime (en Sandbox.create)', after: 'image', note: '@vercel/sandbox 5 eliminó runtime: node24 pasa a ser la imagen vercel/sandbox/node:24.' },
+  { before: 'permissionMode (HarnessAgent)', after: 'builtinToolApprovalPolicy', note: 'HarnessAgent v2: reglas por categoría, ruta y comando.' },
 ]
 
 /* -------------------------------------------------------------------------- */
@@ -590,7 +609,12 @@ export const TIMELINE: { date: string; what: string; major?: boolean }[] = [
   { date: '2025-12-22', what: 'AI SDK 6', major: true },
   { date: '2026-01-30', what: 'Vercel Sandbox GA' },
   { date: '2026-04-16', what: 'Vercel Workflows GA' },
+  { date: '2026-06-17', what: 'Se presenta eve' },
   { date: '2026-06-25', what: 'AI SDK 7: Node 22+, solo ESM, WorkflowAgent, toolApproval', major: true },
   { date: '2026-09-30', what: 'workflow@5.0.0' },
-  { date: '2026-11-12', what: '@vercel/sandbox@4.0.0' },
+  { date: '2026-11-17', what: 'eve 1.0, disponibilidad general' },
+  { date: '2026-11-18', what: 'Vercel Board, experimental' },
+  { date: '2026-11-25', what: '@vercel/sandbox@5.0.0 sin opción runtime · Workflow SDK 5.8 con ejecución especulativa' },
+  { date: '2026-12-03', what: 'AI SDK 7.1 (minor): steering, toolSearch, WorkflowAgent.generate()' },
+  { date: '2026-12-16', what: 'HarnessAgent v2: durable con un world' },
 ]

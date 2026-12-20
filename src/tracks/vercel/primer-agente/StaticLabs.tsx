@@ -170,7 +170,7 @@ export function ModelLab() {
 export function TerminalLab() {
   const player = useTerminalPlayer(TERM_SETUP)
   return (
-    <Lab title="Del directorio vacío a la primera respuesta" hint="Pulsa ▶" footer={<span className="small muted">Terminal simulado: los comandos y las versiones de ai y zod son reales (npm, 15-nov-2026); la salida está resumida.</span>}>
+    <Lab title="Del directorio vacío a la primera respuesta" hint="Pulsa ▶" footer={<span className="small muted">Terminal simulado: los comandos y las versiones de ai y zod son reales (npm, 20-dic-2026); la salida está resumida.</span>}>
       <Terminal lines={TERM_SETUP} upTo={player.upTo} typed={player.typed} player={player} title="bash · andi-agent" maxHeight={400} />
     </Lab>
   )

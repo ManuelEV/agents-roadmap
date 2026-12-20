@@ -3,9 +3,9 @@ import { Callout, DocLink, KeyIdeas, Lab, Panel, Pill, Section, Segmented, Slide
 import { Code } from '@/components/Code'
 import { Narration, PlayerBar, type StepInfo } from '@/components/Player'
 import { usePlayer } from '@/lib/hooks'
-import { FLASH_ALIAS, MODELS, MODEL_ROOT, MODEL_WORKER, costOf, modelById } from '@/sim/google/models'
+import { FLASH_ALIAS, MODEL_ROOT, MODEL_WORKER, costOf } from '@/sim/google/models'
 import { fmtInt, fmtUsd } from '@/sim/google/math'
-import { LIFE, ROLES, THINK, TIER_LABEL, TIER_TONE, TODAY, type ThinkLevel } from './data'
+import { LIFE, MODELS, ROLES, THINK, TIER_LABEL, TIER_TONE, TODAY, modelById, type ThinkLevel } from './data'
 import './lesson.css'
 
 const fmtCtx = (n: number) => `${Math.round(n / 1024 / 1024)}M`
@@ -21,7 +21,7 @@ function CatalogLab() {
   const [sel, setSel] = useState(MODEL_ROOT)
   const m = modelById(sel)!
   return (
-    <Lab title="La familia Gemini en noviembre de 2026" hint="Haz clic en un modelo">
+    <Lab title="La familia Gemini en diciembre de 2026" hint="Haz clic en un modelo">
       <div className="mod-cards">
         {MODELS.map((x) => (
           <button key={x.id} className={`mod-card${x.id === sel ? ' is-active' : ''}`} data-tone={TIER_TONE[x.tier]} onClick={() => setSel(x.id)}>
@@ -37,7 +37,7 @@ function CatalogLab() {
             </span>
             <span className="mod-card-meta">
               <Pill tone={TIER_TONE[x.tier]}>{TIER_LABEL[x.tier]}</Pill>
-              <Pill tone={x.status === 'GA' ? 'ok' : 'guard'}>{x.status}</Pill>
+              <Pill tone={x.status === 'GA' && !x.statusLabel ? 'ok' : 'guard'}>{x.statusLabel ?? x.status}</Pill>
               <Pill mono>{fmtCtx(x.context)} ctx</Pill>
             </span>
             <span className="mod-card-best">{x.bestFor}</span>
@@ -49,7 +49,7 @@ function CatalogLab() {
           <div>
             <strong>{m.name}</strong> · lanzado {dateEs(m.released)}
             {m.retires && <> · retiro {m.retires.replace('≥ ', 'no antes de ')}</>}
-            {!m.retires && <> · "corto plazo": sin fecha de retiro anunciada</>}
+            {!m.retires && <> · sin fecha de retiro anunciada</>}
           </div>
           <div>
             <strong>Thinking:</strong> {m.thinking}. <strong>Contexto:</strong> {fmtInt(m.context)} tokens (compartidos por entrada y salida).
@@ -81,7 +81,8 @@ function CostLab() {
       footer={
         <span className="small muted">
           Un turno típico de Andi consume ~1.800 tokens de entrada (instrucción + historial + declaraciones de herramientas + resultado) por cada llamada al modelo. Cada turno con
-          herramienta son <strong>dos</strong> llamadas. Precios de la API de Gemini (nivel pagado); en Vertex pueden variar.
+          herramienta son <strong>dos</strong> llamadas. Precios de la API de Gemini (nivel pagado, Standard) vistos el 20-dic-2026; en la plataforma cloud los endpoints no globales
+          cuestan 10 % más.
         </span>
       }
     >
@@ -95,7 +96,7 @@ function CostLab() {
           <Slider label="Llamadas al modelo por día" value={calls} min={100} max={50000} step={100} onChange={setCalls} format={fmtInt} />
           <Slider label="Tokens de entrada por llamada" value={tin} min={200} max={20000} step={100} onChange={setTin} format={fmtInt} />
           <Slider label="Tokens de salida por llamada (incluye thinking)" value={tout} min={20} max={4000} step={10} onChange={setTout} format={fmtInt} />
-          <Toggle label="Precio después de la promoción" checked={after} onChange={setAfter} />
+          <Toggle label="Precio desde el 1-ene-2027 (fin de la promoción de 3.8 Flash)" checked={after} onChange={setAfter} />
           <div className="row">
             <Stat label="por llamada" value={fmtUsd(perCall)} tone={TIER_TONE[m.tier]} />
             <Stat label="por día" value={fmtUsd(perDay, 2)} />
@@ -115,7 +116,9 @@ function CostLab() {
             })}
           </div>
           <p className="small muted" style={{ margin: '10px 0 0' }}>
-            {after ? 'Precios post-promoción: Argon/Carbon suben a US$ 4 / 20 el 1-dic-2026; 3.8 Flash a US$ 1,50 / 7,50 el 1-ene-2027.' : 'Precios vigentes al 13-nov-2026 (Argon/Carbon y 3.8 Flash en promoción).'}
+            {after
+              ? 'Desde el 1-ene-2027: 3.8 Flash sube a US$ 1,50 / 7,50, lo mismo que Hydrogen y Helium. El resto no cambia.'
+              : 'Precios vigentes al 20-dic-2026. Carbon y Argon ya están en US$ 4 / 20 (su promoción terminó el 30-nov); solo 3.8 Flash sigue en promoción, hasta el 31-dic-2026.'}
           </p>
         </Panel>
       </div>
@@ -178,10 +181,10 @@ function RoleLab() {
               (role === 'worker' && m.tier === 'flash') ||
               (role === 'router' && m.tier === 'lite') ||
               (role === 'deep' && m.tier === 'frontier')
-            // separar puntos superpuestos (argon/carbon, 3.5/3.8 flash): etiqueta abajo para el segundo
-            const below = m.id === 'gemini-4-carbon' || m.id === 'gemini-3.5-flash'
-            const dx = m.id === 'gemini-4-carbon' ? 34 : m.id === 'gemini-3.5-flash' ? -34 : 0
-            const dy = m.id === 'gemini-4-carbon' ? 10 : m.id === 'gemini-3.5-flash' ? 10 : 0
+            // separar puntos superpuestos (argon/carbon, hydrogen/helium, 3.5/3.8 flash): etiqueta abajo para el segundo
+            const below = m.id === 'gemini-4-carbon' || m.id === 'gemini-3.5-flash' || m.id === 'gemini-helium'
+            const dx = m.id === 'gemini-4-carbon' || m.id === 'gemini-helium' ? 34 : m.id === 'gemini-3.5-flash' ? -34 : 0
+            const dy = below ? 10 : 0
             return (
               <g key={m.id} className={`pt${pick ? ' is-pick' : ''}${!inZone ? ' is-dim' : ''}`} data-tone={TIER_TONE[m.tier]} transform={`translate(${px(m.speed) + dx},${py(m.capability) + dy})`}>
                 <circle className="dot" r={pick ? 11 : 8} />
@@ -242,7 +245,7 @@ function ThinkLab() {
           <Segmented
             options={[
               { value: 'LOW', label: 'LOW' },
-              { value: 'MEDIUM', label: 'MEDIUM (defecto)' },
+              { value: 'MEDIUM', label: 'MEDIUM' },
               { value: 'HIGH', label: 'HIGH' },
             ]}
             value={level}
@@ -290,8 +293,8 @@ function ThinkLab() {
         <Narration steps={THINK_STEPS} step={step} />
       </div>
       <p className="small muted" style={{ margin: '10px 0 0' }}>
-        Los tokens de thinking son proporciones ilustrativas (no medidas). Lo real: Gemini 4 Argon acepta LOW/MEDIUM/HIGH, devuelve HTTP 400 con <code>thinking_budget</code> o MINIMAL, y
-        el output máximo por segmento es 65.536 tokens en streaming.
+        Los tokens de thinking son proporciones ilustrativas (no medidas). Lo real (visto el 20-dic-2026): Carbon y Argon aceptan LOW/MEDIUM/HIGH; Neon y Hydrogen suman XHIGH; Gemini 4
+        devuelve HTTP 400 con <code>thinking_budget</code> o MINIMAL, y el output máximo por segmento en Argon es 65.536 tokens en streaming.
       </p>
     </Lab>
   )
@@ -323,8 +326,9 @@ function LifecycleLab() {
       hint="Fechas de la página oficial de versiones"
       footer={
         <span className="small muted">
-          GA = al menos 12 meses de disponibilidad; "corto plazo" = activo hasta que se anuncie el retiro. Los retiros pueden extenderse, nunca adelantarse. Las barras sin borde al final
-          son modelos sin fecha de retiro anunciada.
+          Fechas de la plataforma cloud, vistas el 20-dic-2026. Las barras con flecha son modelos sin fecha de retiro anunciada. La marca roja en 4-argon es su deprecación en la Gemini
+          API (15-dic-2026): ahí sus peticiones se enrutan a <code>gemini-4-carbon</code>, mientras la plataforma cloud lo sigue listando GA. En la Gemini API el calendario es otro también
+          para los 2.5: <code>gemini-2.5-pro</code> y <code>gemini-2.5-flash</code> se enrutan a otros modelos desde el 1-dic-2026.
         </span>
       }
     >
@@ -350,6 +354,7 @@ function LifecycleLab() {
                 </text>
                 <rect className={`bar${b.retired ? ' is-retired' : ''}${!b.to ? ' is-open' : ''}`} x={x1} y={y + 3} width={Math.max(6, x2 - x1)} height={laneH - 7} />
                 {!b.to && <polygon className="arrow" points={`${x2},${y + 3} ${x2 + 10},${y + laneH / 2 - 0.5} ${x2},${y + laneH - 4}`} />}
+                {b.mark && <line className="mark" x1={x(b.mark)} x2={x(b.mark)} y1={y + 1} y2={y + laneH - 2} />}
                 {b.retired && (
                   <text x={x2 + 6} y={y + 15} style={{ fill: 'var(--c-error)' }}>
                     retirado {dateEs(b.to!)}
@@ -376,7 +381,7 @@ function LifecycleLab() {
 /* ------------------------------------------------------------------------ */
 
 const CODE_MODELS = `# examples/andes_workflow/agent.py (fragmento)
-MODEL_ROOT = "gemini-4-hydrogen"   # orquesta: conviene un modelo más capaz
+MODEL_ROOT = "gemini-4-hydrogen"   # orquesta: conviene un modelo más capaz (sucesor: "gemini-helium")
 MODEL_WORKER = "gemini-3.8-flash"  # especialistas: rápidos y baratos
 
 pedidos_agent = Agent(name="pedidos_agent", model=MODEL_WORKER, mode="task", ...)
@@ -391,10 +396,17 @@ export default function Lesson() {
     <>
       <Section n={1} title="La familia Gemini hoy">
         <p>
-          En noviembre de 2026 conviven tres generaciones: <strong>Gemini 4</strong> (Argon y Carbon, los frontier; Hydrogen, el "modelo de todos los
-          días" que Google presenta como sucesor de la línea Flash para trabajo agéntico), <strong>Gemini 3.8 Flash</strong> (el Flash GA más nuevo) y
-          los <strong>3.5 Flash / Flash-Lite</strong>. Los 2.5 se retiraron el 20 de octubre de 2026: si ves <code>gemini-2.5-flash</code> en un
-          tutorial, ya no funciona.
+          En diciembre de 2026 conviven tres generaciones: <strong>Gemini 4</strong> (Carbon y Neon, los frontier; Hydrogen, el "modelo de todos los
+          días" que Google presenta como sucesor de la línea Flash para trabajo agéntico, y su propio sucesor <strong>Gemini Helium</strong>, lanzado
+          el 18-dic-2026 sin "4" en el id), <strong>Gemini 3.8 Flash</strong> (el Flash GA más nuevo, hoy "generación anterior") y los{' '}
+          <strong>3.5 Flash / Flash-Lite</strong>. Los 2.5 se retiraron de la plataforma cloud el 20 de octubre de 2026 y la Gemini API enruta{' '}
+          <code>gemini-2.5-pro</code> y <code>gemini-2.5-flash</code> a otros modelos desde el 1-dic-2026: si ves esos ids en un tutorial, ya no
+          recibes el modelo que dice.
+        </p>
+        <p>
+          El caso que conviene mirar con cuidado es <strong>Argon</strong>, el primer frontier de la familia 4: la Gemini API lo deprecó el 15-dic-2026
+          (los proyectos existentes se enrutan a <code>gemini-4-carbon</code> a precio Carbon; los nuevos no pueden llamarlo), mientras la plataforma
+          cloud lo sigue listando GA con retiro "13-oct-2027 o después". Un mismo id puede tener dos calendarios según por dónde lo llames.
         </p>
         <p>
           Todos tienen 1M de tokens de contexto compartido por entrada y salida, llamadas a funciones y niveles de{' '}
@@ -402,11 +414,63 @@ export default function Lesson() {
           capacidad, latencia y precio.
         </p>
         <CatalogLab />
-        <Callout tone="warn" title="Precios: verificados el 13-nov-2026, caducan rápido">
-          Argon y Carbon están en promoción hasta el 30-nov-2026 y 3.8 Flash hasta el 31-dic-2026; después duplican su precio. Hydrogen salió el
-          12-nov-2026. Antes de presupuestar revisa la <DocLink href="https://aistudio.google.com/docs/pricing">página oficial de precios</DocLink> y la{' '}
+        <Callout tone="warn" title="Precios: verificados el 20-dic-2026, caducan rápido">
+          La promoción de Carbon y Argon terminó el 30-nov-2026 (ahora US$ 4 / 20 por 1M de tokens) y la de 3.8 Flash termina el 31-dic-2026: el
+          1-ene-2027 duplica su precio. Desde el 12-ene-2027, además, las escrituras de caché en modelos Gemini 4 se cobran a 1,25× el precio de
+          entrada (las lecturas, a 0,05×). Antes de presupuestar revisa la{' '}
+          <DocLink href="https://aistudio.google.com/docs/pricing">página oficial de precios</DocLink>, la{' '}
+          <DocLink href="https://aistudio.google.com/docs/deprecations">de deprecaciones</DocLink> y la{' '}
           <DocLink href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions">de versiones</DocLink>.
         </Callout>
+        <h3>Modelos especializados que salieron en nov–dic 2026</h3>
+        <p>No entran en la comparación de arriba porque no compiten por el mismo rol, pero cambian cómo armas un agente:</p>
+        <div className="table-wrap">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Modelo</th>
+                <th>Para qué</th>
+                <th>Estado (20-dic-2026)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <code>gemini-decision-2</code> · Decisions API
+                </td>
+                <td>
+                  Clasificar, rutear, aprobar o puntuar con <strong>cero tokens de salida</strong>: respondes preguntas tipadas (sí/no, opción múltiple,
+                  puntaje) y recibes probabilidades calibradas. ADK lo usa en <code>GeminiDecisionsClassifier</code> para rutear workflows y poner
+                  compuertas a herramientas.
+                </td>
+                <td>
+                  API <code>v1beta</code> (<code>gemini-decision-1</code> el 11-nov, <code>-2</code> el 15-dic). En la plataforma cloud: Preview.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>gemini-live-1</code>
+                </td>
+                <td>
+                  Voz en tiempo real, por la Live Interactions API (WebRTC o WebSocket) y por <code>BidiGenerateContent</code>. Reemplaza a{' '}
+                  <code>gemini-3.8-live</code>.
+                </td>
+                <td>GA desde el 16-dic-2026. Audio: US$ 3,00 de entrada y US$ 12,00 de salida por 1M de tokens.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>gemini-transcribe-1</code>
+                </td>
+                <td>Transcripción (con variante en vivo, <code>gemini-transcribe-live-1</code>).</td>
+                <td>Lanzado el 10-dic-2026.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="small muted">
+          Para computer use no hay un modelo aparte: es una capacidad nativa de Hydrogen, Neon y Helium. Tampoco hubo modelo nuevo de embeddings (
+          <code>gemini-embedding-2</code> sigue siendo el GA) ni de Gemma en este periodo.
+        </p>
       </Section>
 
       <Section n={2} title="Cuánto cuesta de verdad">
@@ -434,8 +498,9 @@ export default function Lesson() {
 
       <Section n={4} title="Thinking: potencia que se paga en tokens">
         <p>
-          Gemini 4 razona antes de responder y tú eliges cuánto con <code>thinking_level</code> LOW / MEDIUM / HIGH (MEDIUM por defecto). A cambio
-          ignora <code>temperature</code>, <code>top_p</code> y <code>top_k</code>, y rechaza el antiguo <code>thinking_budget</code>. En ADK lo configuras
+          Gemini 4 razona antes de responder y tú eliges cuánto con <code>thinking_level</code>: LOW / MEDIUM / HIGH en Carbon y Argon, más XHIGH en
+          Neon y Hydrogen. El nivel por defecto depende del modelo (MEDIUM en Argon, HIGH en Neon). A cambio ignora{' '}
+          <code>temperature</code>, <code>top_p</code> y <code>top_k</code>, y rechaza el antiguo <code>thinking_budget</code>. En ADK lo configuras
           con <code>BuiltInPlanner(thinking_config=…)</code> o en <code>generate_content_config</code>.
         </p>
         <ThinkLab />
@@ -443,8 +508,9 @@ export default function Lesson() {
 
       <Section n={5} title="Ciclo de vida y Model Garden">
         <p>
-          Cada modelo GA promete al menos 12 meses; los de "corto plazo" viven hasta que Google anuncia su retiro. Fija el ID exacto en tu código, suscríbete
-          a la página de versiones y ten un evalset (lección «evaluar») para migrar con evidencia, no con fe.
+          Cada modelo GA promete al menos 12 meses en la plataforma cloud, pero la Gemini API lleva su propio calendario y puede enrutar un id a otro
+          modelo antes (le pasó a Argon a los dos meses). Fija el ID exacto en tu código, suscríbete a la página de versiones y a la de deprecaciones,
+          y ten un evalset (lección «evaluar») para migrar con evidencia, no con fe.
         </p>
         <LifecycleLab />
         <p>
@@ -457,13 +523,14 @@ export default function Lesson() {
       <KeyIdeas
         items={[
           <>
-            Tres niveles: <strong>gemini-4-hydrogen</strong> para el raíz, <strong>gemini-3.8-flash</strong> para especialistas, <strong>gemini-3.5-flash-lite</strong> para routers y
-            jueces. Argon/Carbon solo para análisis puntuales.
+            Tres niveles: <strong>gemini-4-hydrogen</strong> (o su sucesor <strong>gemini-helium</strong>, cuando tu proyecto lo tenga) para el raíz,{' '}
+            <strong>gemini-3.8-flash</strong> para especialistas, <strong>gemini-3.5-flash-lite</strong> para routers y jueces. Carbon/Neon solo para análisis puntuales.
           </>,
           <>El thinking se cobra como salida y ocupa ventana: elige el nivel por tarea, no "HIGH por si acaso".</>,
-          <>Los precios de nov-2026 son promocionales (Argon/Carbon hasta el 30-nov, 3.8 Flash hasta el 31-dic). Presupuesta con el precio posterior.</>,
+          <>Al 20-dic-2026 solo 3.8 Flash sigue en promoción (hasta el 31-dic): presupuesta con el precio posterior, que lo iguala a Hydrogen y Helium.</>,
           <>
-            Fija IDs exactos, no alias, y migra con un evalset: los 2.5 ya se retiraron y 3.6 Flash se retira el 19-nov-2026.
+            Fija IDs exactos, no alias, y migra con un evalset: los 2.5 ya se retiraron, 3.6 y 3.7 Flash se retiran el 28-ene-2027 en la plataforma cloud y la Gemini API ya deprecó
+            Argon.
           </>,
         ]}
       />
@@ -471,7 +538,12 @@ export default function Lesson() {
         items={[
           { label: 'Versiones y ciclo de vida de modelos Gemini', href: 'https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions' },
           { label: 'Ficha de Gemini 4 Argon (thinking, límites, regiones)', href: 'https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/4-argon' },
+          { label: 'Ficha de Gemini Helium', href: 'https://docs.cloud.google.com/gemini/platform/models/gemini/helium' },
+          { label: 'Anuncio de Gemini 4 Neon (18-nov-2026)', href: 'https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/' },
           { label: 'Precios de la API de Gemini', href: 'https://aistudio.google.com/docs/pricing' },
+          { label: 'Precios en la plataforma cloud', href: 'https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing' },
+          { label: 'Gemini API · changelog (Decisions API, modelos Live, caché)', href: 'https://aistudio.google.com/docs/changelog' },
+          { label: 'Gemini API · deprecaciones', href: 'https://aistudio.google.com/docs/deprecations' },
           { label: 'ADK · LlmAgent (model, planner, generate_content_config)', href: 'https://adk.dev/agents/llm-agents/' },
           { label: 'Model Garden', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/explore-models' },
         ]}

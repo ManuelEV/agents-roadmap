@@ -8,7 +8,7 @@ from google.adk.tools import ToolContext
 
 from andes_common import ORDERS, ROOT_INSTRUCTION
 
-MODEL = "gemini-3.8-flash"  # Flash GA más reciente (nov-2026). Alias de la doc: "gemini-flash-latest".
+MODEL = "gemini-3.8-flash"  # Flash GA más reciente (visto el 20-dic-2026). Alias de la doc: "gemini-flash-latest".
 
 
 def get_order_status(order_id: str, tool_context: ToolContext) -> dict:
@@ -125,7 +125,7 @@ export const RUN_STEPS: RunStep[] = [
     codeNeedles: ['session_service.create_session'],
   },
   {
-    title: 'call_llm: instrucción + historial + herramientas → Gemini',
+    title: 'Llamada al modelo: instrucción + historial + herramientas → Gemini',
     body: 'El agente arma la petición: ROOT_INSTRUCTION como system instruction, los eventos de la sesión como contents y la FunctionDeclaration de get_order_status en tools. ~412 tokens de entrada.',
     events: 1,
     chat: [{ role: 'user', text: '¿Dónde está mi pedido 4821?' }],
@@ -165,7 +165,7 @@ export const RUN_STEPS: RunStep[] = [
     codeNeedles: ['part.function_response'],
   },
   {
-    title: 'Segunda call_llm con el resultado',
+    title: 'Segunda llamada al modelo, con el resultado',
     body: 'El agente vuelve a llamar a Gemini con todo el historial (ahora incluye call + response). ~498 tokens de entrada. Esta vez el modelo tiene lo que necesita y redacta.',
     events: 3,
     chat: [{ role: 'user', text: '¿Dónde está mi pedido 4821?' }],

@@ -1,7 +1,7 @@
 import { blank, cmd, comment, dim, ok, out, type TermLine } from '@/components/Terminal'
 
 /* Identificadores de plataforma de la lección. Formatos tomados de
-   docs/research/aws-2026-11.md §4.4 (ejemplo de la doc: TripPlanner_default_agent-PGgpqs8dg5). */
+   docs/research/aws-2026-11.md §4.4 y delta docs/research/delta-2026-12/aws.md (ejemplo de la doc: TripPlanner_default_agent-PGgpqs8dg5). */
 export const REGION = 'us-east-1'
 export const ACCOUNT = '123456789012'
 export const PROJECT = 'AndesOps'
@@ -81,7 +81,7 @@ export const WRAP_PARTS: WrapPart[] = [
   {
     id: 'app',
     k: 'BedrockAgentCoreApp()',
-    d: 'Viene del paquete bedrock-agentcore (pip install bedrock-agentcore, 1.26.0). Es el servidor que habla el contrato HTTP de Runtime por ti.',
+    d: 'Viene del paquete bedrock-agentcore (pip install bedrock-agentcore, 1.30.0). Es el servidor que habla el contrato HTTP de Runtime por ti.',
     needles: ['from bedrock_agentcore.runtime', 'app = BedrockAgentCoreApp()'],
   },
   {
@@ -164,7 +164,7 @@ export const TERM_CLI: TermLine[] = [
   cmd('npm install -g @aws/agentcore'),
   out('added 1 package'),
   cmd('agentcore --version'),
-  ok('1.0.3'),
+  ok('1.7.0'),
   blank(),
   comment('Con --template es un agente en código; sin --template sería un harness gestionado'),
   cmd(`agentcore create --name ${PROJECT} --template agent-python-strands`),
@@ -219,7 +219,7 @@ export const CLI_PHASE_NOTES: { title: string; body: string }[] = [
     body: 'El CLI es un paquete de npm (@aws/agentcore). Reemplazó al starter toolkit de Python; si agentcore --version da error, el comando viejo lo está tapando.',
   },
   {
-    title: 'El CLI instalado: 1.0.3',
+    title: 'El CLI instalado: 1.7.0',
     body: 'La v1.0 salió en octubre de 2026. Todavía no hay nada en tu cuenta: lo que sigue ocurre en tu disco.',
   },
   {
@@ -252,6 +252,7 @@ export const CODE_TREE = `${PROJECT}/
 │   └── cdk/                # app CDK (constructs @aws/agentcore-cdk)
 └── app/agent/
     ├── main.py             # entrypoint y agente Strands
+    ├── parse.py
     ├── model/load.py       # modelo
     ├── memory/session.py   # session manager de AgentCore Memory
     └── pyproject.toml
@@ -349,15 +350,19 @@ export const INVOKE_ERRORS: { code: string; name: string; why: string }[] = [
 ]
 
 /* -------------------------------------------------------------------------- */
-/* Lab 6 · costo (us-east-1, visto 15-nov-2026)                                */
+/* Lab 6 · costo (us-east-1, visto 20-dic-2026)                                */
 /* -------------------------------------------------------------------------- */
-export const PRICE_DATE = '15-nov-2026'
+export const PRICE_DATE = '20-dic-2026'
+/** El orden es el del selector. V2 es el default de los runtimes nuevos desde dic-2026. */
 export const PRICING = {
+  v2: { label: 'V2 ARM64 · consumo', vcpu: 0.1276, gb: 0.0169 },
+  v2x: { label: 'V2 x86_64 · consumo', vcpu: 0.1505, gb: 0.0199 },
+  v2c: { label: 'V2 ARM64 · committed', vcpu: 0.0997, gb: 0.0132 },
   v1: { label: 'V1 · consumo', vcpu: 0.0895, gb: 0.00945 },
-  v2: { label: 'V2 · consumo', vcpu: 0.1276, gb: 0.0169 },
-  v2c: { label: 'V2 · committed baseline', vcpu: 0.0997, gb: 0.0132 },
 } as const
 export type PlanId = keyof typeof PRICING
+/** El precio del modelo no se reabrió en el delta de diciembre. */
+export const MODEL_PRICE_DATE = '15-nov-2026'
 /** Sonnet 5.5 global, USD por 1M de tokens (input / output). */
 export const MODEL_PRICE = { input: 2.0, output: 10.0 }
 export const TOKENS_PER_SESSION = { input: 3000, output: 400 }

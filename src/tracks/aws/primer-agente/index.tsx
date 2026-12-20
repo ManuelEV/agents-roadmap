@@ -174,7 +174,7 @@ export default function Lesson() {
     <>
       <Section n={1} title="Un archivo, una función, un agente">
         <p>
-          <strong>Strands Agents</strong> es el SDK open source de AWS para escribir agentes en Python o TypeScript (la documentación lo llama ahora Strands Harness SDK; el
+          <strong>Strands Agents</strong> es el SDK open source de AWS para escribir agentes en Python o TypeScript, y desde el 1-dic-2026 también en Rust como developer preview (la documentación lo llama ahora Strands Harness SDK; el
           paquete sigue siendo <code>strands-agents</code>). Su idea es que el modelo conduce: tú le das un prompt y herramientas, y el SDK corre el{' '}
           <Link to="/fundamentos/loop-agente">ciclo del agente</Link> por ti.
         </p>
@@ -229,7 +229,7 @@ export default function Lesson() {
       <Section n={5} title="Correrlo en tu máquina y recibir el stream">
         <p>
           No hace falta desplegar nada: el agente corre en tu proceso de Python y lo único remoto es el modelo. Necesitas Python 3.10 o superior, el paquete{' '}
-          <code>strands-agents</code> (versión 1.65.0 al 13-nov-2026) y credenciales de Bedrock. Solo pagas los tokens del modelo.
+          <code>strands-agents</code> (versión 1.70.0, del 15-dic-2026) y credenciales de Bedrock. Solo pagas los tokens del modelo.
         </p>
         <TerminalLab />
         <p>
@@ -276,7 +276,8 @@ export default function Lesson() {
         />
         <Callout tone="warn" title="Errores de la primera hora">
           <p>
-            <strong>Usar el id base de un Claude 5.x.</strong> En <code>bedrock-runtime</code> no tienen endpoint in-region: usa el perfil, por ejemplo{' '}
+            <strong>Usar el id base de un Claude 5.x.</strong> En <code>bedrock-runtime</code> solo funciona en Londres (y en Seúl para Opus 5.5): en el resto usa el
+            perfil, por ejemplo{' '}
             <code>global.anthropic.claude-sonnet-5-5</code>.
           </p>
           <p>
@@ -321,8 +322,10 @@ export default function Lesson() {
           { label: 'Strands · Agent loop (stop reasons, limits)', href: 'https://strandsagents.com/docs/user-guide/sdk/agents/agent-loop/' },
           { label: 'Strands · Streaming events (claves de los eventos)', href: 'https://strandsagents.com/docs/user-guide/sdk/streaming/events/' },
           { label: 'Strands · Hooks', href: 'https://strandsagents.com/docs/user-guide/sdk/agents/hooks/' },
-          { label: 'PyPI · strands-agents 1.65.0', href: 'https://pypi.org/pypi/strands-agents/json' },
+          { label: 'PyPI · strands-agents 1.70.0', href: 'https://pypi.org/pypi/strands-agents/json' },
           { label: 'Amazon Bedrock · Model cards (ids y perfiles)', href: 'https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html' },
+          { label: 'Amazon Bedrock · Model card de Amazon Ergo-1.0', href: 'https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html' },
+          { label: 'Strands · changelog (1.70.0)', href: 'https://strandsagents.com/changelog/' },
           { label: 'Amazon Bedrock · Inference profiles', href: 'https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html' },
           { label: 'AWS Price List · Bedrock foundation models (us-east-1)', href: 'https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-east-1/index.json' },
         ]}

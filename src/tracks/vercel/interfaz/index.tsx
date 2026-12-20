@@ -78,8 +78,9 @@ export default function Lesson() {
         </p>
         <PartsLab />
         <p>
-          No necesitas partir de cero con los componentes: AI Elements trae piezas de chat para React. Ojo con la fecha: el paquete <code>ai-elements</code> queda
-          deprecado a fines de noviembre de 2026 y la propia documentación pide instalarlo desde shadcn/ui en proyectos nuevos.
+          No necesitas partir de cero con los componentes: AI Elements trae piezas de chat para React. Ojo con su estado: la documentación anunció que el paquete{' '}
+          <code>ai-elements</code> quedaría deprecado a fines de noviembre de 2026 y pide instalarlo desde shadcn/ui en proyectos nuevos. Al 20-dic-2026 el
+          aviso sigue publicado y el paquete de npm no está marcado como deprecado: confírmalo en la documentación antes de elegir.
         </p>
       </Section>
 
@@ -225,7 +226,7 @@ export default function Lesson() {
                   <code>TextStreamChatTransport</code>, <code>WorkflowChatTransport</code>
                 </td>
                 <td>
-                  Las otras dos que trae el SDK. La segunda acompaña a <code>WorkflowAgent</code> y reconecta el stream si se corta; se ve en{' '}
+                  Otras dos que trae el SDK (AI SDK 7.1 sumó <code>WebSocketChatTransport</code>, para un WebSocket persistente). La segunda acompaña a <code>WorkflowAgent</code> y reconecta el stream si se corta; se ve en{' '}
                   <Link to="/vercel/produccion">Producción</Link>.
                 </td>
               </tr>
@@ -298,6 +299,7 @@ export default function Lesson() {
           { label: 'AI SDK UI · Resume streams', href: 'https://ai-sdk.dev/docs/ai-sdk-ui/chatbot-resume-streams' },
           { label: 'AI SDK · Memory', href: 'https://ai-sdk.dev/docs/agents/memory' },
           { label: 'AI SDK · Guía de migración a 7.0', href: 'https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0' },
+          { label: 'Blog · AI SDK 7.1', href: 'https://vercel.com/blog/ai-sdk-7-1' },
         ]}
       />
     </>

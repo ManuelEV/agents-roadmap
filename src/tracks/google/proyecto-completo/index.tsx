@@ -205,7 +205,7 @@ export default function Lesson() {
             scaffold → eval → deploy → publish en un solo flujo, con skills para tu asistente de código. <DocLink href="https://google.github.io/agents-cli/">docs</DocLink>
           </Panel>
           <Panel title="Cloud Run o GKE" tone="tool">
-            Si necesitas controlar el contenedor: <code>adk deploy cloud_run</code>, Toolbox como sidecar, Agent Gateway "próximamente". <DocLink href="https://docs.cloud.google.com/architecture/single-agent-ai-system-adk-cloud-run">arquitectura</DocLink>
+            Si necesitas controlar el contenedor: <code>adk deploy cloud_run</code>, Toolbox como sidecar, Agent Gateway en Preview (GKE desde el 12-nov-2026; Cloud Run con entrada por Application Load Balancer regional desde el 7-dic-2026; solo <code>europe-west1</code> y <code>us-central1</code>). <DocLink href="https://docs.cloud.google.com/architecture/single-agent-ai-system-adk-cloud-run">arquitectura</DocLink>
           </Panel>
           <Panel title="Application Integration" tone="tool">
             Conectores a Salesforce, SAP, ServiceNow… como herramientas del agente. <DocLink href="https://adk.dev/integrations/application-integration/">docs</DocLink>
@@ -264,6 +264,7 @@ export default function Lesson() {
           { label: 'Agent Runtime · desplegar un agente', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/deploy-an-agent' },
           { label: 'Gemini Enterprise · registrar agentes ADK', href: 'https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-adk-agent' },
           { label: 'MCP Toolbox for Databases', href: 'https://mcp-toolbox.dev/' },
+          { label: 'Release notes de la plataforma (Agent Gateway en GKE y Cloud Run, roles IAM)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes' },
         ]}
       />
     </>

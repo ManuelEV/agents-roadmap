@@ -211,18 +211,26 @@ export default function Lesson() {
               safety en la inferencia. Si los guardrails aplican o no a Claude y a modelos de partners está por confirmar en la documentación.
             </li>
             <li>
-              <strong>Los casos que fallan en abierto.</strong> Un hosted agent sin <code>rai_config</code> corre sin guardrail, y un ID de política inexistente no da
-              error: deja pasar todo.
+              <strong>Los casos que fallan en abierto.</strong> Un hosted agent sin <code>rai_config</code> no tiene guardrail en su frontera (solo queda el del
+              deployment en las llamadas al modelo), y un ID de política inexistente no da error: deja pasar todo. Lo mismo puede ocurrir ante un error del servicio de
+              content safety. Con el protocolo Invocations hay que configurar además los ajustes de moderación; sin ellos la política no revisa contenido.
             </li>
             <li>
-              <strong>Agentes externos.</strong> Los guardrails aplican solo a agentes de Foundry Agent Service, no a los que registras en el Control Plane.
+              <strong>Agentes externos.</strong> Los guardrails aplican solo a agentes de Foundry Agent Service, no a los external agents que registras en Microsoft
+              Foundry governance (antes Foundry Control Plane).
             </li>
           </ul>
         </Callout>
         <Callout tone="info" title="Dónde se configura y qué trae por defecto">
           <p>
             Los modelos llevan el guardrail <code>Microsoft.DefaultV2</code>: categorías de daño en umbral Medium, jailbreak en prompts y material protegido en
-            respuestas. El guardrail de un agente <strong>reemplaza por completo</strong> al del modelo, no se suma.
+            respuestas. En un prompt agent, el guardrail del agente <strong>reemplaza por completo</strong> al del modelo, no se suma; si el agente no tiene uno, hereda el
+            del deployment. En un hosted agent, <code>rai_config</code> cubre la frontera del agente y las llamadas al modelo siguen usando el guardrail del deployment.
+          </p>
+          <p>
+            Una entrada bloqueada devuelve HTTP 400; una salida bloqueada en streaming llega como HTTP 200 con un evento terminal <code>error</code> de código{' '}
+            <code>content_filter</code>. El mismo guardrail lleva ahora los <strong>network egress controls</strong> de un hosted agent: una lista ordenada de reglas
+            allow/deny por host, que se prueba en modo Audit antes de pasar a Enforce (GA; las reglas Transform, en preview).
           </p>
           <p>
             Crear: <strong>Build &gt; Guardrails &gt; Create Guardrail</strong> (pide <code>Foundry Account Owner</code> o superior). Asignar: en el agente, sección{' '}
@@ -265,8 +273,8 @@ export default function Lesson() {
 
       <Section n={5} title="Trazas: de la invocación a Application Insights">
         <p>
-          Cuando un caso falla, la pregunta siguiente es qué hizo exactamente el agente. El tracing de Foundry es GA para prompt agents y hosted agents y se enciende sin
-          tocar código: conectas un recurso de Application Insights al proyecto (<strong>Build &gt; Agents &gt; Traces &gt; Connect</strong>) y el servicio emite las
+          Cuando un caso falla, la pregunta siguiente es qué hizo exactamente el agente. El tracing de Foundry es GA para prompt agents, hosted agents y external agents (para workflow
+          agents, preview) y se enciende sin tocar código: conectas un recurso de Application Insights al proyecto (<strong>Build &gt; Agents &gt; Traces &gt; Connect</strong>) y el servicio emite las
           trazas, con 90 días de historial. El concepto general está en <Link to="/fundamentos/observabilidad">Fundamentos · Observabilidad</Link>.
         </p>
         <TraceLab />
@@ -308,8 +316,8 @@ export default function Lesson() {
         </div>
         <Code code={CODE_TRACE_CLIENT} lang="python" title="Tracing client-side (experimental)" />
         <Callout tone="info" title="Antes de pensar que no funciona">
-          Las trazas tardan entre 2 y 5 minutos en aparecer. Agent Framework las emite solo cuando el tracing está habilitado en el proyecto. Dónde se ven en el portal
-          está por confirmar: la documentación nombra tres rutas distintas (Build &gt; Agents &gt; Traces, Observability &gt; Traces y Operate &gt; Tracing). Y ojo con
+          Las trazas tardan entre 2 y 5 minutos en aparecer. Agent Framework las emite solo cuando el tracing está habilitado en el proyecto. En el portal
+          se ven en Build &gt; Agents &gt; Traces (la documentación nombra también Build &gt; Traces y, para toda la flota, Manage &gt; Fleet &gt; Agents). Y ojo con
           el costo: Application Insights y Log Analytics cobran por ingesta.
         </Callout>
       </Section>
@@ -351,7 +359,7 @@ export default function Lesson() {
           </>,
           <>
             Los guardrails cubren cuatro puntos, pero en agentes están en preview y <strong>no moderan tool calls de MCP ni de function tools</strong>. Un hosted agent
-            sin <code>rai_config</code> o con una política inexistente corre sin filtro.
+            sin <code>rai_config</code> o con una política inexistente no tiene guardrail en su frontera: solo queda el del deployment en las llamadas al modelo.
           </>,
           <>
             La evaluación corre en la nube con <code>client.evals</code> apuntando al agente por nombre. Los evaluadores de proceso necesitan{' '}
@@ -375,6 +383,8 @@ export default function Lesson() {
           { label: 'Foundry · guardrails (overview)', href: 'https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview' },
           { label: 'Foundry · crear guardrails', href: 'https://learn.microsoft.com/en-us/azure/foundry/guardrails/how-to-create-guardrails' },
           { label: 'Foundry · guardrails en hosted agents', href: 'https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/add-hosted-agent-guardrails' },
+          { label: 'Foundry · guardrails en hosted agents (conceptos: qué cubre rai_config)', href: 'https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-guardrails' },
+          { label: 'Microsoft Foundry governance (antes Foundry Control Plane)', href: 'https://learn.microsoft.com/en-us/azure/foundry/control-plane/overview' },
           { label: 'Azure AI Content Safety · Prompt Shields (quickstart)', href: 'https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-jailbreak' },
           { label: 'Foundry · MCP en agentes (aprobación de tools)', href: 'https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol' },
           { label: 'Foundry · evaluadores de agentes', href: 'https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators' },

@@ -530,14 +530,16 @@ export default function Lesson() {
           <Term tip="Workload Identity Federation: IAM acepta credenciales de otro proveedor (AWS, Azure, OIDC) y las cambia por tokens de Google de corta vida, sin service account keys.">
             Workload Identity Federation
           </Term>{' '}
-          evita la llave JSON de service account: creas un pool con un proveedor AWS, concedes <code>roles/aiplatform.user</code> al principal federado
-          (acceso directo, sin impersonar) y generas un archivo de configuración que las librerías de Google leen desde{' '}
+          evita la llave JSON de service account: creas un pool con un proveedor AWS, concedes <code>roles/aiplatform.user</code> y{' '}
+          <code>roles/aiplatform.sessionUser</code> al principal federado (acceso directo, sin impersonar) y generas un archivo de configuración que las librerías de Google leen desde{' '}
           <code>GOOGLE_APPLICATION_CREDENTIALS</code>. El archivo no contiene secretos.
         </p>
         <WifLab />
         <div className="grid-2" style={{ alignItems: 'start' }}>
           <Callout tone="warn" title="Dos principales, dos roles distintos">
-            <strong>Quien llama</strong> (tu backend, principal federado) recibe <code>roles/aiplatform.user</code> para invocar el runtime.{' '}
+            <strong>Quien llama</strong> (tu backend, principal federado) recibe <code>roles/aiplatform.user</code> para invocar el runtime y, desde
+            el 7-dic-2026, <code>roles/aiplatform.sessionUser</code> para crear y leer sesiones (y <code>roles/aiplatform.memoryUser</code> si toca
+            Memory Bank): el rol amplio ya no trae esos permisos y sin ellos <code>async_create_session</code> responde 403.{' '}
             <strong>El agente</strong> actúa con su Agent Identity (<code>principal://…</code>) y los roles mínimos sobre Cloud SQL, Secret Manager, etc.
             La documentación es explícita: nunca <code>roles/aiplatform.user</code> al agente.
           </Callout>
@@ -580,8 +582,11 @@ export default function Lesson() {
         </p>
         <GovernanceTable />
         <Callout tone="warn" title="Lo que sí te saca del paraguas: hospedar el agente fuera de Agent Runtime">
-          Si en vez de desplegar en Agent Runtime corres el agente en Cloud Run, GKE o EKS, el gateway administrado no existe (self-managed «próximamente»
-          en GKE/Cloud Run; cross-cloud en Limited Preview, nov-2026). Ahí dependes del <code>ModelArmorPlugin</code> y de tus guardrails. Lo mismo para
+          Si en vez de desplegar en Agent Runtime corres el agente en Cloud Run, GKE o EKS, el gateway administrado no existe. Al 20-dic-2026 hay
+          gateway en Preview para GKE y para Cloud Run (entrada por un Application Load Balancer regional), solo en <code>europe-west1</code> y{' '}
+          <code>us-central1</code>, y cross-cloud sigue en Limited Preview y solo para tráfico saliente. Fuera de eso dependes del{' '}
+          <code>ModelArmorPlugin</code> y de tus guardrails (y recuerda que, desde ADK 2.17.0, el plugin con revisión de salida entrega la respuesta
+          completa al final, sin streaming parcial). Lo mismo para
           agentes A2A registrados en Gemini Enterprise, como viste en la lección anterior. La regla: <em>la gobernanza sigue al agente, no al cliente</em>.
         </Callout>
         <div className="row small" style={{ marginTop: 10, gap: 16 }}>
@@ -612,7 +617,7 @@ export default function Lesson() {
             <code>user_id</code> y <code>user:customer_id</code> los fija <strong>tu backend</strong>, nunca el navegador.
           </>,
           <>
-            Desde AWS: Workload Identity Federation (pool + proveedor AWS + <code>roles/aiplatform.user</code> al principal federado + archivo sin secretos
+            Desde AWS: Workload Identity Federation (pool + proveedor AWS + <code>roles/aiplatform.user</code> y <code>sessionUser</code> al principal federado + archivo sin secretos
             en <code>GOOGLE_APPLICATION_CREDENTIALS</code>).
           </>,
           <>
@@ -634,6 +639,7 @@ export default function Lesson() {
           { label: 'REST · reasoningEngines.streamQuery', href: 'https://docs.cloud.google.com/vertex-ai/docs/reference/rest/v1/projects.locations.reasoningEngines/streamQuery' },
           { label: 'Workload Identity Federation con AWS y otras nubes', href: 'https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds' },
           { label: 'Agent Gateway · overview (entrada, salida, entornos)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview' },
+          { label: 'Release notes de la plataforma (roles de Sessions/Memory Bank, gateway en GKE y Cloud Run)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes' },
           { label: 'Agent Identity (roles automáticos; no dar aiplatform.user al agente)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-identity' },
           { label: 'Gemini Enterprise · invocar un agente con StreamAssist (tipos soportados)', href: 'https://docs.cloud.google.com/gemini/enterprise/docs/invoke-agent-streamassist' },
           { label: 'Arquitectura de referencia: agente ADK con frontend propio', href: 'https://docs.cloud.google.com/architecture/single-agent-ai-system-adk-cloud-run' },

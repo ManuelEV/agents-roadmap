@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 
-export type SectionId = 'inicio' | 'fundamentos' | 'conectar' | 'frameworks' | 'plataformas' | 'arquitecturas' | 'casos' | 'produccion'
+export type SectionId = 'inicio' | 'fundamentos' | 'conectar' | 'frameworks' | 'plataformas' | 'especializados' | 'arquitecturas' | 'casos' | 'produccion'
 
 export interface Reference {
   title: string
@@ -29,9 +29,10 @@ export interface PostMeta {
 export const SECTIONS: { id: SectionId; title: string; blurb: string }[] = [
   { id: 'inicio', title: 'Empieza aquí', blurb: 'Panorama del ecosistema y ruta de aprendizaje.' },
   { id: 'fundamentos', title: 'Fundamentos', blurb: 'Qué es un agente, patrones de diseño y context engineering.' },
-  { id: 'conectar', title: 'Conocimiento y protocolos', blurb: 'RAG, MCP, A2A y gateways: cómo el agente accede al mundo.' },
+  { id: 'conectar', title: 'Conocimiento y protocolos', blurb: 'RAG, MCP, A2A, gateways y comercio agéntico: cómo el agente accede al mundo.' },
   { id: 'frameworks', title: 'Frameworks', blurb: 'ADK, Strands, LangGraph y el resto del ecosistema, comparados.' },
-  { id: 'plataformas', title: 'Plataformas cloud', blurb: 'AWS Bedrock/AgentCore, Google Agent Platform, Microsoft Foundry, Cloudflare.' },
+  { id: 'plataformas', title: 'Plataformas cloud', blurb: 'AWS Bedrock/AgentCore, Google Agent Platform, Microsoft Foundry, Cloudflare, y las plataformas de OpenAI y Anthropic.' },
+  { id: 'especializados', title: 'Agentes especializados', blurb: 'Agentes que manejan un navegador, que hablan por teléfono y que escriben código: qué cambia en cada uno.' },
   { id: 'arquitecturas', title: 'Arquitecturas de referencia', blurb: 'Ejemplos completos de extremo a extremo con diagramas paso a paso.' },
   { id: 'casos', title: 'Casos reales', blurb: 'Empresas que ya operan agentes a gran escala: qué construyeron, cómo y qué aprendieron.' },
   { id: 'produccion', title: 'Producción', blurb: 'Evaluación, observabilidad, seguridad y orquestación avanzada.' },

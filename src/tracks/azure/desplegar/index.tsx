@@ -27,7 +27,7 @@ export default function Lesson() {
         <DecisionLab />
         <Callout tone="info" title="Los protocolos del endpoint">
           Un agente del servicio se expone por <strong>Responses</strong> (compatible con OpenAI, historial gestionado), que es el que usa esta lección. Existen también Invocations (JSON libre),
-          Activity (se activa al publicar en Teams) y A2A.
+          Activity (se activa al publicar en Teams) y A2A (en un hosted agent, como <em>A2A passthrough</em>, en preview).
         </Callout>
       </Section>
 
@@ -101,25 +101,27 @@ export default function Lesson() {
         <Code
           code={CODE_HOSTED}
           lang="python"
-          title="main.py · pip install -U agent-framework agent-framework-foundry-hosting azure-identity"
-          highlight={linesOf(CODE_HOSTED, 'import ResponsesHostServer', 'FOUNDRY_PROJECT_ENDPOINT', 'server = ResponsesHostServer(agent)', 'server.run()')}
+          title="main.py · pip install --pre agent-framework-foundry agent-framework-foundry-hosting-responses azure-identity"
+          highlight={linesOf(CODE_HOSTED, 'import FoundryChatClient, ResponsesHostServer', 'FOUNDRY_PROJECT_ENDPOINT', 'server = ResponsesHostServer(agent)', 'server.run()')}
         />
         <p>
-          El despliegue lo hace <code>azd</code> con la extensión de Foundry. Todo se declara en un solo <code>azure.yaml</code>: un servicio <code>host: azure.ai.project</code> con los deployments
+          El despliegue lo hace <code>azd</code> con los comandos <code>azd ai</code> (Foundry CLI), que llegan con Foundry Dev Pack. Todo se declara en un solo <code>azure.yaml</code>: un servicio <code>host: azure.ai.project</code> con los deployments
           de modelo y un servicio <code>host: azure.ai.agent</code> con <code>kind: hosted</code>, el protocolo, el comando de arranque, las variables de entorno y los recursos del contenedor.
         </p>
         <DeployLab />
-        <Callout tone="warn" title="La documentación no se pone de acuerdo en tres cosas">
+        <Callout tone="warn" title="Tres cosas que cambiaron en diciembre de 2026">
           <p>
-            <strong>Extensión y versión de azd</strong>: el quickstart instala <code>microsoft.foundry</code>, pero otras páginas la llaman <code>azure.ai.agents</code>, y la versión mínima de{' '}
-            <code>azd</code> cambia según la página (1.27.1 o 1.36.0). Sigue el quickstart vigente el día que lo hagas.
+            <strong>El import de <code>ResponsesHostServer</code></strong>: desde Agent Framework 1.28 (15-dic-2026) el hosting de Foundry viene en un paquete por protocolo. Se instala{' '}
+            <code>agent-framework-foundry-hosting-responses</code>, que está en release candidate (por eso el <code>--pre</code>), y se importa desde <code>agent_framework.foundry</code>. El import
+            anterior, <code>from agent_framework_foundry_hosting import ResponsesHostServer</code>, es el que vas a ver en tutoriales de antes.
           </p>
           <p>
-            <strong>Tamaño del contenedor</strong>: la página de conceptos lista de 0,5 vCPU / 1 GiB a 2 vCPU / 4 GiB; la guía de <code>azure.yaml</code> admite un rango más amplio de{' '}
-            <code>cpu</code>.
+            <strong>azd</strong>: el quickstart ya no instala una extensión a mano. Pide Foundry Dev Pack, que trae <code>azd</code> 1.37.0 o superior (otra pestaña de la misma página dice 1.37.3) y
+            los comandos <code>azd ai</code>. También pide Python 3.13 o superior y <code>uv</code>: <code>azd ai agent run</code> instala con él las dependencias de <code>uv.lock</code>.
           </p>
           <p>
-            <strong>Python</strong>: el paquete <code>agent-framework-foundry-hosting</code> está en beta y Agent Framework exige Python 3.11 o superior aunque la guía de hosting diga 3.10.
+            <strong>Tamaño del contenedor</strong>: la página de conceptos lista siete tamaños, de 0,25 vCPU / 0,5 GiB a 16 vCPU / 32 GiB, con almacenamiento persistente por sesión de 3 a 100 GiB según
+            el tamaño.
           </p>
         </Callout>
         <Callout tone="tip" title="Lo que conviene saber antes del primer azd deploy">
@@ -162,7 +164,7 @@ export default function Lesson() {
         <StateLab />
         <Callout tone="info" title="Qué se cobra">
           Crear y ejecutar agentes no tiene cargo propio: pagas los tokens del modelo y las tools; los hosted agents suman cómputo por sesión. Límite a tener presente: 1.000 sesiones concurrentes
-          de hosted agents por suscripción y región (2.000 en East US 2, Sweden Central y otras cinco). Para probar barato: tamaño mínimo, idle timeout de 2 minutos y <code>azd down</code> al
+          de hosted agents por suscripción y región (2.000 en siete regiones, entre ellas Sweden Central, y 5.000 en East US 2); una sesión idle o detenida no cuenta. Para probar barato: tamaño mínimo, idle timeout de 2 minutos y <code>azd down</code> al
           terminar.
         </Callout>
       </Section>
@@ -174,8 +176,9 @@ export default function Lesson() {
         </p>
         <PortalLab />
         <Callout tone="info" title="Lo que esta simulación aproxima">
-          Los nombres de menú (Build, Agents, Create agent, Traces, Connect, Monitor, Publish) salen de la documentación. Las columnas de la lista y la distribución de cada pantalla son una
-          aproximación. La ubicación de las trazas varía según la página que leas (Build &gt; Agents &gt; Traces, Observability &gt; Traces u Operate &gt; Tracing): busca la que muestre tu portal.
+          Los nombres de menú (Home, Discover, Build, Manage, Docs, Agents, Create agent, Traces, Connect, Monitor, Publish) salen de la documentación. Las columnas de la lista y la distribución de
+          cada pantalla son una aproximación. Las trazas se conectan y se ven en Build &gt; Agents &gt; Traces; la documentación también nombra Build &gt; Traces y, para toda la flota, Manage &gt;
+          Fleet &gt; Agents. «Operate» ya no existe: lo que era Foundry Control Plane se llama Microsoft Foundry governance y está dentro de Manage.
         </Callout>
         <p>
           Andi ya tiene endpoint. Falta decidir quién puede llamarlo y con qué identidad actúa, ponerle guardrails, evaluarlo y publicarlo en Teams: eso es{' '}
@@ -217,7 +220,9 @@ export default function Lesson() {
           { label: 'Environment setup (basic vs. standard, Cosmos DB)', href: `${L}/agents/environment-setup` },
           { label: 'Límites, cuotas y regiones', href: `${L}/agents/concepts/limits-quotas-regions` },
           { label: 'Qué es Microsoft Foundry (de threads/runs a conversations/responses)', href: `${L}/what-is-foundry` },
-          { label: 'Navegar el portal nuevo (Build, Operate, Manage)', href: `${L}/how-to/navigate-from-classic` },
+          { label: 'Navegar el portal nuevo (Home, Discover, Build, Manage, Docs)', href: `${L}/how-to/navigate-from-classic` },
+          { label: 'Agent Framework · releases (python-1.28.0: hosting de Foundry por protocolo)', href: 'https://github.com/microsoft/agent-framework/releases' },
+          { label: 'Hosted agents en Ignite 2026 (blog de Foundry, 18-nov-2026)', href: 'https://devblogs.microsoft.com/foundry/hosted-agents-foundry-agent-service-ignite-2026/' },
           { label: 'Precios de Foundry Agent Service', href: 'https://azure.microsoft.com/pricing/details/foundry-agent-service/' },
         ]}
       />

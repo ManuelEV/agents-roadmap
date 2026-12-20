@@ -30,16 +30,17 @@ export const TRACKS: Track[] = [
     description:
       'Artículos con diagramas paso a paso: patrones de diseño, protocolos, comparativa de frameworks, arquitecturas de referencia completas y lo que aprendieron las empresas que ya operan agentes a escala.',
     audience: 'Para decidir con criterio y para volver cuando necesites el detalle.',
-    verified: 'octubre de 2026',
+    verified: 'diciembre de 2026',
     modules: [
       { id: 'inicio', n: 1, title: 'Empieza aquí', tone: 'system', description: 'Panorama del ecosistema y ruta de aprendizaje.' },
       { id: 'fundamentos', n: 2, title: 'Fundamentos', tone: 'model', description: 'Qué es un agente, patrones de diseño y context engineering.' },
-      { id: 'conectar', n: 3, title: 'Conocimiento y protocolos', tone: 'data', description: 'RAG, MCP, A2A y gateways: cómo el agente accede al mundo.' },
+      { id: 'conectar', n: 3, title: 'Conocimiento y protocolos', tone: 'data', description: 'RAG, MCP, A2A, gateways y comercio agéntico: cómo el agente accede al mundo.' },
       { id: 'frameworks', n: 4, title: 'Frameworks', tone: 'tool', description: 'ADK, Strands, LangGraph y el resto, comparados.' },
-      { id: 'plataformas', n: 5, title: 'Plataformas cloud', tone: 'user', description: 'AWS, Google Cloud, Microsoft Foundry y Cloudflare.' },
-      { id: 'arquitecturas', n: 6, title: 'Arquitecturas de referencia', tone: 'memory', description: 'Ejemplos completos de extremo a extremo.' },
-      { id: 'casos', n: 7, title: 'Casos reales', tone: 'ok', description: 'Qué construyeron, cómo y qué aprendieron.' },
-      { id: 'produccion', n: 8, title: 'Producción', tone: 'guard', description: 'Evaluación, observabilidad, seguridad y orquestación avanzada.' },
+      { id: 'plataformas', n: 5, title: 'Plataformas cloud', tone: 'user', description: 'AWS, Google Cloud, Microsoft Foundry, Cloudflare, OpenAI y Anthropic.' },
+      { id: 'especializados', n: 6, title: 'Agentes especializados', tone: 'accent', description: 'Agentes que manejan un navegador, que hablan y que escriben código.' },
+      { id: 'arquitecturas', n: 7, title: 'Arquitecturas de referencia', tone: 'memory', description: 'Ejemplos completos de extremo a extremo.' },
+      { id: 'casos', n: 8, title: 'Casos reales', tone: 'ok', description: 'Qué construyeron, cómo y qué aprendieron.' },
+      { id: 'produccion', n: 9, title: 'Producción', tone: 'guard', description: 'Evaluación, observabilidad, seguridad y orquestación avanzada.' },
     ],
   },
   {
@@ -51,7 +52,7 @@ export const TRACKS: Track[] = [
     description:
       'Programa un agente con ADK, conéctalo a bases de datos dentro y fuera de Google Cloud, despliégalo en Agent Runtime, protégelo con Model Armor y publícalo en Gemini Enterprise. Con consola simulada y el código completo.',
     audience: 'Si tu empresa ya vive en Google Cloud o Workspace.',
-    verified: 'noviembre de 2026',
+    verified: 'diciembre de 2026',
     modules: [
       { id: 'mapa', n: 1, title: 'El mapa', tone: 'system', description: 'Qué es cada pieza de la plataforma (y cómo se llamaba antes), qué modelo Gemini elegir y cómo dejar listo tu proyecto.' },
       { id: 'construir', n: 2, title: 'Construir con ADK', tone: 'model', description: 'Tu primer agente, herramientas, bases de datos dentro y fuera de Google, y workflows multi-agente con humanos en el circuito.' },
@@ -69,7 +70,7 @@ export const TRACKS: Track[] = [
     description:
       'El mismo agente de Andes Market, ahora con Strands Agents sobre Amazon Bedrock: herramientas y MCP detrás de AgentCore Gateway, memoria administrada, despliegue en AgentCore Runtime y gobierno con Identity, Policy y Guardrails.',
     audience: 'Si tus datos y tu equipo ya están en AWS.',
-    verified: 'noviembre de 2026',
+    verified: 'diciembre de 2026',
     modules: [
       { id: 'mapa', n: 1, title: 'El mapa', tone: 'system', description: 'Qué es cada pieza: Bedrock, AgentCore y Strands, y a qué equivale en las otras nubes.' },
       { id: 'construir', n: 2, title: 'Construir con Strands', tone: 'model', description: 'Un agente con herramientas, MCP y memoria, corriendo en tu máquina.' },
@@ -85,7 +86,7 @@ export const TRACKS: Track[] = [
     description:
       'El mismo agente con Microsoft Agent Framework sobre Microsoft Foundry: herramientas, MCP y workflows en grafo, despliegue en Foundry Agent Service y gobierno con Entra Agent ID, Content Safety y evaluadores.',
     audience: 'Si tu empresa ya usa Microsoft 365, Entra y Azure.',
-    verified: 'noviembre de 2026',
+    verified: 'diciembre de 2026',
     modules: [
       { id: 'mapa', n: 1, title: 'El mapa', tone: 'system', description: 'Qué es cada pieza de Microsoft Foundry y a qué equivale en las otras nubes.' },
       { id: 'construir', n: 2, title: 'Construir con Agent Framework', tone: 'model', description: 'Un agente con herramientas, MCP y workflows con humanos en el circuito.' },
@@ -101,7 +102,7 @@ export const TRACKS: Track[] = [
     description:
       'El camino del equipo de producto: un agente en TypeScript con AI SDK, que transmite a la interfaz mientras piensa, pide aprobación antes de actuar, sobrevive a reinicios con Workflow y cambia de modelo con AI Gateway.',
     audience: 'Si construyes producto web en TypeScript y el agente vive dentro de tu app.',
-    verified: 'noviembre de 2026',
+    verified: 'diciembre de 2026',
     modules: [
       { id: 'mapa', n: 1, title: 'El mapa', tone: 'system', description: 'Qué resuelve cada pieza y qué tendrás que traer tú.' },
       { id: 'construir', n: 2, title: 'Construir con AI SDK', tone: 'model', description: 'El ciclo de herramientas, el streaming hacia la interfaz y la aprobación humana.' },

@@ -22,7 +22,7 @@ export function PolicyLab() {
       footer={
         <span className="small muted">
           Evaluación <strong>simulada</strong> con las reglas documentadas: en ENFORCE lo que ningún <code>permit</code> cubre queda denegado y un <code>forbid</code> gana
-          sobre cualquier <code>permit</code>. Cada autorización cuesta $0.000025 (visto el 15-nov-2026).
+          sobre cualquier <code>permit</code>. Cada autorización cuesta $0.000025 (visto el 20-dic-2026).
         </span>
       }
     >

@@ -6,7 +6,7 @@ export const meta: PostMeta = {
 
   short: 'Panorama 2026',
   description:
-    'Un mapa del ecosistema —modelos, frameworks, protocolos, gateways y plataformas— para ubicar cada pieza antes de profundizar. Incluye qué cambió en 2026.',
+    'Un mapa del ecosistema —modelos, frameworks, protocolos, gateways y plataformas— para ubicar cada pieza antes de profundizar. Incluye qué cambió en 2026 (al 20 de diciembre).',
   section: 'inicio',
   order: 1,
   readingMinutes: 14,
@@ -25,5 +25,8 @@ export const meta: PostMeta = {
     { title: 'Bedrock Agents (Classic) — no disponible para nuevos clientes', url: 'https://docs.aws.amazon.com/bedrock/latest/userguide/agents.html', org: 'AWS Docs' },
     { title: 'Donating Agent Skills to the Agentic AI Foundation', url: 'https://anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation', org: 'Anthropic', date: '2026-10-22' },
     { title: 'Multi-provider generative AI gateway on AWS', url: 'https://aws.amazon.com/solutions/guidance/multi-provider-generative-ai-gateway-on-aws/', org: 'AWS' },
+    { title: 'AAIF turns one: the people building the internet of agents', url: 'https://aaif.io/blog/aaif-turns-one-the-people-building-the-internet-of-agents', org: 'AAIF', date: '2026-12-09' },
+    { title: 'MCP extensions: overview', url: 'https://modelcontextprotocol.io/extensions/overview', org: 'MCP', date: '2026-12' },
+    { title: 'OWASP GenAI LLM Top 10 2026', url: 'https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/', org: 'OWASP', date: '2026-08' },
   ],
 }

@@ -1,4 +1,4 @@
-Además de [Google ADK](/guia/google-adk), [Strands](/guia/strands-agents) y [LangGraph](/guia/langgraph), el ecosistema de octubre de 2026 tiene al menos nueve frameworks que vale la pena conocer. No todos compiten en la misma capa: algunos son **SDKs de agente** que te dan el loop listo, otros son **frameworks de orquestación** con workflows y estado, y otros son **plataformas** donde el framework y el runtime vienen juntos. Esta página los recorre con lo esencial para decidir: qué son, sus conceptos clave, cuándo elegirlos y un ejemplo corto.
+Además de [Google ADK](/guia/google-adk), [Strands](/guia/strands-agents) y [LangGraph](/guia/langgraph), el ecosistema de diciembre de 2026 tiene al menos nueve frameworks que vale la pena conocer. No todos compiten en la misma capa: algunos son **SDKs de agente** que te dan el loop listo, otros son **frameworks de orquestación** con workflows y estado, y otros son **plataformas** donde el framework y el runtime vienen juntos. Esta página los recorre con lo esencial para decidir: qué son, sus conceptos clave, cuándo elegirlos y un ejemplo corto. Al final hay un mapa de las piezas que crecieron alrededor de los frameworks en 2026: ejecución durable, memoria, sandboxes y navegador.
 
 ## El mapa por capas
 
@@ -16,11 +16,21 @@ Además de [Google ADK](/guia/google-adk), [Strands](/guia/strands-agents) y [La
   </Card>
 </Cards>
 
-Una tendencia de 2026 atraviesa las tres capas: los **harnesses**. Strands Harness, el *Harness Agent* de Microsoft, el harness de Pydantic AI v2 y el `HarnessAgent` de Vercel AI SDK convergen en agentes preconfigurados con compactación de contexto, planificación y herramientas base, que luego personalizas. Es la misma idea que hizo exitoso a Claude Code: un buen loop genérico supera a muchos loops ad hoc.
+Una tendencia de 2026 atraviesa las tres capas: los **harnesses**, agentes completos con compactación de contexto, planificación y herramientas base que se configuran en vez de armarse. A fines de 2026 ya son una categoría con tres familias:
+
+- **Open source**: Deep Agents de LangChain (`create_deep_agent`), Pi, OpenCode, Strands Harness, el *Harness Agent* de Microsoft y Pydantic AI Harness.
+- **SDKs que envuelven un agente de coding**: Claude Agent SDK, Codex SDK de OpenAI, Google Antigravity SDK (alpha) y la v1 alpha del OpenAI Agents SDK, que embebe el loop de Codex.
+- **Harnesses administrados**, donde el proveedor aloja el loop y el sandbox: AgentCore harness, OpenAI Agents API, Managed Agents de la Gemini API y Claude Managed Agents.
+
+En TypeScript, `HarnessAgent` de Vercel y los harnesses del Agents SDK de Cloudflare (`ThinkHarness`, `PiHarness`) manejan varios de esos agentes con una sola interfaz. Es la misma idea que hizo exitoso a Claude Code: un buen loop genérico supera a muchos loops ad hoc. Los agentes que trabajan sobre repositorios tienen su propio artículo: [agentes de código](/guia/agentes-de-codigo).
 
 ## OpenAI Agents SDK
 
-**Qué es**: el SDK de agentes de OpenAI (Python `openai-agents` **0.24.0**, 15-10-2026; TypeScript `@openai/agents` **0.22.0**, 12-11-2026). Sucesor de Swarm, con muy pocas primitivas: `Agent`, `Runner`, **handoffs**, **guardrails**, **sessions** y **tracing** activado por defecto. Soporta MCP, *sandbox agents* y agentes de voz en tiempo real. Aunque está optimizado para modelos de OpenAI, admite otros proveedores.
+**Qué es**: el SDK de agentes de OpenAI (Python `openai-agents` **0.28.0** y TypeScript `@openai/agents` **0.24.0**, ambos del 18-12-2026). Sucesor de Swarm, con muy pocas primitivas: `Agent`, `Runner`, **handoffs**, **guardrails**, **sessions** y **tracing** activado por defecto. Soporta MCP, *sandbox agents* y agentes de voz en tiempo real, y desde la 0.28.0 (JS 0.24.0) trae un cliente A2A opcional. Aunque está optimizado para modelos de OpenAI, admite otros proveedores.
+
+<Callout type="warning" title="La v1 está en alpha y solo en GitHub">
+OpenAI publica una **v1 en alpha** (alpha.1 el 20-11-2026, alpha.7 el 14-12-2026) como wheel en GitHub Releases: `pip install openai-agents` sigue instalando la 0.x. La v1 cambia el namespace a **`openai_agents`** (la 0.x usa `agents`): `from openai_agents import Agent` ejecuta el loop de Codex embebido en el wheel, y el loop Python actual queda en **`openai_agents.classic`**. `agent.run()` y `agent.stream()` reemplazan a `Runner`, y desde alpha.6 **no hay límite de turnos por defecto** (`max_turns=None`; el loop clásico mantiene 10). No hay fecha de GA y la API cambió entre alphas: el ejemplo de abajo usa la 0.x, que es la de PyPI.
+</Callout>
 
 <Diagram id="otros-frameworks-handoffs" />
 
@@ -44,11 +54,13 @@ async def main():
 asyncio.run(main())
 ```
 
-**Cuándo elegirlo**: equipos que usan modelos de OpenAI, quieren primitivas simples y tracing sin configuración. Para durabilidad, la integración **Temporal + OpenAI Agents SDK** (GA el 23-03-2026) ejecuta el loop como Workflow y las llamadas al modelo como Activities. Considera que sigue en versión 0.x: espera cambios de API. Si venías del constructor visual, OpenAI lo apaga: **Agent Builder** queda fuera de servicio el 30-11-2026 y el reemplazo indicado es este SDK.
+**Cuándo elegirlo**: equipos que usan modelos de OpenAI, quieren primitivas simples y tracing sin configuración. Para durabilidad, la integración **Temporal + OpenAI Agents SDK** (GA el 23-03-2026) ejecuta el loop como Workflow y las llamadas al modelo como Activities. Considera que sigue en versión 0.x: espera cambios de API.
+
+El constructor visual ya no existe: OpenAI **apagó Agent Builder el 30-11-2026**, y ese mismo día apagó la Evals API y su dashboard (con Datasets, el optimizador de prompts y los graders) y el endpoint `/v1/prompts` de prompts reutilizables. La página de deprecaciones indica como reemplazo este SDK o ChatGPT Workspace Agents para Agent Builder, y Promptfoo para las evals. Hoy la guía de agentes de OpenAI presenta cuatro caminos: **Agents API** (OpenAI administra el agente sobre un harness de Codex), **Agents SDK**, **Responses API** y **ChatKit**. Los comparamos en [OpenAI y Anthropic](/guia/openai-anthropic).
 
 ## Claude Agent SDK
 
-**Qué es**: el harness de **Claude Code como librería** (Python `claude-agent-sdk` **0.2.182**, npm `@anthropic-ai/claude-agent-sdk` **0.3.325**, ambos del 13-11-2026). Trae el loop agéntico, herramientas integradas (Read, Edit, Bash, Glob, Grep, WebSearch), gestión automática de contexto, permisos, hooks, sesiones con *resume/fork*, **subagentes** (`AgentDefinition`), MCP, Skills, plugins y límites de presupuesto (`max_budget_usd`). Funciona con la API de Anthropic, **Bedrock** (`CLAUDE_CODE_USE_BEDROCK=1`), Google Cloud (`CLAUDE_CODE_USE_VERTEX=1`) y Microsoft Foundry.
+**Qué es**: el harness de **Claude Code como librería** (Python `claude-agent-sdk` **0.2.200**, npm `@anthropic-ai/claude-agent-sdk` **0.3.353**, ambos del 18-12-2026). Trae el loop agéntico, herramientas integradas (Read, Edit, Bash, Glob, Grep, WebSearch), gestión automática de contexto, permisos, hooks, sesiones con *resume/fork*, **subagentes** (`AgentDefinition`), MCP, Skills, plugins y límites de presupuesto (`max_budget_usd`). Funciona con la API de Anthropic, **Bedrock** (`CLAUDE_CODE_USE_BEDROCK=1`), Google Cloud (`CLAUDE_CODE_USE_VERTEX=1`) y Microsoft Foundry.
 
 ```python title="revisor.py"
 import asyncio
@@ -71,11 +83,15 @@ async def main():
 asyncio.run(main())
 ```
 
-**Cuándo elegirlo**: agentes que trabajan sobre **archivos, código o un sistema operativo** (revisión de código, migraciones, análisis de documentos, automatización de operaciones) y donde Claude es el modelo. El *lock-in* es alto (solo Claude), a cambio de un harness muy probado. Anthropic también ofrece **Managed Agents**, el mismo harness alojado por Anthropic con sandbox gestionado.
+**Cuándo elegirlo**: agentes que trabajan sobre **archivos, código o un sistema operativo** (revisión de código, migraciones, análisis de documentos, automatización de operaciones) y donde Claude es el modelo. El *lock-in* es alto (solo Claude), a cambio de un harness muy probado. Anthropic también ofrece **Managed Agents** (beta), el mismo harness con sandbox gestionado, que ya no corre solo en la nube de Anthropic: existe una versión **self-hosted** que corre todo el servicio en tu infraestructura (desde el 12-11-2026, con acceso a través del equipo de cuentas de Anthropic) y **Managed Agents en Amazon Bedrock**, operado por AWS y con permisos IAM (beta desde el 01-12-2026). Detalle en [OpenAI y Anthropic](/guia/openai-anthropic).
 
 ## Microsoft Agent Framework
 
-**Qué es**: el sucesor unificado de **Semantic Kernel y AutoGen**. **1.0 GA para .NET y Python el 3 de abril de 2026** (a noviembre: Python `agent-framework` 1.26.0, que exige Python 3.11 o superior, y .NET `Microsoft.Agents.AI` 1.28.0); Go en preview. El repositorio de AutoGen quedó archivado. Combina agentes con **workflows en grafo** (checkpointing, human-in-the-loop, reanudación) y orquestaciones predefinidas: *sequential*, *concurrent*, *handoff*, *group chat* y *Magentic-One*. Soporta MCP y A2A. Siguen en beta los paquetes de DevUI, A2A y hosting en Foundry (`agent-framework-foundry-hosting`); el de AG-UI ya es estable y los hosted agents de Foundry son GA desde julio de 2026.
+**Qué es**: el sucesor unificado de **Semantic Kernel y AutoGen**. **1.0 GA para .NET y Python el 3 de abril de 2026**; hoy Python `agent-framework` **1.29.0** (18-12-2026; la 1.26.0 ya exigía Python 3.11 o superior) y .NET `Microsoft.Agents.AI` **1.29.0** (08-12-2026), que agrega `net11.0` y **deja de publicar para `net8.0` y `net9.0`**. Go sigue en *public preview* (`github.com/microsoft/agent-framework-go`, requiere Go 1.26 o superior). El repositorio de AutoGen quedó archivado. Combina agentes con **workflows en grafo** (checkpointing, human-in-the-loop, reanudación) y orquestaciones predefinidas: *sequential*, *concurrent*, *handoff*, *group chat* y *Magentic-One*. Soporta MCP y A2A. La **Durable Extension** es GA para .NET y Python (paquete `agent-framework-durabletask` 1.0.0, 09-11-2026) y A2A para .NET pasó a *Release Candidate* (`Microsoft.Agents.AI.A2A`, 08-12-2026). A noviembre seguían en beta los paquetes de DevUI y de hosting en Foundry (`agent-framework-foundry-hosting`), el de AG-UI ya era estable y los hosted agents de Foundry son GA desde julio de 2026; el estado actual de DevUI y AG-UI está a confirmar en la documentación.
+
+<Callout type="danger" title="Versiones maliciosas en PyPI (17-11-2026)">
+Las versiones **1.26.1 y 1.26.2** del meta-paquete `agent-framework` se subieron a PyPI sin autorización y contenían código que roba credenciales (advisory PYSEC-2026-4388). PyPI las eliminó. No afectó a la 1.26.0 ni anteriores, a los demás paquetes de Python, a .NET ni a Semantic Kernel. Si instalaste alguna de las dos, trata el entorno como comprometido: rota todas las credenciales y reconstruye desde una imagen limpia. Después se publicaron 1.27.0, 1.28.0 y 1.29.0; el aviso de Microsoft pedía fijar `agent-framework==1.26.0` hasta nuevo aviso, y si esa recomendación se levantó formalmente está a confirmar en su blog. En cualquier caso, **fija la versión exacta e instala desde un lockfile con hashes** (más en la [comparativa](/guia/comparativa-frameworks)).
+</Callout>
 
 ```python title="hello_agent.py"
 import asyncio
@@ -104,7 +120,9 @@ asyncio.run(main())
 
 ## CrewAI
 
-**Qué es**: framework Python (1.15.x) con una metáfora de **equipos**: agentes con `role`, `goal` y `backstory`, **Tasks** con salida esperada, **Crews** que las ejecutan en proceso secuencial o jerárquico (con un manager), y **Flows** orientados a eventos (`@start`, `@listen`) para orquestación determinista y estado.
+**Qué es**: framework Python (**1.15.54**, 19-12-2026) con una metáfora de **equipos**: agentes con `role`, `goal` y `backstory`, **Tasks** con salida esperada, **Crews** que las ejecutan en proceso secuencial o jerárquico (con un manager), y **Flows** orientados a eventos (`@start`, `@listen`) para orquestación determinista y estado.
+
+Esas primitivas no cambiaron en noviembre y diciembre, pero sí el entorno: los **agentes conversacionales** y los *agent projects* salieron de experimental (1.15.52), **ChromaDB pasó a ser un extra opcional y Knowledge usa Qdrant local por defecto** (1.15.42; revísalo si actualizas un proyecto con knowledge) y el modelo por defecto es `gpt-6-luna` (1.15.38).
 
 ```python title="crew_ventas.py"
 from crewai import Agent, Task, Crew, Process
@@ -123,7 +141,7 @@ print(crew.kickoff(inputs={}))
 
 ## LlamaIndex
 
-**Qué es**: el framework de referencia para **datos y RAG** (core 0.14.x, Python y TypeScript). Sus agentes (`FunctionAgent`, `ReActAgent`, `AgentWorkflow` multiagente) se construyen sobre **Workflows** orientados a eventos, y se integran de forma nativa con cientos de conectores, índices y *query engines*.
+**Qué es**: el framework de referencia para **datos y RAG** (`llama-index-core` 0.14.26, 13-11-2026). La variante TypeScript existe, pero el paquete npm `llamaindex` no publica desde la 0.12.1 (02-12-2025): su estado está a confirmar antes de elegirla. Sus agentes (`FunctionAgent`, `ReActAgent`, `AgentWorkflow` multiagente) se construyen sobre **Workflows** orientados a eventos, y se integran de forma nativa con cientos de conectores, índices y *query engines*.
 
 ```python title="agente_contratos.py"
 import asyncio
@@ -150,7 +168,7 @@ asyncio.run(main())
 
 ## Pydantic AI v2
 
-**Qué es**: el framework de agentes del equipo de Pydantic. **v2 GA el 23-06-2026**. Su sello es el **tipado**: outputs validados con modelos Pydantic, **inyección de dependencias** (`deps_type` + `RunContext`), Pydantic Graph para flujos, MCP, AG-UI, observabilidad OTel/Logfire y **ejecución durable** con Temporal, DBOS, Prefect o Restate. v2 suma un *harness* preconfigurado.
+**Qué es**: el framework de agentes del equipo de Pydantic. **v2 GA el 23-06-2026**; hoy 2.83.0 (19-12-2026), con Python 3.11 o superior. Su sello es el **tipado**: outputs validados con modelos Pydantic, **inyección de dependencias** (`deps_type` + `RunContext`), Pydantic Graph para flujos, MCP, AG-UI, observabilidad OTel/Logfire y **ejecución durable** con diez motores: Temporal, DBOS, Prefect, Restate, AWS Lambda, Hatchet, Airflow, Absurd, pgtask y Azure Durable Task. El *harness* es un paquete aparte (`pydantic-ai-harness`, con las capacidades `Coder` y `Advisor`), y sobre él corre **Pax**, un agente de coding para la terminal.
 
 ```python title="clasificador_reclamos.py"
 from pydantic import BaseModel
@@ -177,11 +195,11 @@ result = agent.run_sync("Otra vez llegó tarde y el producto venía roto", deps=
 print(result.output)        # Reclamo(categoria='producto', urgencia=4, requiere_humano=True)
 ```
 
-**Cuándo elegirlo**: equipos Python que valoran **tipos, testabilidad y DI** (estilo FastAPI), pipelines de extracción/clasificación con salidas estructuradas, y casos que necesitan durabilidad seria vía Temporal. El formato exacto del string de Bedrock (`bedrock:...`) y los cambios de API de v2 conviene confirmarlos en la doc de modelos.
+**Cuándo elegirlo**: equipos Python que valoran **tipos, testabilidad y DI** (estilo FastAPI), pipelines de extracción/clasificación con salidas estructuradas, y casos que necesitan durabilidad seria con un motor externo. El formato exacto del string de Bedrock (`bedrock:...`) y los cambios de API de v2 conviene confirmarlos en la doc de modelos. En noviembre y diciembre hubo varios avisos de seguridad (por ejemplo, CVE-2026-148141 en `PlaywrightBrowser` y `CDPBrowser`, corregido en la 2.80.0 del 09-12-2026): usa 2.80.0 o superior.
 
 ## Mastra
 
-**Qué es**: framework **TypeScript** (`@mastra/core` 1.x) con agentes, workflows, memoria, RAG, evals y OTel integrados, y un servidor de desarrollo con playground. Pensado para equipos full-stack JS que no quieren mezclar Python en su stack.
+**Qué es**: framework **TypeScript** (`@mastra/core` 1.x; 1.91.0 el 18-12-2026) con agentes, workflows, memoria, RAG, evals y OTel integrados, y un servidor de desarrollo con playground. Pensado para equipos full-stack JS que no quieren mezclar Python en su stack. Trae un **servidor MCP incorporado** (17-11-2026); en diciembre sumó **Mastra Workers** en beta (workers de tareas de fondo, de orquestación y de scheduler, 11-12-2026), y Mastra Gateway da acceso a más de 500 modelos con una sola key (19-11-2026).
 
 ```ts title="src/mastra/agents/soporte.ts"
 import { Agent } from "@mastra/core/agent";
@@ -208,7 +226,7 @@ export const soporteAgent = new Agent({
 
 ## Vercel AI SDK
 
-**Qué es**: el SDK TypeScript más usado para apps con IA (`ai` **v7**, 7.0.173 al 13-11-2026; exige Node.js 22 o superior y es solo ESM). Además de streaming a la UI y abstracción de proveedores, ofrece **`ToolLoopAgent`** (un agente con loop de herramientas configurable con `stopWhen` y `prepareStep`; se detiene a los 20 pasos por defecto), **`WorkflowAgent`** (el mismo loop, durable, dentro de un workflow) y `HarnessAgent` (paquetes experimentales).
+**Qué es**: el SDK TypeScript más usado para apps con IA (`ai` **v7**; la **7.1** salió el 03-12-2026 y hoy va en 7.1.15; exige Node.js 22 o superior y es solo ESM). No hay AI SDK 8: Vercel fijó un minor al mes y un major al año, en junio. Además de streaming a la UI y abstracción de proveedores, ofrece **`ToolLoopAgent`** (un agente con loop de herramientas configurable con `stopWhen` y `prepareStep`; se detiene a los 20 pasos por defecto), **`WorkflowAgent`** (el mismo loop, durable, dentro de un workflow; desde 7.1 tiene `generate()` además de `stream()`, y `generate()` se detiene a los 20 pasos por defecto) y **`HarnessAgent`**, que maneja harnesses como Claude Code, Codex, OpenCode o Pi. Su v2 (16-12-2026) es durable si le pasas un `world`, pero los paquetes de harness siguen siendo experimentales. La 7.1 también sumó *steering* (`experimental_createSteering()`), `toolSearch()`, *code mode* (`@ai-sdk/code-mode`) y decisiones tipadas (`experimental_decide`).
 
 <Callout type="info" title="Si vienes de un tutorial de AI SDK 5 o 6">
 v7 renombró varias piezas: `stepCountIs` → `isStepCount`, `system` → `instructions`, `onFinish` → `onEnd`, `onStepFinish` → `onStepEnd`, `fullStream` → `stream`, `experimental_telemetry` → `telemetry` y `needsApproval` → `toolApproval`. Varios nombres viejos siguen como alias deprecados; el codemod `npx @ai-sdk/codemod v7` hace la migración.
@@ -237,7 +255,7 @@ console.log(result.text);
 
 ## Cloudflare Agents SDK
 
-**Qué es**: SDK TypeScript (`agents` 0.x) donde **cada agente es un Durable Object**: una instancia con estado persistente propio (SQLite embebido), WebSockets, scheduler de tareas y cliente MCP, que corre en el edge de Cloudflare. Es framework y plataforma a la vez.
+**Qué es**: SDK TypeScript (`agents` 0.x; 0.37.1 el 17-12-2026) donde **cada agente es un Durable Object**: una instancia con estado persistente propio (SQLite embebido), WebSockets, scheduler de tareas y cliente MCP, que corre en el edge de Cloudflare. Es framework y plataforma a la vez. Ahora también maneja **harnesses**: la documentación lista Pi, OpenCode y Think, y en la 0.35.0 (04-12-2026) `ThinkHarness` (experimental) reemplazó a `AiSdkHarness`, que se eliminó. Suma sesiones, tareas (`agents/tasks`, experimental) y trazas OTLP del AI SDK (0.37.0).
 
 ```ts title="src/index.ts"
 import { Agent, routeAgentRequest } from "agents";
@@ -269,23 +287,85 @@ export default {
 | Claude Agent SDK | Python, TS | Harness de Claude Code | El agente trabaja con archivos/código y usas Claude |
 | MS Agent Framework | .NET, Python, Go (preview) | Agentes + workflows en grafo | Stack .NET/Azure/M365 |
 | CrewAI | Python | Crews de roles + Flows | Prototipos multiagente legibles |
-| LlamaIndex | Python, TS | Agentes sobre workflows de datos | RAG y documentos son el centro |
+| LlamaIndex | Python (TS: estado a confirmar) | Agentes sobre workflows de datos | RAG y documentos son el centro |
 | Pydantic AI v2 | Python | Tipado + DI + durable | Salidas estructuradas y testabilidad |
 | Mastra | TypeScript | Agentes + workflows + memoria | Equipo full-stack JS |
-| Vercel AI SDK | TypeScript | `ToolLoopAgent` / `WorkflowAgent` + streaming UI | Agente dentro de una app web |
-| Cloudflare Agents | TypeScript | Agente = Durable Object | Estado por entidad, tiempo real, edge |
+| Vercel AI SDK | TypeScript | `ToolLoopAgent` / `WorkflowAgent` / `HarnessAgent` + streaming UI | Agente dentro de una app web |
+| Cloudflare Agents | TypeScript | Agente = Durable Object; harnesses | Estado por entidad, tiempo real, edge |
 
 <Callout type="tip" title="El framework importa menos de lo que parece">
 La calidad de un agente depende sobre todo de **las herramientas, el contexto y la evaluación**. Todos estos frameworks implementan el mismo loop; elegir mal se corrige, pero sin evals no sabrás si elegiste mal. Usa estándares (MCP para herramientas, A2A entre agentes, OpenTelemetry para trazas) para que cambiar de framework no implique reescribir integraciones.
 </Callout>
 
+## Alrededor de los frameworks: lo que creció en 2026
+
+Un framework te da el loop. En 2026, cuatro piezas que antes armabas tú se volvieron categorías con productos propios: **motores de ejecución durable**, **librerías de memoria**, **sandboxes para código** y **SDKs de navegador y computer use**. Lo que sigue es un mapa para orientarte, no una recomendación; las versiones y estados son del 20-12-2026.
+
+### Ejecución durable
+
+Cada llamada al modelo y cada herramienta queda registrada; si el proceso cae, el agente se reanuda sin repetir pasos ni pagarlos dos veces, y las esperas (una aprobación, un `sleep`) no consumen cómputo. La mecánica está en [orquestación avanzada](/guia/orquestacion-avanzada).
+
+| Pieza | Qué es | Cuándo la necesitas |
+|---|---|---|
+| **Temporal** | Workflows + Activities. Declaró GA (30-10-2026) sus integraciones con Google ADK, OpenAI Agents SDK, Strands, LangGraph, LangSmith, el AI SDK de Vercel y el Gemini SDK | Flujos de días con señales y aprobaciones, o ya operas Temporal |
+| **Restate** | Servidor de ejecución durable con *journal*; integraciones documentadas con AI SDK, OpenAI Agents SDK, ADK, Pydantic AI, LangChain y LiteLLM, más su propio Restate Harness (0.x) | Sesiones durables por usuario (Virtual Objects) o un harness durable en TypeScript |
+| **DBOS** | Workflows durables como librería sobre Postgres, sin orquestador aparte | Ya tienes Postgres y no quieres operar otro servicio |
+| **Inngest** | Funciones durables por pasos (`step.ai.infer()`, `step.ai.wrap()`). Su AgentKit no publica desde noviembre de 2025 | Backends orientados a eventos (SDK de TypeScript y Python) |
+| **AWS Lambda durable functions** | Lambda con checkpoint y replay; ejecuciones de hasta un año y esperas sin cobro de cómputo | Agentes serverless en AWS |
+| **Cloudflare Workflows** · **Vercel Workflow SDK** | Pasos durables de cada plataforma (`step.do()` en Cloudflare; `"use workflow"` / `"use step"` y `WorkflowAgent` en Vercel) | El agente ya vive en esa plataforma |
+
+Varios frameworks traen su propia durabilidad (checkpointers de LangGraph, Durable Extension de Microsoft Agent Framework, los diez motores de Pydantic AI): un motor externo se justifica cuando el agente es un paso dentro de un proceso de negocio más largo.
+
+### Memoria
+
+| Pieza | Qué es | Cuándo la necesitas |
+|---|---|---|
+| **Mem0** | Capa de memoria de largo plazo, administrada (Platform) u open source; operaciones `add`, `search`, `update`, `delete` | Recordar preferencias y hechos del usuario entre sesiones sin diseñar tu propio esquema |
+| **Zep** + **Graphiti** | Zep es una plataforma de contexto en la nube; Graphiti, su framework open source de grafos de contexto temporales (1.0.1, el primer 1.x, del 17-12-2026) | Importa *cuándo* fue cierto un dato y de dónde salió |
+| **Letta** (ex MemGPT) | Hoy es Letta Code: un harness de agentes con estado y un *memory filesystem* versionado en git | Agentes de larga vida que editan su propia memoria |
+| **Cognee** | Plataforma open source que convierte documentos, código y conversaciones en un grafo de conocimiento self-hosted | Memoria y conocimiento en tu propia infraestructura |
+| **Supermemory** | API de memoria SaaS (largo plazo, perfiles de usuario, búsqueda); es la que usa eve de Vercel | Memoria administrada como servicio |
+| **Memoria de primera parte** | Memory tool de Claude (estable; tu app ejecuta las operaciones sobre `/memories`), AgentCore Memory, Memory Bank de Google Agent Platform, `Sessions` del Agents SDK de Cloudflare | Ya estás en esa plataforma o con ese modelo |
+
+LangMem, la librería de memoria de LangChain, no publica desde octubre de 2025: no la tomes como pieza viva. Ojo con Memory Bank: desde el 07-12-2026 roles amplios como `roles/aiplatform.user` ya no dan acceso a memorias ni sesiones (hacen falta roles dedicados).
+
+### Sandboxes para código generado
+
+| Pieza | Qué es | Cuándo la necesitas |
+|---|---|---|
+| **E2B** | Sandboxes en la nube que se pausan y reanudan con filesystem y memoria; ADK lo integra (`E2BEnvironment`, estable desde 2.14) | El agente ejecuta código y no quieres operar el aislamiento |
+| **Daytona** | Sandboxes aislados con snapshots con estado, volúmenes y computer use; también integrado en ADK (`DaytonaEnvironment`) | Entornos que deben conservar estado entre sesiones |
+| **Modal Sandboxes** | Entornos con gVisor o microVM para código no confiable; SDK de Python, JS y Go | Aislamiento fuerte con SDK en Python, JS o Go |
+| **Cloudflare Sandbox SDK** · **Vercel Sandbox** | Sandboxes de cada plataforma (Cloudflare en 1.x, 1.0.3 del 22-10-2026; Vercel 5.x, que desde la 5.0 crea el sandbox desde una imagen y ya no acepta `runtime`) | El agente ya vive en esa plataforma |
+| **AgentCore Code Interpreter** · **Microsoft Hyperlight** | Sandbox administrado de AWS; micro-VM y Wasm ligeros que Agent Framework integra (`agent-framework-hyperlight`) | Stack AWS o Microsoft |
+| **Strands Box** | Sandbox open source que gobierna archivos, comandos, HTTP y llamadas MCP con políticas Dogwood (compatibles con Cedar); corre en AgentCore Runtime (01-12-2026; nombre del paquete a confirmar) | Necesitas políticas declarativas sobre lo que el agente puede tocar |
+
+Las tareas de coding de punta a punta están en [agentes de código](/guia/agentes-de-codigo).
+
+### Navegador y computer use
+
+| Pieza | Qué es | Cuándo la necesitas |
+|---|---|---|
+| **browser-use** | La 1.0 (10-11-2026) es una reescritura: el agente escribe Python contra Chrome DevTools Protocol en un REPL persistente, sobre Pydantic AI. Rompe con la 0.x y su README pide fijar la versión exacta | Automatizar sitios sin API desde Python |
+| **Stagehand v4** + **Browserbase** | SDK de automatización de navegador con IA (primitivas `act`, `extract`, `observe`) y navegadores en la nube | Flujos web que mezclan pasos fijos y pasos con IA |
+| **Playwright MCP** | Servidor MCP oficial de Playwright (0.0.x) | Dar herramientas de navegador a cualquier agente con MCP |
+| **AgentCore Browser** · **E2B Desktop** | Navegador administrado de AWS (compatible con Playwright y BrowserUse); escritorio Linux virtual para computer use | No quieres operar navegadores ni escritorios |
+| **Computer use de los modelos** | Claude: tipo `computer_toolset_20260801`, estable (desde el 09-11-2026 `computer_20251124` devuelve 400 salvo en Bedrock). OpenAI: tool `computer` en la Responses API. Gemini: tool `computer_use`. El estado formal de los dos últimos está a confirmar | El agente opera una interfaz gráfica, no solo un navegador |
+
+El diseño de estos agentes, con sus riesgos, está en [agentes de navegador](/guia/agentes-de-navegador).
+
+<Callout type="warning" title="Cadena de suministro: fija versiones">
+Muchas de estas piezas son 0.x o acaban de cambiar de major, y los paquetes de agentes manejan credenciales: en 2026 hubo versiones maliciosas de LiteLLM (marzo) y de `agent-framework` (noviembre) en PyPI. Fija versiones exactas, instala desde un lockfile con hashes y lee el changelog antes de subir de versión.
+</Callout>
+
 <KeyPoints>
 
 - Los frameworks viven en **capas**: SDKs/harnesses, orquestación y plataformas. Se combinan.
-- **OpenAI Agents SDK** y **Claude Agent SDK** son harnesses ligados a su proveedor; el segundo es ideal para agentes sobre archivos y código.
-- **Microsoft Agent Framework** (1.0 GA abril de 2026) es la opción para .NET/Azure; **LlamaIndex** para RAG; **Pydantic AI** para tipado y durabilidad.
-- En TypeScript: **Mastra** (framework completo), **Vercel AI SDK** (agentes en apps web), **Cloudflare Agents** (estado en el edge).
-- Los **harnesses** preconfigurados son la tendencia de 2026.
+- **OpenAI Agents SDK** (0.28 en PyPI; v1 en alpha solo en GitHub) y **Claude Agent SDK** son harnesses ligados a su proveedor; el segundo es ideal para agentes sobre archivos y código. Agent Builder de OpenAI se apagó el 30-11-2026.
+- **Microsoft Agent Framework** (1.0 GA abril de 2026, hoy 1.29) es la opción para .NET/Azure; evita las versiones 1.26.1 y 1.26.2 de PyPI. **LlamaIndex** para RAG; **Pydantic AI** para tipado y durabilidad con diez motores.
+- En TypeScript: **Mastra** (framework completo), **Vercel AI SDK** 7.1 (agentes en apps web), **Cloudflare Agents** (estado en el edge).
+- Los **harnesses** son ya una categoría: open source, SDKs sobre agentes de coding y administrados.
+- Alrededor del framework crecieron cuatro categorías: **ejecución durable**, **memoria**, **sandboxes** y **navegador/computer use**.
 
 </KeyPoints>
 

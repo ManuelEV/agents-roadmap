@@ -8,7 +8,7 @@ export const RUN_ID = 'wrun_01KA7M2Q8ZC4'
 export const HOOK_TOKEN = 'refund-4821'
 export const FUNCTION_ID = 'andi-ops'
 export const MODEL = 'anthropic/claude-sonnet-5.5'
-/** Precio visto en la API v1/models de AI Gateway el 2026-11-15 (US$ por 1M tokens). */
+/** Precio visto en la API v1/models de AI Gateway el 2026-12-20 (US$ por 1M tokens). */
 export const MODEL_PRICE = { input: 2, output: 10 }
 
 /* Resultados de negocio: los mismos que en las otras secciones. */
@@ -19,7 +19,7 @@ export const REFUND_PENDING = runTool('request_refund', { order_id: '4821', amou
 export const REFUND_DONE = { status: 'success', refund_id: 'rf_20931', amount_clp: REFUND_AMOUNT }
 
 /* -------------------------------------------------------------------------- */
-/* Límites y precios (docs/research/vercel-2026-11.md, §6 y §7)                */
+/* Límites y precios (docs/research/vercel-2026-11.md, §6 y §7; delta 2026-12) */
 /* -------------------------------------------------------------------------- */
 export type PlanId = 'hobby' | 'pro' | 'enterprise'
 export const PLANS: Record<PlanId, { label: string; def: number; max: number; ext: number | null }> = {

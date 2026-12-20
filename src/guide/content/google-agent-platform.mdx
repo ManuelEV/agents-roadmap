@@ -32,7 +32,7 @@ Agent Platform agrupa sus servicios en cuatro pilares. Es un buen mapa mental pa
 |---|---|---|
 | **Build** | Diseñar y desarrollar agentes | ADK, Agent Studio (canvas low-code), Agent Garden (plantillas), Model Garden, RAG Engine, Vector Search, Managed Agents API <Badge tone="preview">Preview</Badge> |
 | **Scale** | Ejecutar agentes con estado | Agent Runtime, Sessions, Memory Bank, Code Execution (sandbox Python) |
-| **Govern** | Controlar y catalogar | Agent Registry, Agent Identity, Agent Gateway, Model Armor, políticas de gobierno semántico |
+| **Govern** | Controlar y catalogar | Agent Registry, Agent Identity, Agent Gateway, Model Armor, políticas de gobierno (Content Protection y gobierno semántico, este último GA desde el 11-12-2026), Verify AI |
 | **Optimize** | Medir y mejorar | Evaluación (autoraters multiturno, evaluación online), simulación, observabilidad (Unified Trace Viewer), optimización de prompts |
 
 ## Agent Runtime (ex Agent Engine)
@@ -49,6 +49,10 @@ Alrededor del runtime viven los servicios de estado:
 - **Memory Bank** da memoria persistente entre sesiones: extrae hechos de las conversaciones y los consolida por usuario. GA desde diciembre de 2025; *memory profiles* e `IngestEvents` GA en julio de 2026.
 - **Code Execution** ejecuta Python generado por el agente en un sandbox seguro.
 - **A2A** para sistemas multiagente está en <Badge tone="preview">Preview</Badge> en Agent Runtime, aunque Agent Registry ya soporta A2A v1.0 en GA.
+
+<Callout type="warning" title="IAM: Sessions y Memory Bank salieron de los roles amplios (07-12-2026)">
+Desde esa fecha `roles/aiplatform.user`, `editor`, `viewer`, `expressUser` y `expressAdmin` ya no incluyen los permisos de Sessions ni de Memory Bank (`roles/aiplatform.admin` los conserva). Las cuentas de usuario y las service accounts propias que crean o leen sesiones o memorias, estén en Agent Runtime, Cloud Run, GKE o tu laptop, necesitan los roles dedicados: `roles/aiplatform.sessionUser` / `sessionEditor` / `sessionViewer` y `roles/aiplatform.memoryUser` / `memoryEditor` / `memoryViewer`. No afecta a los agentes desplegados en Agent Runtime con Agent Identity o con el service agent por defecto.
+</Callout>
 
 Otros datos útiles: Agent Runtime cumple **VPC-SC**, las *agent revisions* con *traffic splitting* están en preview pública desde mayo de 2026 y la observabilidad con trazas por defecto para agentes ADK es GA desde junio de 2026.
 
@@ -86,7 +90,9 @@ Algunos matices operativos que conviene conocer:
 - **Agent Runtime** soporta ambos modos (ingress y egress); **Gemini Enterprise** solo egress.
 - En egress, **IAP** está activo por defecto y puede correr en modo *dry-run* (solo auditoría): úsalo para descubrir qué llamadas hacen tus agentes antes de bloquear.
 - Para tráfico **MCP**, el gateway analiza la petición y permite políticas por herramienta concreta (p. ej. permitir `get_stock` y denegar `delete_sku`).
-- En ingress, las políticas de *Semantic Governance* (restricciones en lenguaje natural) no se pueden combinar con Model Armor en el mismo gateway.
+- En ingress, las políticas de *Semantic Governance* (restricciones en lenguaje natural) no se pueden combinar con Model Armor en el mismo gateway. Estas políticas son GA desde el 11-12-2026 y desde esa fecha el uso activo de su motor se factura; cada una admite modo de prueba (`dryRun: true`).
+- En preview (diciembre de 2026): políticas CEL deterministas sobre los argumentos de una tool MCP (`toolCallRule`) y políticas de tokens con presupuestos compartidos por hora o por día.
+- Fuera de Agent Runtime, el gateway está en preview para **GKE** (12-11-2026) y para **Cloud Run** con un Application Load Balancer regional como gateway de entrada (07-12-2026), en ambos casos solo en `europe-west1` y `us-central1`. El modo cross-cloud (EKS, AKS, OpenShift, bare metal) sigue en Limited Preview.
 - Desde septiembre de 2026 el gateway aplica perímetros **VPC Service Controls**, y la integración con Cloud Trace está en preview.
 
 ## Conocimiento: RAG Engine y Agent Search
@@ -173,7 +179,7 @@ El subcomando del CLI todavía se llama `agent_engine` en la documentación de A
 |---|---|---|---|
 | Modelo operativo | Totalmente gestionado para agentes | Contenedor serverless genérico | Kubernetes, tú operas el clúster |
 | Sesiones y memoria | Sessions + Memory Bank integrados | Configuras `--session_service_uri` (p. ej. Agent Runtime Sessions o una BD) | Igual que Cloud Run |
-| Gobierno | Agent Gateway ingress + egress, Agent Identity | Integración manual (IAM, VPC, Apigee) | Máximo control de red; integración manual |
+| Gobierno | Agent Gateway ingress + egress, Agent Identity | Agent Gateway en preview (entrada por ALB regional, dic 2026) o integración manual (IAM, VPC, Apigee) | Agent Gateway en preview (nov 2026) o integración manual; máximo control de red |
 | Escala y costo | Escala a demanda; precio de la plataforma | Escala a cero; pagas por request/CPU | Pagas nodos; eficiente a gran volumen |
 | Ideal para | Equipos que quieren lo nativo de ADK con menos operación | Agentes HTTP simples, prototipos, equipos que ya usan Cloud Run | Plataformas internas, modelos abiertos propios, requisitos de red estrictos |
 
@@ -211,7 +217,8 @@ Una cuenta de servicio con permisos amplios convierte cualquier inyección de pr
 - Vertex AI ahora es **Gemini Enterprise Agent Platform** (abr 2026): Agent Engine → **Agent Runtime**, Vertex AI Search → **Agent Search**, Agentspace → **Gemini Enterprise**.
 - Cuatro pilares: **Build, Scale, Govern, Optimize**.
 - Agent Runtime es el destino natural de ADK, con **Sessions** y **Memory Bank** gestionados; A2A en preview.
-- **Agent Gateway** y **Agent Registry** (GA jun 2026) más **Model Armor** sacan el gobierno del código del agente.
+- **Agent Gateway** y **Agent Registry** (GA jun 2026) más **Model Armor** sacan el gobierno del código del agente. Desde nov-dic 2026 el gateway está en preview también para GKE y Cloud Run, y el gobierno semántico es GA.
+- Desde el 07-12-2026, usar Sessions o Memory Bank desde fuera del runtime exige roles dedicados (`sessionUser`, `memoryUser`): `roles/aiplatform.user` ya no alcanza.
 - Claude está disponible en **Model Garden** (Sonnet/Opus/Haiku 5.5 desde sep-oct 2026).
 
 </KeyPoints>

@@ -1,10 +1,13 @@
 import type { Tone } from '@/components/ui'
 
-/* Todos los datos salen de docs/research/azure-2026-11.md (verificado el 15-nov-2026). */
+/* Los datos salen de docs/research/azure-2026-11.md (15-nov-2026) y de su delta
+   docs/research/delta-2026-12/azure.md (verificado el 20-dic-2026). */
 
 export const L = 'https://learn.microsoft.com/en-us/azure/foundry'
 export const AF = 'https://learn.microsoft.com/en-us/agent-framework'
-export const VERIFIED = '15-nov-2026'
+export const VERIFIED = '20-dic-2026'
+/** Fecha de lectura de la API de precios para la tabla de modelos (gpt-6.2-sol se leyó el 20-dic-2026). */
+export const PRICES_READ = '15-nov-2026'
 
 /* -------------------------------------------------------------------------- */
 /* Identificadores de Azure para Andes Market (formato de la documentación)    */
@@ -27,7 +30,7 @@ export const STATUS_LABEL: Record<StatusKind, string> = {
   ga: 'GA',
   mixed: 'GA con partes en preview',
   preview: 'Preview',
-  retiring: 'Se retira',
+  retiring: 'Retirado',
 }
 
 export type Layer = { id: LayerId; title: string; blurb: string; tone: Tone }
@@ -75,7 +78,7 @@ export const PIECES: Piece[] = [
     formerly: 'Semantic Kernel + AutoGen',
     what: 'El framework open source con el que programas el agente: agentes, tools, MCP, A2A y workflows en grafo.',
     detail:
-      'Se instala con pip install agent-framework (Python 3.11 o superior). No está atado a Foundry: el mismo Agent funciona con FoundryChatClient o con OpenAIChatClient. Sale una versión por semana, así que fija la versión en requirements.txt.',
+      'Se instala con pip install agent-framework (Python 3.11 o superior). No está atado a Foundry: el mismo Agent funciona con FoundryChatClient o con OpenAIChatClient. Sale una versión casi cada semana, así que fija una versión exacta en requirements.txt: en noviembre de 2026 se publicaron sin autorización dos versiones maliciosas en PyPI (1.26.1 y 1.26.2, ya retiradas).',
     docs: `${AF}/overview/`,
     lesson: 'primer-agente',
   },
@@ -88,7 +91,7 @@ export const PIECES: Piece[] = [
     status: 'Parte del framework. La API funcional (@workflow, @step) es experimental y solo Python.',
     what: 'Orquestación en grafo con WorkflowBuilder: executors unidos por aristas, checkpoints y pausas para que un humano apruebe.',
     detail:
-      'Es el reemplazo que Microsoft recomienda para los workflows visuales del portal, que se retiran el 1-dic-2026. Los builders multiagente (secuencial, concurrente, handoff, group chat, Magentic) viven en agent_framework.orchestrations.',
+      'Es el reemplazo que Microsoft recomienda para los workflows visuales del portal, ya retirados. Los builders multiagente (secuencial, concurrente, handoff, group chat, Magentic) viven en agent_framework.orchestrations.',
     docs: `${AF}/concepts/workflows/builder-and-execution`,
     lesson: 'herramientas-workflows',
   },
@@ -126,7 +129,7 @@ export const PIECES: Piece[] = [
     formerly: 'Azure AI Studio → Azure AI Foundry',
     what: 'La plataforma paraguas: unifica agentes, modelos y herramientas bajo un solo recurso de Azure, con RBAC, red y políticas comunes.',
     detail:
-      'El portal tiene cuatro secciones: Build (el proyecto actual), Operate (todos los proyectos), Manage (proyecto y recurso) y Docs. El portal anterior sigue existiendo como "Foundry (classic)".',
+      'El portal tiene cinco secciones de nivel superior: Home, Discover, Build (el proyecto actual), Manage (proyecto, recurso y gobierno de la flota) y Docs. "Operate" ya no es una sección. El portal anterior sigue existiendo como "Foundry (classic)".',
     docs: `${L}/what-is-foundry`,
   },
   {
@@ -150,9 +153,9 @@ export const PIECES: Piece[] = [
     tone: 'model',
     kind: 'ga',
     status: 'GA.',
-    what: 'El catálogo: "más de 10.000 modelos" en dos categorías, sold by Azure y from partners and community.',
+    what: 'El catálogo: más de 10.000 modelos en dos categorías, sold by Azure y from partners and community.',
     detail:
-      'Los modelos OpenAI (gpt-5.4, gpt-5.4-mini, gpt-6.1-sol…) son vendidos por Azure. Claude está en la categoría de partners: requiere suscripción de Azure Marketplace y se factura en Claude Consumption Units. Un modelo se usa a través de un deployment tuyo, y ese nombre es el que escribes en model=.',
+      'Los modelos OpenAI (gpt-5.4, gpt-5.4-mini, gpt-6.2-sol…) son vendidos por Azure. Claude está en la categoría de partners: requiere suscripción de Azure Marketplace y se factura en Claude Consumption Units. Un modelo se usa a través de un deployment tuyo, y ese nombre es el que escribes en model=.',
     docs: `${L}/concepts/foundry-models-overview`,
   },
   {
@@ -164,7 +167,7 @@ export const PIECES: Piece[] = [
     status: 'GA (deployment model-router, versión 2025-11-18).',
     what: 'Un modelo entrenado que enruta cada prompt, en tiempo real, al LLM más adecuado de un subconjunto que tú eliges.',
     detail:
-      'Tres modos: Balanced (por defecto), Cost y Quality. Se despliega como cualquier modelo y se elige como modelo del agente; el campo model de la respuesta dice quién respondió. La ventana efectiva la limita el modelo más pequeño del subconjunto.',
+      'Tres modos: Balanced (por defecto), Cost y Quality. Se despliega como cualquier modelo y se elige como modelo del agente; el campo model de la respuesta dice quién respondió. La ventana efectiva la limita el modelo más pequeño del subconjunto. Desde el 18-nov-2026 esa versión enruta entre 45 modelos de siete proveedores, y existe Auto (preview): model="auto" sobre el endpoint, sin crear un deployment.',
     docs: `${L}/openai/concepts/model-router`,
   },
   {
@@ -173,9 +176,9 @@ export const PIECES: Piece[] = [
     name: 'Foundry IQ',
     tone: 'data',
     kind: 'mixed',
-    status: 'GA parcial (API en GA, portal en preview) según la tabla de GA; otra página oficial lo marca Preview. A confirmar.',
+    status: 'GA parcial: la API es GA y la experiencia del portal sigue en preview.',
     what: 'La capa de conocimiento: una knowledge base multi-fuente con agentic retrieval. Por debajo usa Azure AI Search.',
-    detail: 'Es la respuesta de Foundry al RAG gestionado. Work IQ y Fabric IQ son capas hermanas (contexto de Microsoft 365 y datos de negocio) que se exponen como tools, en preview.',
+    detail: 'Es la respuesta de Foundry al RAG gestionado; como tool, la documentación la llama "Foundry IQ (Azure AI Search)". Work IQ y Fabric IQ son capas hermanas (contexto de Microsoft 365 y datos de negocio) que en Foundry se exponen como tools, en preview. Desde Ignite 2026 Microsoft las presenta, junto con Web IQ, bajo el paraguas Microsoft IQ.',
     docs: `${L}/agents/concepts/what-is-foundry-iq`,
   },
 
@@ -200,7 +203,7 @@ export const PIECES: Piece[] = [
     name: 'Prompt agents',
     tone: 'model',
     kind: 'ga',
-    status: 'GA. Los de voz (sobre Voice Live) están en preview.',
+    status: 'GA. Los voice agents figuran como GA en el overview del servicio y como preview en la tabla de GA: a confirmar en la documentación.',
     what: 'Agente declarativo: instrucciones + modelo + tools. Sin código de runtime ni infraestructura.',
     detail: 'Se define en el portal, con el SDK (PromptAgentDefinition), por REST o con azd. Cada create_version produce una versión inmutable del agente.',
     docs: `${L}/agents/concepts/prompt-agents`,
@@ -215,7 +218,7 @@ export const PIECES: Piece[] = [
     status: 'GA desde el 9-jul-2026.',
     what: 'Tu código (contenedor o .zip) en un sandbox aislado por VM y por sesión, con endpoint, identidad y escalado gestionados.',
     detail:
-      'Acepta Agent Framework, LangGraph, OpenAI Agents SDK, Anthropic Agent SDK, Copilot SDK o código propio, en Python y C#. CPU y memoria son por sesión: el costo se multiplica por la concurrencia.',
+      'Acepta Agent Framework, LangGraph, OpenAI Agents SDK, Claude Agent SDK, Copilot SDK o código propio, en Python y C#. CPU y memoria son por sesión (de 0,25 vCPU / 0,5 GiB a 16 vCPU / 32 GiB): el costo se multiplica por la concurrencia. En preview pública desde diciembre de 2026: correr los hosted agents en tu propio clúster de AKS.',
     docs: `${L}/agents/concepts/hosted-agents`,
     lesson: 'desplegar',
   },
@@ -238,9 +241,9 @@ export const PIECES: Piece[] = [
     name: 'Toolboxes',
     tone: 'tool',
     kind: 'ga',
-    status: 'GA. La integración con Agent Framework (FoundryToolbox) está en beta.',
+    status: 'GA. Las tool policies y la shell tool están en preview.',
     what: 'Un conjunto de tools detrás de un único endpoint MCP gestionado, con autenticación y versionado.',
-    detail: 'Dentro caben MCP, Web search, Azure AI Search, Code interpreter, File search, OpenAPI y A2A. Function calling no entra: se ejecuta en el cliente.',
+    detail: 'Dentro caben MCP, Web search, Foundry IQ (Azure AI Search), Code interpreter, File search, OpenAPI y A2A. Function calling no entra: se ejecuta en el cliente. En Agent Framework se consume con FoundryToolbox, que desde la versión 1.28 vive en el paquete agent-framework-foundry.',
     docs: `${L}/agents/concepts/toolbox-overview`,
     lesson: 'herramientas-workflows',
   },
@@ -256,14 +259,25 @@ export const PIECES: Piece[] = [
     docs: `${L}/agents/how-to/memory-usage`,
   },
   {
+    id: 'routines',
+    layer: 'run',
+    name: 'Routines',
+    tone: 'system',
+    kind: 'ga',
+    status: 'GA.',
+    what: 'Un trigger más una acción: algo dispara al agente sin que nadie le escriba.',
+    detail: 'El trigger puede ser un timer, un schedule, un evento de GitHub o un mensaje de Teams; la acción es invocar un agente.',
+    docs: `${L}/agents/concepts/routines`,
+  },
+  {
     id: 'wf-portal',
     layer: 'run',
     name: 'Workflows del portal',
     tone: 'system',
     kind: 'retiring',
-    status: 'Preview, con retiro el 1-dic-2026.',
+    status: 'Retirados: la API responde 410 Gone con el código workflow_retired.',
     what: 'El diseñador visual de orquestación multiagente del portal.',
-    detail: 'No construyas sobre esto. El reemplazo recomendado es Microsoft Agent Framework (WorkflowBuilder).',
+    detail: 'Si un tutorial los usa, es anterior a diciembre de 2026. El reemplazo es Microsoft Agent Framework: el YAML que exportaste corre como hosted agent con sus workflows declarativos, y lo nuevo se escribe con WorkflowBuilder.',
     docs: `${L}/agents/concepts/workflow`,
   },
 
@@ -277,7 +291,7 @@ export const PIECES: Piece[] = [
     status: 'GA. La delegación en nombre del usuario para tools está en preview.',
     what: 'El marco de identidad de Entra para agentes: cada agente nuevo recibe su agent identity blueprint y su agent identity al crearse.',
     detail:
-      'La identidad nace sin permisos sobre recursos: hay que asignarle RBAC a mano. No hay secretos que rotar, porque Foundry crea una federated identity credential en el blueprint.',
+      'La identidad nace sin permisos sobre recursos: hay que asignarle RBAC a mano. No hay secretos que rotar, porque Foundry crea una federated identity credential en el blueprint. En preview a diciembre de 2026: autenticación de agentes locales, dynamic agent risk y Client ID Metadata Documents para clientes MCP.',
     docs: 'https://learn.microsoft.com/en-us/entra/agent-id/',
     lesson: 'gobernar',
   },
@@ -290,7 +304,7 @@ export const PIECES: Piece[] = [
     status: 'GA para modelos; en preview para agentes.',
     what: 'Una colección con nombre de controles. Cada control define un riesgo, los puntos de intervención y una acción.',
     detail:
-      'Cuatro puntos de intervención: User input, Tool call, Tool response y Output (los dos del medio, en preview y solo para agentes). Los modelos llevan por defecto el guardrail Microsoft.DefaultV2. La moderación de tool calls no cubre MCP ni function tools.',
+      'Cuatro puntos de intervención: User input, Tool call, Tool response y Output (los dos del medio, en preview y solo para agentes). Los modelos llevan por defecto el guardrail Microsoft.DefaultV2. La moderación de tool calls no cubre MCP ni function tools. En el mismo guardrail se configuran los network egress controls de los hosted agents (reglas allow/deny por host; GA, con las reglas Transform en preview).',
     docs: `${L}/guardrails/guardrails-overview`,
     lesson: 'gobernar',
   },
@@ -312,7 +326,7 @@ export const PIECES: Piece[] = [
     name: 'Trazas en Application Insights',
     tone: 'system',
     kind: 'ga',
-    status: 'El tracing es GA para prompt agents y hosted agents.',
+    status: 'El tracing es GA para prompt agents, hosted agents y external agents; para workflow agents está en preview.',
     what: 'Observabilidad sobre OpenTelemetry: conectas un recurso de Application Insights al proyecto y las trazas del servidor se activan sin cambiar código.',
     detail: 'Los spans siguen las convenciones GenAI de OpenTelemetry (invoke_agent, execute_tool…). Agent Framework emite trazas automáticamente cuando el tracing está habilitado en el proyecto.',
     docs: `${L}/observability/how-to/trace-agent-setup`,
@@ -321,12 +335,14 @@ export const PIECES: Piece[] = [
   {
     id: 'control-plane',
     layer: 'govern',
-    name: 'Foundry Control Plane',
+    name: 'Microsoft Foundry governance',
     tone: 'guard',
     kind: 'preview',
-    status: 'Preview según la tabla de GA; su propia página no lo etiqueta. A confirmar.',
-    what: 'La gestión de flota: inventario, cumplimiento y seguridad de todos los agentes de la suscripción. Es el botón Operate del portal.',
-    detail: 'Paneles Overview, Assets y Compliance. Ya no se pueden registrar "custom agents" nuevos: se deprecan el 7-may-2027 en favor de los "external agents".',
+    status: 'Preview (Manage > Fleet, Cost, Operations y Compliance, según la tabla de GA).',
+    formerly: 'Foundry Control Plane',
+    what: 'La gestión centralizada de la flota de agentes: inventario, costo, operación y cumplimiento. Vive en la sección Manage del portal.',
+    detail:
+      'Fleet (inventario, actividad, tokens, costo y violaciones de política), Cost (con cost controls en preview: presupuestos que alertan o bloquean), Operations y Compliance (Azure Policy, Defender for Cloud y Purview). Los "custom agents" se deprecan el 7-may-2027; su reemplazo, el registro de external agents, ya es GA.',
     docs: `${L}/control-plane/overview`,
   },
   {
@@ -337,19 +353,21 @@ export const PIECES: Piece[] = [
     kind: 'ga',
     status: 'GA para el segmento Commercial, con licencia por usuario.',
     what: 'El plano de control y observabilidad de los agentes de la organización, con registro en el Microsoft 365 admin center (Agents > All agents).',
-    detail: 'Entra Agent ID está disponible para todos los clientes de Entra; extender funciones de seguridad a los agentes requiere Agent 365.',
+    detail: 'Entra Agent ID está disponible para todos los clientes de Entra; extender funciones de seguridad a los agentes requiere Agent 365. En Ignite 2026 sumó un Tools Registry (plugins, skills, servidores MCP y conectores).',
     docs: 'https://learn.microsoft.com/en-us/microsoft-agent-365/overview',
   },
   {
     id: 'gateway',
     layer: 'govern',
-    name: 'AI Gateway',
+    name: 'Azure AI Gateway',
     tone: 'guard',
     kind: 'mixed',
-    status: 'Azure API Management es GA; la integración con Foundry está en preview.',
-    what: 'Gateway de IA sobre Azure API Management: límites de tokens, caché semántica, content safety, MCP y A2A.',
-    detail: 'En Foundry se activa en Manage > AI Gateway. Con límites por proyecto, superar los TPM devuelve 429 y superar la cuota, 403.',
-    docs: 'https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities',
+    status: 'Producto independiente, GA desde el 17-nov-2026. Su integración en el portal de Foundry (Manage > Gateways) figura en preview.',
+    formerly: 'AI Gateway de Azure API Management',
+    what: 'Gateway de IA con tipo de recurso propio: alias de modelos de varios proveedores, ruteo con failover, federación de servidores MCP, presupuestos y límites de tokens.',
+    detail:
+      'En Foundry se conecta en Manage > Gateways > Azure AI Gateway, y los alias elegidos aparecen en los proyectos como connected models. Asociarlo no enruta por él todo el tráfico de Foundry. API Management no está deprecado, pero desde Foundry ya no se crean enlaces nuevos a APIM ni se editan los límites de tokens por proyecto. Precio: a confirmar en la documentación.',
+    docs: 'https://learn.microsoft.com/en-us/azure/ai-gateway/overview',
   },
 
   /* Publicar */
@@ -374,7 +392,7 @@ export const PIECES: Piece[] = [
     kind: 'mixed',
     status: 'A2A v1.0 en GA; v0.3 en preview.',
     what: 'El endpoint por el que otros agentes le delegan tareas al tuyo.',
-    detail: 'Sin selector de versión Foundry sirve v0.3; la v1.0 se pide con el header A2A-Version: 1.0. Solo JSON-RPC, solo texto y sin streaming. No se configura en el portal.',
+    detail: 'Sin selector de versión Foundry sirve v0.3; la v1.0 se pide con el header A2A-Version: 1.0. Solo JSON-RPC, solo texto y sin streaming. No se configura en el portal. En hosted agents existe además A2A passthrough (preview), que reenvía A2A v1.0 nativo al contenedor.',
     docs: `${L}/agents/how-to/enable-agent-to-agent-endpoint`,
   },
   {
@@ -428,7 +446,7 @@ export const KIND_ROWS: { k: string; v: Record<AgentKind, string> }[] = [
     k: 'Frameworks',
     v: {
       prompt: '— (opcional: Microsoft Copilot harness, en preview)',
-      hosted: 'Agent Framework, LangGraph, OpenAI Agents SDK, Anthropic Agent SDK, Copilot SDK o propio',
+      hosted: 'Agent Framework, LangGraph, OpenAI Agents SDK, Claude Agent SDK, Copilot SDK o propio',
       responses: 'Cualquiera',
     },
   },
@@ -482,8 +500,7 @@ print(response.output_text)
     needles: ['agent = Agent(', 'ResponsesHostServer(agent)', 'server.run()'],
     code: `import os
 from agent_framework import Agent
-from agent_framework.foundry import FoundryChatClient
-from agent_framework_foundry_hosting import ResponsesHostServer
+from agent_framework.foundry import FoundryChatClient, ResponsesHostServer
 from azure.identity import DefaultAzureCredential
 
 def main() -> None:
@@ -580,8 +597,18 @@ export const RENAMES: Rename[] = [
     now: 'Foundry (classic)',
     impact: 'nombre',
     changed: 'El portal anterior quedó como "Foundry (classic)". Las guías actuales piden encender el toggle "New Foundry" del banner superior.',
-    survives: 'Las capturas de pantalla de tutoriales viejos corresponden al portal clásico: los menús no coinciden con Build / Operate / Manage / Docs.',
+    survives: 'Las capturas de pantalla de tutoriales viejos corresponden al portal clásico: los menús no coinciden con Home / Discover / Build / Manage / Docs.',
     since: 'Guía de navegación del 11-sep-2026',
+  },
+  {
+    id: 'control-plane',
+    group: 'Marca y portal',
+    old: 'Foundry Control Plane (botón Operate)',
+    now: 'Microsoft Foundry governance (dentro de Manage)',
+    impact: 'nombre',
+    changed: 'La gestión de flota cambió de nombre y de lugar: ahora son las páginas Fleet, Cost, Operations y Compliance de la sección Manage.',
+    survives: 'La documentación sigue bajo la ruta /control-plane/. "Operate" ya no existe como sección del portal.',
+    since: 'Página del 10-nov-2026',
   },
   {
     id: 'hub',
@@ -649,9 +676,9 @@ export const RENAMES: Rename[] = [
     old: 'Agent applications (para publicar)',
     now: 'Agent endpoint',
     impact: 'codigo',
-    changed: 'Las "agent applications" son ahora la experiencia de publicación legacy. El modelo nuevo es el endpoint del agente; sus detalles de migración están por confirmar en la documentación.',
-    survives: 'La página de agent applications sigue publicada, marcada como legacy.',
-    since: 'Página del 19-jun-2026',
+    changed: 'Las "agent applications" son la experiencia de publicación legacy. En el modelo nuevo el objeto Agent absorbe Agent Application y Deployment: crear el agente ya le da endpoint estable e identidad propia, y "publicar" significa solo distribuirlo a Microsoft 365 y Teams.',
+    survives: 'La página de agent applications sigue publicada, marcada como legacy. Un agente con agent.identity nulo es un agente legacy.',
+    since: 'Guía de migración del 21-jul-2026',
   },
   {
     id: 'portal-workflows',
@@ -659,9 +686,9 @@ export const RENAMES: Rename[] = [
     old: 'Workflows visuales del portal',
     now: 'Workflows de Microsoft Agent Framework',
     impact: 'retiro',
-    changed: 'El diseñador visual se retira; el reemplazo recomendado es escribir el workflow con Agent Framework (WorkflowBuilder).',
-    survives: 'Siguen en preview en el portal hasta la fecha de retiro.',
-    since: 'Retiro: 1-dic-2026',
+    changed: 'El diseñador visual ya se retiró: la API responde 410 Gone con el código workflow_retired. El reemplazo es escribir el workflow con Agent Framework (WorkflowBuilder).',
+    survives: 'El YAML que hayas exportado: corre como hosted agent con los workflows declarativos de Agent Framework.',
+    since: 'Retirados (fecha anunciada: 1-dic-2026)',
   },
   {
     id: 'sk',
@@ -694,6 +721,16 @@ export const RENAMES: Rename[] = [
     since: 'Python 1.23',
   },
   {
+    id: 'hosting-import',
+    group: 'Framework',
+    old: 'from agent_framework_foundry_hosting import ResponsesHostServer',
+    now: 'from agent_framework.foundry import ResponsesHostServer',
+    impact: 'codigo',
+    changed: 'El hosting de Foundry se partió por protocolo: ResponsesHostServer viene en agent-framework-foundry-hosting-responses, InvocationsHostServer en agent-framework-foundry-hosting-invocations, y ambos se importan desde agent_framework.foundry.',
+    survives: 'El paquete agent-framework-foundry-hosting sigue existiendo, ahora como núcleo compartido. server.run() sigue escuchando en el puerto 8088.',
+    since: 'Python 1.28 (15-dic-2026)',
+  },
+  {
     id: 'roles',
     group: 'Roles e identidad',
     old: 'Azure AI User, Azure AI Owner, Azure AI Account Owner, Azure AI Project Manager',
@@ -719,7 +756,7 @@ export const RENAMES: Rename[] = [
     old: 'Registrar "custom agents" en Foundry Control Plane',
     now: 'External agents',
     impact: 'retiro',
-    changed: 'Ya no se pueden registrar custom agents nuevos. El reemplazo son los "external agents"; su registro no está verificado en este tutorial.',
+    changed: 'Ya no se pueden registrar custom agents nuevos. El reemplazo, el registro de external agents, es GA: se declara con ExternalAgentDefinition y pide azure-ai-projects 2.11.0 o superior.',
     survives: 'Los custom agents ya registrados siguen hasta la fecha de deprecación.',
     since: 'Deprecación: 7-may-2027',
   },
@@ -729,9 +766,9 @@ export const RENAMES: Rename[] = [
     old: 'o1, o3, o3-mini, o4-mini',
     now: 'gpt-5.6-sol (o1, o3) y gpt-5.6-terra (o3-mini, o4-mini)',
     impact: 'retiro',
-    changed: 'La familia o* se retira con reemplazos indicados en la tabla de retiros.',
-    survives: 'o4-mini todavía figura entre los cuatro modelos con cuota en Tier 0 (Free).',
-    since: 'Retiro: 19-nov-2026',
+    changed: 'La familia o* ya se retiró, con los reemplazos indicados en la tabla de retiros. codex-mini se retiró dos días antes, el 17-nov-2026.',
+    survives: 'Nada que usar: las fechas de retiro ya pasaron.',
+    since: 'Retirados el 19-nov-2026',
   },
   {
     id: 'gpt4',
@@ -759,16 +796,24 @@ export const TIMELINE: TimelineItem[] = [
   { date: '2-jun-2026', text: 'Build 2026: Foundry IQ GA como capa de conocimiento; preview de Toolboxes, Memory y A2A entrante.', state: 'past' },
   { date: '9-jul-2026', text: 'Hosted agents GA. En julio también Toolboxes GA.', state: 'past' },
   { date: '26-ago-2026', text: 'Se retiran azure-ai-inference y la Assistants API.', state: 'past' },
-  { date: '15-nov-2026', text: 'Fecha en que se verificó este contenido.', state: 'now' },
-  { date: '17 a 20-nov-2026', text: 'Ignite 2026 (anunciado; aún no ocurrió).', state: 'future' },
-  { date: '19-nov-2026', text: 'Se retira la familia o*.', state: 'future' },
-  { date: '1-dic-2026', text: 'Se retiran los Workflows visuales del portal.', state: 'future' },
-  { date: '7-may-2027', text: 'Se deprecan los "custom agents" del Control Plane.', state: 'future' },
+  { date: '17-nov-2026', text: 'Se publican sin autorización en PyPI agent-framework 1.26.1 y 1.26.2, con código que roba credenciales. Ambas se retiraron.', state: 'past' },
+  {
+    date: '17 a 20-nov-2026',
+    text: 'Ignite 2026: Azure AI Gateway sale a GA como producto independiente, llegan gpt-6.2-sol y gpt-6.2-astra, y pasan a GA el registro de external agents y las tools Computer use, Web search y A2A.',
+    state: 'past',
+  },
+  { date: '17 y 19-nov-2026', text: 'Se retiran codex-mini (día 17) y la familia o* (día 19).', state: 'past' },
+  { date: '1-dic-2026', text: 'Fecha anunciada de retiro de los Workflows visuales del portal. Hoy su API responde 410 Gone.', state: 'past' },
+  { date: '8 y 15-dic-2026', text: 'Agent Framework reanuda sus releases con la 1.27.0; la 1.28.0 separa el hosting de Foundry en un paquete por protocolo.', state: 'past' },
+  { date: '20-dic-2026', text: 'Fecha en que se verificó este contenido.', state: 'now' },
+  { date: '14-ene-2027', text: 'Se retira gpt-4o (2024-05-13); el resto de gpt-4o y gpt-4.1, el 14-abr-2027.', state: 'future' },
+  { date: '7-may-2027', text: 'Se deprecan los "custom agents" de Foundry governance (antes Control Plane).', state: 'future' },
 ]
 
 /* -------------------------------------------------------------------------- */
 /* Lab 5 · Modelos y costos                                                    */
-/* Precios: Azure Retail Prices API, Global Standard, eastus2, 15-nov-2026.    */
+/* Precios: Azure Retail Prices API, Global Standard, eastus2, 15-nov-2026     */
+/* (gpt-6.2-sol: 20-dic-2026).                                                 */
 /* US$ por 1M de tokens. En modelos con dos precios se usa el de contexto      */
 /* corto.                                                                      */
 /* -------------------------------------------------------------------------- */
@@ -786,7 +831,7 @@ export type ModelPrice = {
 export const MODELS: ModelPrice[] = [
   { id: 'gpt-5.5', input: 5, cached: 0.5, output: 30, twoTier: true, note: 'Fila propia en la tabla de tools · puede requerir pedir cuota', noteTone: 'ok' },
   { id: 'gpt-5.4', input: 2.5, cached: 0.25, output: 15, twoTier: true, note: 'Fila propia en la tabla de tools', noteTone: 'ok' },
-  { id: 'gpt-6.1-sol', input: 2, cached: 0.1, output: 10, twoTier: true, note: 'Sin fila en la tabla de tools', noteTone: 'guard' },
+  { id: 'gpt-6.2-sol', input: 2, cached: 0.1, output: 10, twoTier: true, note: 'GA desde nov-2026 · sin fila en la tabla de tools', noteTone: 'guard' },
   { id: 'gpt-5.6-terra', input: 2, cached: 0.2, output: 12, twoTier: true, note: 'Sin fila en la tabla de tools', noteTone: 'guard' },
   { id: 'gpt-5.4-mini', input: 0.75, cached: 0.075, output: 4.5, note: 'El de los ejemplos oficiales de Agent Framework', noteTone: 'ok' },
   { id: 'gpt-5-mini', input: 0.25, cached: 0.025, output: 2, note: 'Tools limitadas en Agent Service', noteTone: 'guard' },
@@ -879,18 +924,18 @@ export const EQUIVS: Equiv[] = [
   {
     id: 'gateway',
     google: 'Agent Gateway',
-    azure: 'AI Gateway (API Management) + Toolbox',
+    azure: 'Azure AI Gateway + Toolbox',
     kind: 'parcial',
-    note: 'No hay una pieza única: API Management gobierna tráfico y tokens; Toolbox centraliza tools tras MCP. Ninguno está documentado como "deny por defecto", como sí lo está Agent Gateway.',
+    note: 'No hay una pieza única: Azure AI Gateway (producto propio, GA desde nov-2026) gobierna modelos, tokens y servidores MCP; Toolbox centraliza tools tras MCP. Ninguno está documentado como "deny por defecto", como sí lo está Agent Gateway.',
   },
-  { id: 'registry', google: 'Agent Registry', azure: 'Agent 365 / Foundry Control Plane (Assets)', kind: 'parcial', note: 'Hay dos registros y están convergiendo bajo Agent 365.' },
+  { id: 'registry', google: 'Agent Registry', azure: 'Agent 365 / Foundry governance (Manage > Fleet)', kind: 'parcial', note: 'Hay dos registros y están convergiendo bajo Agent 365.' },
   { id: 'rag', google: 'RAG Engine / Vector Search', azure: 'Foundry IQ / Azure AI Search / File search', kind: 'directa', note: 'Conocimiento y recuperación gestionados.' },
   { id: 'dbtoolbox', google: 'MCP Toolbox for Databases', azure: '—', kind: 'ninguna', note: 'Sin equivalente verificado. Lo más cercano es un Toolbox de Foundry con un servidor MCP propio.' },
   { id: 'app', google: 'Gemini Enterprise (app para empleados)', azure: 'Microsoft 365 Copilot + Teams', kind: 'directa', note: 'Se publica desde Foundry con Publish > Teams and Microsoft Copilot.' },
   { id: 'lowcode', google: 'Agent Studio (low-code)', azure: 'Copilot Studio', kind: 'directa', note: 'Copilot Studio puede llamar a agentes de Foundry (en preview).' },
   { id: 'eval', google: 'Evaluación de agentes (adk eval)', azure: 'Evaluaciones en la nube de Foundry (client.evals)', kind: 'parcial', note: 'Foundry no tiene un CLI de evaluación tan directo; existe azd ai agent eval run.' },
   { id: 'trace', google: 'Cloud Trace', azure: 'Application Insights (Azure Monitor)', kind: 'directa', note: 'Ambos sobre OpenTelemetry.' },
-  { id: 'cli', google: 'Agents CLI (agents-cli)', azure: 'azd ai agent (extensión microsoft.foundry)', kind: 'directa', note: 'El CLI para crear, correr y desplegar agentes.' },
+  { id: 'cli', google: 'Agents CLI (agents-cli)', azure: 'azd ai agent (Foundry CLI, lo instala Foundry Dev Pack)', kind: 'directa', note: 'El CLI para crear, correr y desplegar agentes.' },
   { id: 'deploy', google: 'adk deploy agent_engine', azure: 'azd deploy / azd up', kind: 'directa', note: 'El comando que sube tu código al hosting gestionado.' },
-  { id: 'workflows', google: 'Workflows de ADK 2.0', azure: 'Workflows de Agent Framework (WorkflowBuilder)', kind: 'directa', note: 'Ojo: los workflows visuales del portal de Foundry se retiran; el equivalente es el del framework.' },
+  { id: 'workflows', google: 'Workflows de ADK 2.0', azure: 'Workflows de Agent Framework (WorkflowBuilder)', kind: 'directa', note: 'Ojo: los workflows visuales del portal de Foundry ya se retiraron; el equivalente es el del framework.' },
 ]

@@ -1,19 +1,26 @@
 **Google Agent Development Kit (ADK)** es un framework open source para construir, evaluar y desplegar agentes, desde un asistente con un par de herramientas hasta sistemas multiagente con flujos deterministas. Está optimizado para Gemini y el ecosistema de Google Cloud, pero es **agnóstico de modelo y de despliegue**: puedes usar Claude en Amazon Bedrock a través de LiteLLM y correr el agente en AWS. Esa combinación (ADK + AI gateway + Bedrock) es frecuente en empresas multinube y es la que usa como ejemplo la arquitectura de referencia de esta guía.
 
-## Estado del proyecto (octubre de 2026)
+## Estado del proyecto (diciembre de 2026)
 
-ADK tuvo un 2026 intenso: llegó la versión 2.0 con **workflows en grafo**, se sumaron lenguajes y la documentación cambió de casa.
+ADK tuvo un 2026 intenso: llegó la versión 2.0 con **workflows en grafo**, se sumaron lenguajes y la documentación cambió de casa. En diciembre los grafos llegaron a Java y Kotlin, con lo que los cinco SDK ya los tienen.
 
-| Lenguaje | Paquete | Estado a octubre de 2026 |
+| Lenguaje | Paquete | Estado al 20-12-2026 |
 |---|---|---|
-| Python | `pip install google-adk` | **2.13.0** (23-10-2026). ADK 2.0 GA el 19-05-2026. Línea 1.x en mantenimiento (1.39.1) |
-| TypeScript | `npm install @google/adk` | 2.x. ADK 2.0 GA el 21-08-2026 |
-| Go | `google.golang.org/adk/v2` | 2.x. ADK 2.0 GA el 30-06-2026 |
-| Java | `com.google.adk:google-adk` | Disponible; sin grafos 2.0 a la fecha |
-| Kotlin | (ver docs) | Disponible; sin grafos 2.0 a la fecha |
+| Python | `pip install google-adk` | **2.17.1** (17-12-2026). ADK 2.0 GA el 19-05-2026. Línea 1.x en mantenimiento (1.40.0, 18-12-2026). Requiere Python ≥ 3.11 |
+| TypeScript | `npm install @google/adk` | **2.7.0** (18-12-2026). ADK 2.0 GA el 21-08-2026 |
+| Go | `google.golang.org/adk/v2` | **v2.11.0** (18-12-2026). ADK 2.0 GA el 30-06-2026 |
+| Java | `com.google.adk:google-adk` | **2.0.1** (18-12-2026). ADK Java 2.0.0, con workflows de grafo, salió el 14-12-2026 |
+| Kotlin | `com.google.adk:google-adk-kotlin-core` | **2.2.0** (18-12-2026). ADK Kotlin 2.0.0, con workflows de grafo, salió el 07-12-2026 |
 
 <Callout type="info" title="La documentación se mudó a adk.dev">
 `google.github.io/adk-docs` redirige (301) a **https://adk.dev/**. Si encuentras tutoriales con la URL antigua, el contenido conceptual suele seguir vigente, pero revisa siempre la versión: muchos ejemplos de 2025 usan APIs de 1.x. En paralelo, Vertex AI pasó a llamarse **Gemini Enterprise Agent Platform** (Cloud Next '26, abril de 2026) y *Agent Engine* ahora es **Agent Runtime**.
+</Callout>
+
+<Callout type="warning" title="Cambios que rompen en Python entre 2.13 y 2.17">
+- **2.13.0** (22-10-2026): la telemetría usa por defecto el esquema OpenTelemetry GenAI v2, que **elimina el span `call_llm`**. El esquema anterior se recupera con `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_36`.
+- **2.15.0** (19-11-2026): se eliminó el **Visual Agent Builder** interactivo de ADK Web, que queda para correr, probar, depurar y evaluar. Los agentes creados con el builder son Agent Config YAML y siguen corriendo. `McpInstructionProvider` ya no rellena argumentos desde `session.state`: pasa `arguments=` explícito.
+- **2.16.0** (03-12-2026): `Workflow.retry_config` queda congelado tras construir el workflow. El task store en memoria que usa `to_a2a` por defecto descarta las tareas terminadas tras 1 hora (máximo 10 000) y las aísla por usuario.
+- **2.17.0** (15-12-2026): en A2A, `FileUriPolicy` niega los file URIs por defecto. `ModelArmorPlugin` con revisión de salida retiene los chunks SSE y emite solo la respuesta final agregada.
 </Callout>
 
 El cambio más importante de 2.0 es arquitectónico: `BaseAgent` ahora hereda de `BaseNode`, de modo que **un agente es un nodo más** dentro de un grafo que también puede contener funciones deterministas. Es un cambio *breaking* para quien escribió agentes personalizados, pero el código típico con `Agent`/`LlmAgent` y herramientas sigue funcionando igual.
@@ -125,7 +132,7 @@ asyncio.run(main())
 ```
 
 <Callout type="warning" title="Verifica contra tu versión">
-El patrón `Runner` + `SessionService` + `run_async` es el documentado desde 1.x y sigue siendo el modelo conceptual del event loop en 2.x, pero no pudimos confirmar en adk.dev cada firma exacta de 2.13. Revisa la referencia de la API de Python antes de copiarlo a producción.
+El patrón `Runner` + `SessionService` + `run_async` es el documentado desde 1.x y sigue siendo el modelo conceptual del event loop en 2.x, pero no pudimos confirmar en adk.dev cada firma exacta de la versión actual. Revisa la referencia de la API de Python antes de copiarlo a producción.
 </Callout>
 
 ### La CLI: adk web, adk run y adk api_server
@@ -349,9 +356,11 @@ from finanzas.agent import root_agent
 
 a2a_app = to_a2a(root_agent, port=8001)   # app ASGI: sirve la Agent Card y el endpoint A2A
 # uvicorn finanzas.a2a_server:a2a_app --host 0.0.0.0 --port 8001
+# Desde ADK 2.16: el task store por defecto guarda las tareas terminadas 1 h (máx. 10 000);
+# para más, pasa task_store= o task_store_uri=
 ```
 
-Para **consumir** un agente remoto se usa `RemoteA2aAgent` (`from google.adk.agents.remote_a2a_agent import RemoteA2aAgent`) con `agent_card=` apuntando a la URL de su Agent Card, y se agrega como sub-agente. La integración Python está marcada como **experimental**; ADK funciona con `a2a-sdk` 0.3.x en modo compatibilidad y 1.x (recomendado para código nuevo, con `use_legacy=False`). Ver [A2A](/guia/a2a).
+Para **consumir** un agente remoto se usa `RemoteA2aAgent` (`from google.adk.agents.remote_a2a_agent import RemoteA2aAgent`) con `agent_card=` apuntando a la URL de su Agent Card, y se agrega como sub-agente. A2A es estable en ADK Python desde la 2.14 (el decorador `@a2a_experimental` quedó deprecado en la 2.17.0), y desde esa versión `FileUriPolicy` niega los file URIs salvo que configures `file_uri_policy` con `FileUriPolicy.allow_prefixes(...)`. ADK funciona con `a2a-sdk` 0.3.x en modo compatibilidad y 1.x (recomendado para código nuevo, con `use_legacy=False`). Ver [A2A](/guia/a2a).
 
 ## Evaluación con adk eval
 
@@ -383,6 +392,8 @@ async def test_pedidos_retrasados():
 </CodeTabs>
 
 La ruta de import de `AgentEvaluator` es la de la documentación de 1.x; confírmala en tu versión. Una trayectoria exacta con umbral 1.0 es frágil para agentes abiertos: para casos donde varios caminos son válidos, ajusta criterios en el archivo de configuración y evalúa **el resultado**, no el camino. La [página de evaluación y observabilidad](/guia/evaluacion-observabilidad) profundiza en LLM-as-judge, pass<sup>k</sup> y evals online.
+
+Novedades de evaluación en ADK 2.15 y 2.16: el criterio **`tool_parameter_match`** da crédito parcial por argumento (con emparejado `IN_ORDER`, `EXACT` o `ANY_ORDER`), `multi_run_config` acepta `pass_at_k` y `pass_hat_k`, `adk eval` imprime una tabla multi-run por caso y **`GridSearchAgentOptimizer`** prueba combinaciones de parámetros del agente contra tu evalset.
 
 ## Despliegue
 
@@ -459,7 +470,8 @@ ADK (orquestación) + proxy LiteLLM (AI gateway con claves virtuales y fallbacks
 
 <KeyPoints>
 
-- ADK 2.x (Python 2.13 a octubre de 2026) suma **grafos `Workflow`** que mezclan agentes y código determinista; los workflow agents clásicos quedan *superseded* en Python y Go.
+- ADK 2.x (Python 2.17.1 al 20-12-2026) suma **grafos `Workflow`** que mezclan agentes y código determinista; los workflow agents clásicos quedan *superseded* en Python y Go. Desde diciembre de 2026 los grafos están también en Java y Kotlin.
+- Entre 2.13 y 2.17 cambiaron valores por defecto: sin span `call_llm`, sin Visual Agent Builder en ADK Web, `to_a2a` con task store acotado y file URIs denegados.
 - El **Runner** y el event loop explican casi todo: el agente emite eventos y el Runner hace commit de estado y artefactos.
 - Usa **callbacks** para políticas en código (límites de reembolso, PII), no solo instrucciones.
 - `sub_agents` cede el control; `AgentTool` lo conserva. Elige según quién debe responder al usuario.

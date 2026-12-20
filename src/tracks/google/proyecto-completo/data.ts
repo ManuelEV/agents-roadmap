@@ -28,7 +28,7 @@ export const E2E: E2EStep[] = [
   },
   {
     title: 'El coordinador delega en devoluciones_agent',
-    body: 'gemini-4-hydrogen lee las descripciones de los sub-agentes y llama a devoluciones_agent (mode="task"): podrá pedir aclaraciones y volverá solo con finish_task.',
+    body: 'El coordinador (gemini-4-hydrogen) lee las descripciones de los sub-agentes y llama a devoluciones_agent (mode="task"): podrá pedir aclaraciones y volverá solo con finish_task.',
     flows: ['root>gemini', 'gemini>root', 'root>returns'],
     active: ['gemini', 'returns'],
     event: 'function_call devoluciones_agent({request: "devolver pedido 5102, mochila rota, $65.970"})',
@@ -56,10 +56,10 @@ export const E2E: E2EStep[] = [
   },
   {
     title: 'Memoria y traza',
-    body: 'after_agent_callback guarda la sesión en Memory Bank (nuevo hecho: "tuvo un producto dañado en nov-2026"). La traza invoke_agent → call_llm → execute_tool queda en Cloud Trace; el evalset de CI tiene un caso parecido.',
+    body: 'after_agent_callback guarda la sesión en Memory Bank (nuevo hecho: "tuvo un producto dañado en nov-2026"). La traza invoke_agent → generate_content → execute_tool queda en Cloud Trace; el evalset de CI tiene un caso parecido.',
     flows: ['root>memory', 'root>trace'],
     active: ['memory', 'trace'],
-    event: 'add_session_to_memory() · trace 1 804 ms · 4 call_llm · 3 execute_tool',
+    event: 'add_session_to_memory() · trace 1 804 ms · 4 generate_content · 3 execute_tool',
   },
 ]
 
@@ -67,7 +67,7 @@ export type RepoFile = { path: string; what: string; lesson?: string; dir?: bool
 
 export const REPO: RepoFile[] = [
   { path: 'examples/README.md', what: 'Instalación (pip install -e .), las dos formas de autenticar y cómo correr cada agente.' },
-  { path: 'examples/pyproject.toml', what: 'google-adk[gcp,toolbox,a2a,eval,mcp] ≥ 2.14, google-cloud-aiplatform[agent_engines,adk], mcp, pytest. Python ≥ 3.11.', lesson: 'preparar' },
+  { path: 'examples/pyproject.toml', what: 'google-adk[gcp,toolbox,a2a,eval,mcp] ≥ 2.17, google-cloud-aiplatform[agent_engines,adk], mcp, pytest. Python ≥ 3.11.', lesson: 'preparar' },
   { path: 'examples/.env.example', what: 'GOOGLE_API_KEY o GOOGLE_GENAI_USE_VERTEXAI + proyecto; URLs de Toolbox y del MCP del transportista; AGENT_ENGINE_ID; plantillas de Model Armor.', lesson: 'preparar' },
   { path: 'examples/andes_common/', dir: true, what: 'Datos ficticios (pedidos, clientes, inventario, política de reembolsos) y la instrucción base de Andi.' },
   { path: 'examples/andes_hello/agent.py', what: 'Un Agent con get_order_status: docstring como descripción, dict con status, ToolContext para guardar last_order_id.', lesson: 'primer-agente' },
@@ -95,7 +95,7 @@ export const RUN_ORDER = ['Instalar y autenticar', 'Probar andes_hello en adk we
 export const TERM_RUN: TermLine[] = [
   comment('1 · instalar y autenticar'),
   cmd('cd examples && python -m venv .venv && source .venv/bin/activate && pip install -e .'),
-  ok('Successfully installed andes-market-agents google-adk-2.14.1 …'),
+  ok('Successfully installed andes-market-agents google-adk-2.17.1 …'),
   cmd('gcloud auth application-default login'),
   blank(),
   comment('2 · el primer agente'),
@@ -133,6 +133,7 @@ export type CheckItem = { id: string; text: string; group: 'seguridad' | 'fiabil
 /* Basado en la arquitectura de referencia (Cloud Architecture Center) y las guías de seguridad de ADK. */
 export const CHECKLIST: CheckItem[] = [
   { id: 's1', group: 'seguridad', text: 'Agent Identity activa (identity_type AGENT_IDENTITY) y roles mínimos; nunca roles/aiplatform.user al agente', done: true },
+  { id: 's8', group: 'seguridad', text: 'Quien usa Sessions o Memory Bank desde fuera del runtime (tu backend, CI, tu usuario) tiene roles/aiplatform.sessionUser / memoryUser: desde el 7-dic-2026 roles/aiplatform.user ya no los incluye' },
   { id: 's2', group: 'seguridad', text: 'Model Armor en prompt y respuesta (ModelArmorPlugin o política del gateway)', done: true },
   { id: 's3', group: 'seguridad', text: 'Guardrails en código: tool_filter en MCP, before_tool_callback con política desde el estado, SQL parametrizado en Toolbox', done: true },
   { id: 's4', group: 'seguridad', text: 'Humano en el circuito para acciones críticas (require_confirmation / RequestInput)', done: true },
@@ -143,7 +144,7 @@ export const CHECKLIST: CheckItem[] = [
   { id: 'f2', group: 'fiabilidad', text: 'Reintentos configurados (RetryConfig) sin capturar Exception amplio en las tools' },
   { id: 'f3', group: 'fiabilidad', text: 'Pruebas de fallo antes del lanzamiento: Toolbox caído, modelo sin cuota, tool que devuelve error' },
   { id: 'f4', group: 'fiabilidad', text: 'Provisioned Throughput o endpoints globales para cargas críticas' },
-  { id: 'c1', group: 'costo', text: 'Modelo por rol: flash-lite para routers/jueces, 3.8-flash para especialistas, 4-hydrogen solo donde hace falta', done: true },
+  { id: 'c1', group: 'costo', text: 'Modelo por rol: flash-lite para routers/jueces, 3.8-flash para especialistas, 4-hydrogen (o su sucesor gemini-helium) solo donde hace falta', done: true },
   { id: 'c2', group: 'costo', text: 'Línea base de QPS/TPS y alertas de consumo' },
   { id: 'c3', group: 'costo', text: 'Prompts concisos, include_contents="none" donde no hace falta historial, caché de contexto para prompts largos' },
   { id: 'c4', group: 'costo', text: 'Memory Bank: pocas operaciones por turno (cobra por operación)' },
@@ -161,11 +162,11 @@ export const GROUPS: { id: CheckItem['group']; label: string }[] = [
 ]
 
 export const SIM_VS_REAL: { thing: string; status: 'real' | 'simulado'; note: string }[] = [
-  { thing: 'Nombres de productos, renombres, pilares', status: 'real', note: 'Documentación oficial, nov-2026.' },
+  { thing: 'Nombres de productos, renombres, pilares', status: 'real', note: 'Documentación oficial, revisada el 20-dic-2026.' },
   { thing: 'Comandos (adk, gcloud, toolbox, agents-cli) y flags', status: 'real', note: 'Verificados en adk.dev, docs.cloud.google.com y PyPI.' },
-  { thing: 'Imports, clases y parámetros de ADK 2.14', status: 'real', note: 'Agent, Workflow, Event, RequestInput, McpToolset, ToolboxToolset, App, ModelArmorPlugin, RemoteA2aAgent…' },
+  { thing: 'Imports, clases y parámetros de ADK 2.17', status: 'real', note: 'Agent, Workflow, Event, RequestInput, McpToolset, ToolboxToolset, App, ModelArmorPlugin, RemoteA2aAgent…' },
   { thing: 'Formatos: eventos ADK, evalset, Agent Card, tools.yaml, REST de Discovery Engine', status: 'real', note: 'Esquemas de la documentación.' },
-  { thing: 'Modelos Gemini y precios', status: 'real', note: 'Ciclo de vida y precios API al 13-nov-2026; pueden cambiar.' },
+  { thing: 'Modelos Gemini y precios', status: 'real', note: 'Ciclo de vida y precios API al 20-dic-2026; pueden cambiar.' },
   { thing: 'Andes Market, Camila, pedidos, SKUs, montos', status: 'simulado', note: 'Inventados para contar una sola historia.' },
   { thing: 'Pantallas de la consola y de Gemini Enterprise', status: 'simulado', note: 'Estructura y nombres de la documentación; la interfaz real cambia.' },
   { thing: 'Salidas de terminal, tiempos y puntajes de evaluación', status: 'simulado', note: 'Plausibles, no capturados de una corrida real.' },

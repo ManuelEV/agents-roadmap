@@ -276,8 +276,8 @@ export default function Lesson() {
           galería, con su identidad corporativa. Un administrador <em>registra</em> el agente en una app; desde ahí lo descubre todo el mundo.
         </p>
         <p>
-          El registro es un asistente de dos pasos en la consola. Los nombres de pantalla de la simulación son los de la documentación de noviembre de
-          2026; lo que no cambia es el dato clave: la ruta <code>projects/…/locations/…/reasoningEngines/ID</code> que imprimió <code>adk deploy</code>.
+          El registro es un asistente de dos pasos en la consola. Los nombres de pantalla de la simulación son los de la documentación (reverificados el
+          20-dic-2026); lo que no cambia es el dato clave: la ruta <code>projects/…/locations/…/reasoningEngines/ID</code> que imprimió <code>adk deploy</code>.
         </p>
         <RegisterLab />
         <Callout tone="warn" title="Cuotas y regiones">
@@ -321,6 +321,17 @@ export default function Lesson() {
           <Code code={A2A_EXPOSE} lang="python" title="Exponer · examples/andes_prod/a2a_server.py" highlight={linesOf(A2A_EXPOSE, 'to_a2a(', 'AgentCard(')} maxHeight={420} />
           <Code code={A2A_CONSUME} lang="python" title="Consumir · examples/andes_prod/logistics_remote.py" highlight={linesOf(A2A_CONSUME, 'RemoteA2aAgent(', 'agent_card=', 'sub_agents=[')} maxHeight={420} />
         </div>
+        <Callout tone="warn" title="Valores por defecto de to_a2a que cambiaron (ADK 2.16 y 2.17)">
+          <p>
+            <strong>Tareas</strong>: el task store en memoria que usa <code>to_a2a</code> por defecto descarta las tareas terminadas después de 1 hora
+            (máximo 10 000) y las aísla por el usuario que las creó. Si necesitas más, pasa <code>task_store</code> o <code>task_store_uri</code>.
+          </p>
+          <p>
+            <strong>Archivos</strong>: <code>FileUriPolicy</code> niega los file URIs por defecto. Si tus agentes intercambian archivos por
+            referencia, configura <code>file_uri_policy</code> con <code>FileUriPolicy.allow_prefixes(…)</code> en{' '}
+            <code>A2aAgentExecutorConfig</code> (quien expone) o <code>A2aRemoteAgentConfig</code> (quien consume).
+          </p>
+        </Callout>
         <CardLab />
         <A2ALab />
         <Callout tone="info" title="Lo que no viaja por A2A">
@@ -410,6 +421,13 @@ export default function Lesson() {
             },
           ]}
         />
+        <Callout tone="info" title="Actuar como el usuario: 3-legged OAuth ya es GA (13-nov-2026)">
+          Un agente A2A construido con ADK y desplegado en Agent Runtime puede autenticarse <strong>como el usuario</strong> ante servidores MCP,
+          servicios de Google Cloud y APIs de terceros. Gemini Enterprise pide el consentimiento, <strong>Agent Identity auth manager</strong> finaliza
+          y guarda las credenciales, y la conversación se reanuda. La guía pide <code>google-adk[agent-identity,mcp]&gt;=2.7.1</code>,{' '}
+          <code>A2aAgentExecutor</code> y el rol <code>roles/agentidentity.user</code> sobre el auth provider para el principal del agente. Por eso
+          la página Authorizations del registro puede quedar vacía: las credenciales ya no viven en un cliente OAuth pegado a mano.
+        </Callout>
         <div className="row small" style={{ marginTop: 10, gap: 16 }}>
           <Pill tone="user" mono>
             proyecto: {PROJECT_ID}
@@ -465,6 +483,8 @@ export default function Lesson() {
           { label: 'ADK · exponer un agente por A2A (to_a2a)', href: 'https://adk.dev/a2a/quickstart-exposing/' },
           { label: 'ADK · consumir un agente A2A (RemoteA2aAgent)', href: 'https://adk.dev/a2a/quickstart-consuming/' },
           { label: 'Agent Registry · overview', href: 'https://docs.cloud.google.com/agent-registry/overview' },
+          { label: 'Release notes de Gemini Enterprise (3-legged OAuth para agentes A2A, 13-nov-2026)', href: 'https://docs.cloud.google.com/gemini/enterprise/docs/release-notes' },
+          { label: 'ADK Python · changelog (defaults de to_a2a en 2.16 y FileUriPolicy en 2.17)', href: 'https://github.com/google/adk-python/blob/main/CHANGELOG.md' },
         ]}
       />
     </>

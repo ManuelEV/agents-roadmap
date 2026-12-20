@@ -128,11 +128,12 @@ export const ROADMAP: RoadmapLevel[] = [
     goal: 'Exponer sistemas corporativos como servidores MCP seguros y centralizar el acceso a modelos con un AI gateway.',
     topics: [
       'MCP: host/cliente/servidor, tools/resources/prompts, stdio vs. Streamable HTTP',
-      'MCP 2026-07-28: protocolo stateless, MRTR, extensión Tasks',
+      'MCP 2026-07-28: protocolo stateless, MRTR; extensiones oficiales (Tasks, Apps, Skills over MCP, Events)',
       'Autorización OAuth 2.1 + Protected Resource Metadata; sin token passthrough',
       'A2A v1: Agent Card, tareas, streaming y push',
       'LLM gateways (LiteLLM, Cloudflare AI Gateway) vs. tool gateways (AgentCore Gateway)',
       'Agent Skills y AGENTS.md',
+      'Comercio agéntico: UCP/ACP, mandatos AP2 y pagos por llamada con HTTP 402',
     ],
     project: {
       title: 'Servidor MCP corporativo',
@@ -143,6 +144,7 @@ export const ROADMAP: RoadmapLevel[] = [
       { slug: 'mcp', label: 'Model Context Protocol' },
       { slug: 'a2a', label: 'Agent2Agent (A2A)' },
       { slug: 'gateways', label: 'AI gateways' },
+      { slug: 'comercio-agentico', label: 'Comercio agéntico' },
     ],
     resources: [
       { title: 'Especificación MCP 2026-07-28', url: 'https://modelcontextprotocol.io/specification/2026-07-28', org: 'MCP' },
@@ -160,9 +162,10 @@ export const ROADMAP: RoadmapLevel[] = [
       'Evals offline y online, LLM-as-judge calibrado, evals de trayectoria, pass@k vs. pass^k',
       'Tracing con OpenTelemetry GenAI, Langfuse / LangSmith / AgentCore Observability',
       'Guardrails (Bedrock Guardrails, Model Armor) y human-in-the-loop',
-      'OWASP Top 10 LLM 2025 y Top 10 Agentic 2026; mínimo privilegio, sandbox',
+      'OWASP Top 10 LLM 2026, Top 10 Agentic 2026 y MCP Top 10 (beta); mínimo privilegio, sandbox',
       'Ejecución durable (Temporal, Step Functions), control de costos',
-      'Despliegue gestionado: AgentCore Runtime / Agent Runtime / Foundry',
+      'Despliegue gestionado: AgentCore Runtime / Agent Runtime / Foundry / Managed Agents de los laboratorios',
+      'Cadena de suministro: versiones fijadas y hashes verificados (LiteLLM en marzo y agent-framework en noviembre de 2026 publicaron versiones maliciosas en PyPI)',
     ],
     project: {
       title: 'Agente instrumentado y gobernado',
@@ -173,6 +176,7 @@ export const ROADMAP: RoadmapLevel[] = [
       { slug: 'evaluacion-observabilidad', label: 'Evaluación y observabilidad' },
       { slug: 'seguridad-gobernanza', label: 'Seguridad y gobernanza' },
       { slug: 'aws-bedrock-agentcore', label: 'AWS Bedrock y AgentCore' },
+      { slug: 'openai-anthropic', label: 'Plataformas de OpenAI y Anthropic' },
     ],
     resources: [
       { title: 'Demystifying evals for AI agents', url: 'https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents', org: 'Anthropic' },
@@ -207,6 +211,35 @@ export const ROADMAP: RoadmapLevel[] = [
       { title: 'How we built our multi-agent research system', url: 'https://www.anthropic.com/engineering/multi-agent-research-system', org: 'Anthropic' },
       { title: 'AWS Prescriptive Guidance: agentic AI patterns', url: 'https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/introduction.html', org: 'AWS' },
       { title: 'AI Agents for Beginners', url: 'https://microsoft.github.io/ai-agents-for-beginners', org: 'Microsoft' },
+    ],
+  },
+  {
+    level: 7,
+    title: 'Agentes especializados',
+    tagline: 'Cuando la interfaz no es una API: pantallas, voz y repositorios',
+    weeks: '2–4 semanas (elige uno)',
+    goal: 'Saber qué cambia cuando el agente opera un navegador, conversa por voz o escribe código, y cuándo vale la pena ese costo extra.',
+    topics: [
+      'Computer use: el ciclo captura → acción, píxeles vs. árbol de accesibilidad, navegadores aislados',
+      'Voz: cascada (STT → LLM → TTS) vs. speech-to-speech, detección de turno, interrupciones',
+      'Agentes de código: harness, AGENTS.md, Skills, sandbox y permisos; PR como entrega',
+      'Seguridad: contenido de páginas y audio como entrada no confiable; confirmación humana',
+      'Medición: benchmarks como referencia, tus propias tareas como verdad',
+    ],
+    project: {
+      title: 'Un agente especializado con red de seguridad',
+      detail: 'Elige uno: un agente que consulta el estado de un envío en un portal web sin API, un agente de voz que responde por un pedido y confirma los datos leyéndolos de vuelta, o un agente de código que abre PRs pequeños con tests sobre un repositorio de práctica. En los tres: sandbox, confirmación antes de acciones sensibles y 20 tareas propias de evaluación.',
+    },
+    done: ['Justificaste por qué no bastaba una API o un servidor MCP', 'Las acciones sensibles piden confirmación', 'Mides éxito por tarea con casos propios'],
+    guide: [
+      { slug: 'agentes-de-navegador', label: 'Agentes de navegador' },
+      { slug: 'agentes-de-voz', label: 'Agentes de voz' },
+      { slug: 'agentes-de-codigo', label: 'Agentes de código' },
+    ],
+    resources: [
+      { title: 'Effective harnesses for long-running agents', url: 'https://www.anthropic.com/engineering', org: 'Anthropic' },
+      { title: 'Agent Skills: especificación', url: 'https://agentskills.io/specification', org: 'Agent Skills' },
+      { title: 'AGENTS.md', url: 'https://agents.md/', org: 'AAIF' },
     ],
   },
 ]

@@ -201,6 +201,20 @@ export default function Lesson() {
           qué proyecto ir (el endpoint) y qué deployment usar.
         </p>
         <TerminalLab />
+        <Callout tone="warn" title="Nunca instales agent-framework 1.26.1 ni 1.26.2">
+          <p>
+            El 17 de noviembre de 2026 se publicaron en PyPI, sin autorización, las versiones <code>1.26.1</code> y <code>1.26.2</code> del paquete{' '}
+            <code>agent-framework</code>, con código que roba credenciales y que se ejecuta al arrancar Python aunque tu aplicación no importe el paquete.
+            Ambas se retiraron de PyPI. La <code>1.26.0</code> y las anteriores no están afectadas, y el código malicioso estaba en los paquetes
+            publicados, no en el repositorio.
+          </p>
+          <p>
+            Si una máquina, un contenedor o un pipeline de CI llegó a instalar alguna de las dos, trátalo como comprometido: rota las credenciales y
+            reconstruye desde una imagen limpia. Los releases se reanudaron el 8 de diciembre con la <code>1.27.0</code>; esta lección fija la{' '}
+            <code>1.29.0</code>, del 18 de diciembre. Si Microsoft mantiene alguna recomendación de versión tras el incidente está por confirmar: lee
+            su aviso oficial (enlazado en las fuentes) antes de instalar.
+          </p>
+        </Callout>
         <p>
           El endpoint y el deployment pueden ir escritos en el código o salir del entorno. Agent Framework usa los nombres{' '}
           <code>FOUNDRY_PROJECT_ENDPOINT</code> y <code>FOUNDRY_MODEL</code>; otras herramientas de Foundry usan nombres distintos, así que decláralos tú.
@@ -268,7 +282,8 @@ export default function Lesson() {
       <Section n={6} title="Fija la versión">
         <p>
           Agent Framework llegó a 1.0 (GA) el 3 de abril de 2026 y desde entonces publica una versión por semana, aproximadamente, con cambios que rompen
-          código con frecuencia: en 1.23 desapareció <code>MCPWebsocketTool</code> y en 1.25 se dejó de soportar Python 3.10. El paquete{' '}
+          código con frecuencia: en 1.23 desapareció <code>MCPWebsocketTool</code>, en 1.25 se dejó de soportar Python 3.10 y en 1.28 el hosting de Foundry
+          se separó en un paquete por protocolo. El paquete{' '}
           <code>agent-framework</code> agrupa varios paquetes con numeración propia, y no todos son estables.
         </p>
         <div className="table-wrap">
@@ -289,7 +304,7 @@ export default function Lesson() {
                   </td>
                   <td className="mono">{p.version}</td>
                   <td>
-                    <Pill tone={p.stable ? 'ok' : 'guard'}>{p.stable ? 'Estable' : 'Beta'}</Pill>
+                    <Pill tone={p.stage === 'Estable' ? 'ok' : 'guard'}>{p.stage}</Pill>
                   </td>
                   <td>{p.use}</td>
                 </tr>
@@ -297,10 +312,14 @@ export default function Lesson() {
             </tbody>
           </table>
         </div>
-        <p className="small muted">Versiones publicadas en PyPI al 15 de noviembre de 2026 (agent-framework 1.26.0 es del 12 de noviembre). Resaltados: los dos paquetes que usa esta lección.</p>
+        <p className="small muted">
+          Versiones publicadas en PyPI al 20 de diciembre de 2026 (agent-framework 1.29.0 es del 18 de diciembre; agent-framework-foundry saltó a la 2.x el 8 de
+          diciembre). RC es release candidate. Resaltados: los dos paquetes que usa esta lección.
+        </p>
         <Callout tone="tip" title="Una línea en requirements.txt">
-          Escribe <code>agent-framework==1.26.0</code>, no <code>agent-framework</code> a secas. Sube de versión a propósito, leyendo las notas del release, y no
-          porque un <code>pip install</code> de la semana siguiente trajo otra cosa.
+          Escribe <code>agent-framework==1.29.0</code>, no <code>agent-framework</code> a secas. Sube de versión a propósito, leyendo las notas del release, y no
+          porque un <code>pip install</code> de la semana siguiente trajo otra cosa. Después de noviembre de 2026 la razón ya no es solo la estabilidad: una
+          versión exacta es también lo que evita instalar, sin darte cuenta, un paquete publicado por un tercero.
         </Callout>
         <p>
           Andi ya responde desde tu máquina. Lo siguiente es darle más herramientas, MCP y aprobaciones en{' '}
@@ -331,7 +350,8 @@ export default function Lesson() {
             <code>.env</code>.
           </>,
           <>
-            Hay release semanal con cambios que rompen: fija <code>agent-framework==1.26.0</code> y usa Python 3.11 o superior.
+            Hay releases frecuentes con cambios que rompen: fija <code>agent-framework==1.29.0</code> y usa Python 3.11 o superior. Las versiones{' '}
+            <code>1.26.1</code> y <code>1.26.2</code> fueron maliciosas y están retiradas de PyPI.
           </>,
         ]}
       />
@@ -343,6 +363,7 @@ export default function Lesson() {
           { label: 'Agent Framework · Sessions (AgentSession)', href: 'https://learn.microsoft.com/en-us/agent-framework/concepts/agents/conversations/session' },
           { label: 'Microsoft Foundry · Crear recursos con la CLI (endpoint del proyecto)', href: 'https://learn.microsoft.com/en-us/azure/foundry/tutorials/quickstart-create-foundry-resources' },
           { label: 'PyPI · agent-framework (versiones)', href: 'https://pypi.org/project/agent-framework/' },
+          { label: 'Microsoft Agent Framework · repository update (incidente de PyPI, 25-nov-2026)', href: 'https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-repository-update/' },
           { label: 'GitHub · microsoft/agent-framework releases', href: 'https://github.com/microsoft/agent-framework/releases' },
         ]}
       />

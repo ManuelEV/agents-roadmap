@@ -117,7 +117,7 @@ export function ModelLab() {
                   <span className="mono tabular">
                     {usd(price[0])} / {usd(price[1])}
                   </span>{' '}
-                  <span className="muted small">USD por 1M de tokens (input / output), tier Standard, visto el 15-nov-2026</span>
+                  <span className="muted small">USD por 1M de tokens (input / output), tier Standard, {m?.priceSeen ?? 'visto el 15-nov-2026'}</span>
                 </>
               ) : (
                 <span className="muted small">no está en la tabla de precios de esta lección</span>
@@ -139,8 +139,8 @@ export function ModelLab() {
             )}
             {broken && (
               <>
-                En <code>bedrock-runtime</code> los Claude 5.x no tienen endpoint in-region: se invocan con un perfil de inferencia. Agrega el prefijo, por ejemplo{' '}
-                <code>global.{m.base}</code>. {m.note}
+                En <code>bedrock-runtime</code> de esta región, {m.label} no tiene endpoint in-region: se invoca con un perfil de inferencia. Agrega el prefijo, por
+                ejemplo <code>global.{m.base}</code>. {m.note}
               </>
             )}
             {m && !broken && scope === 'global' && (
@@ -151,8 +151,16 @@ export function ModelLab() {
             )}
             {m && !broken && scope !== 'global' && scope !== 'base' && !m.inRegion && (
               <>
-                El perfil <code>{scope}.</code> mantiene el enrutamiento dentro de esa geografía. El precio mostrado es el de las filas sin sufijo <code>_global</code> del AWS
-                Price List, 10 % más caras; que esas filas correspondan exactamente al uso geográfico está a confirmar. {m.priceNote} {m.note}
+                El perfil <code>{scope}.</code> mantiene el enrutamiento dentro de esa geografía.{' '}
+                {m.priceSeen ? (
+                  <>Su model card da ese precio para el perfil geográfico, 10 % sobre el global.</>
+                ) : (
+                  <>
+                    El precio mostrado es el de las filas sin sufijo <code>_global</code> del AWS Price List, 10 % más caras; que esas filas correspondan exactamente al uso
+                    geográfico es una lectura indirecta (las model cards de Ergo y GPT-6.x sí rotulan así ese 10 %).
+                  </>
+                )}{' '}
+                {m.priceNote} {m.note}
               </>
             )}
             {m && m.inRegion && scope === 'base' && <>Los Nova sí tienen endpoint in-region: el id base funciona directo, sin perfil y sin pasar por AWS Marketplace. {m.priceNote}</>}

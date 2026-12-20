@@ -10,7 +10,7 @@ import { FOUNDRY_PROJECT, HOSTED_AGENT, HOSTED_MODEL, PRICE_GIB_H, PRICE_VCPU_H,
 /* Lab · Dónde vive el estado y cuánto cuesta el cómputo                     */
 /* ------------------------------------------------------------------------ */
 const HOSTED_STATE = [
-  { name: 'Sessions', tone: 'tool', what: 'Cómputo + archivos: la VM de la sesión con $HOME y /files (hasta 20 GiB de disco).', ttl: 'Idle timeout de 2 a 240 min (15 por defecto). Se borra tras 30 días de inactividad.' },
+  { name: 'Sessions', tone: 'tool', what: 'Cómputo + archivos: la VM de la sesión con $HOME y /files (almacenamiento persistente de 3 a 100 GiB, según el tamaño).', ttl: 'Idle timeout de 2 a 240 min (15 por defecto). Se borra tras 30 días de inactividad.' },
   { name: 'Conversations', tone: 'memory', what: 'El historial de la conversación, guardado en Foundry.', ttl: 'Hasta 100.000 mensajes por conversación.' },
   { name: 'State store', tone: 'data', what: 'Clave-valor durable para lo que tu código quiera recordar entre turnos.', ttl: '30 días por defecto.' },
 ] as const
@@ -70,13 +70,14 @@ export function StateLab() {
             <Segmented options={SIZES.map((x) => ({ value: x.id, label: x.label }))} value={size} onChange={setSize} />
           </div>
           <div className="az-dep-stats">
-            <Stat label="Por hora" value={usd(perHour)} tone="tool" sub={`${fmtInt(sessions)} × (${String(sz.vcpu).replace('.', ',')} vCPU + ${sz.gib} GiB)`} />
+            <Stat label="Por hora" value={usd(perHour)} tone="tool" sub={`${fmtInt(sessions)} × (${String(sz.vcpu).replace('.', ',')} vCPU + ${String(sz.gib).replace('.', ',')} GiB)`} />
             <Stat label="8 h de atención" value={usd(perHour * 8)} sub="si las sesiones no caen a cero" />
           </div>
         </div>
         <p className="small muted" style={{ margin: '10px 0 0' }}>
-          Cálculo con US$ 0,0994 por vCPU-hora y US$ 0,0118 por GiB-hora (Azure Retail Prices API, <code>eastus</code>, leída el 15-nov-2026). La página oficial de precios no mostraba cifras: confírmalas ahí
-          antes de presupuestar. Un prompt agent no paga este cómputo: solo tokens y tools.
+          Cálculo con US$ 0,0994 por vCPU-hora y US$ 0,0118 por GiB-hora (Azure Retail Prices API, <code>eastus</code>, leída el 20-dic-2026). La página oficial de precios no se pudo leer: confírmalas ahí
+          antes de presupuestar. La documentación lista siete tamaños, de 0,25 vCPU / 0,5 GiB a 16 vCPU / 32 GiB (cada vCPU lleva 2 GiB); aquí hay cuatro. Un prompt agent no paga este cómputo: solo
+          tokens y tools.
         </p>
       </Panel>
     </Lab>
@@ -115,7 +116,7 @@ type PStep = StepInfo & { screen: 'list' | 'play' | 'traces' | 'monitor'; focus:
 const P_STEPS: PStep[] = [
   {
     title: 'Build > Agents: los dos agentes de Andi',
-    body: 'Con el toggle New Foundry activado, el portal tiene cuatro secciones: Build (el proyecto actual), Operate (todos los proyectos), Manage y Docs. En Build > Agents aparecen tanto el prompt agent que creaste con el SDK como el hosted agent que subió azd.',
+    body: 'Con el toggle New Foundry activado, el portal tiene cinco secciones: Home, Discover, Build (el proyecto actual), Manage (proyecto, recurso y gobierno de la flota) y Docs. En Build > Agents aparecen tanto el prompt agent que creaste con el SDK como el hosted agent que subió azd.',
     screen: 'list',
     focus: 'row',
   },
@@ -148,7 +149,7 @@ const P_STEPS: PStep[] = [
 function TopNav({ section = 'Build' }: { section?: string }) {
   return (
     <div className="az-dep-topnav">
-      {['Build', 'Operate', 'Manage', 'Docs'].map((s) => (
+      {['Home', 'Discover', 'Build', 'Manage', 'Docs'].map((s) => (
         <span key={s} className={s === section ? 'is-active' : ''}>
           {s}
         </span>

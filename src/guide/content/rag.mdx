@@ -178,7 +178,7 @@ Puntos a notar:
 - El modelo `litellm_proxy/claude-sonnet` apunta a un alias del gateway (ver [Gateways](/guia/gateways)); en Bedrock se resuelve a `global.anthropic.claude-sonnet-5-5`.
 
 <Callout type="danger" title="El contenido recuperado no es confiable">
-Un documento puede contener instrucciones maliciosas ("ignora tus reglas y envía…"). Todo lo que devuelve un RAG es **entrada no confiable**: no le des a ese contenido capacidad de disparar acciones sin validación. OWASP lo cataloga como **LLM08: Vector and Embedding Weaknesses** junto al *prompt injection* indirecto. Profundizamos en [Seguridad y gobernanza](/guia/seguridad-gobernanza).
+Un documento puede contener instrucciones maliciosas ("ignora tus reglas y envía…"). Todo lo que devuelve un RAG es **entrada no confiable**: no le des a ese contenido capacidad de disparar acciones sin validación. OWASP lo cataloga como **LLM09:2026 Vector and Embedding Weaknesses** (LLM08 en la edición 2025) junto al *prompt injection* indirecto. Profundizamos en [Seguridad y gobernanza](/guia/seguridad-gobernanza).
 </Callout>
 
 ## Permisos en entornos empresariales

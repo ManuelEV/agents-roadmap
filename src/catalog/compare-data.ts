@@ -1,8 +1,8 @@
 import type { CompareRow } from './compare'
 
-/* Datos del comparador. Fuente: docs/research/{google-agent-platform,aws,azure,vercel}-2026-11.md.
-   Si un dato no está en esos archivos, no va aquí. */
-export const COMPARE_VERIFIED = 'noviembre de 2026'
+/* Datos del comparador. Fuente: docs/research/{google-agent-platform,aws,azure,vercel}-2026-11.md
+   y los deltas de docs/research/delta-2026-12/. Si un dato no está en esos archivos, no va aquí. */
+export const COMPARE_VERIFIED = 'diciembre de 2026'
 
 const L = 'https://learn.microsoft.com/en-us/azure/foundry'
 const AF = 'https://learn.microsoft.com/en-us/agent-framework'
@@ -147,7 +147,7 @@ export const andi = new ToolLoopAgent({
       google: {
         name: 'Gemini',
         status: 'GA',
-        note: 'Andi usa gemini-3.8-flash (0,75 / 3,75; sube a 1,50 / 7,50 el 1-ene-2027) y, para lo barato, gemini-3.5-flash-lite (0,30 / 2,50). El tope es gemini-4-argon (2 / 10; 4 / 20 desde el 1-dic-2026). Precios de la API en nivel pagado, vistos el 13-nov-2026; en la plataforma pueden diferir.',
+        note: 'Andi usa gemini-3.8-flash (0,75 / 3,75; sube a 1,50 / 7,50 el 1-ene-2027) y, para lo barato, gemini-3.5-flash-lite (0,30 / 2,50). El tope es gemini-4-carbon (4 / 20 desde que terminó la promoción, el 30-nov-2026); gemini-4-argon quedó deprecado en la Gemini API el 15-dic-2026. Precios de la API en nivel pagado, vistos el 20-dic-2026; en la plataforma pueden diferir.',
         lesson: '/google/modelos',
         docs: 'https://aistudio.google.com/docs/pricing',
       },
@@ -341,7 +341,7 @@ agentcore deploy`,
       azure: {
         name: 'Toolbox de Foundry + AI Gateway',
         status: 'GA',
-        note: 'Un Toolbox agrupa herramientas tras un único endpoint MCP administrado, con autenticación y versiones. Los límites de tokens y el tráfico los gobierna AI Gateway (Azure API Management), cuya integración con Foundry está en preview. No hay una pieza única ni un toolbox de bases de datos equivalente.',
+        note: 'Un Toolbox agrupa herramientas tras un único endpoint MCP administrado, con autenticación y versiones. Los límites de tokens y el tráfico los gobierna Azure AI Gateway, producto propio GA desde el 17-nov-2026 (antes, un nivel de Azure API Management); su vista dentro de Foundry (Manage > Gateways) sigue en preview. No hay una pieza única ni un toolbox de bases de datos equivalente.',
         code: {
           lang: 'python',
           title: 'toolbox.py',
@@ -461,7 +461,7 @@ export { handler as GET, handler as POST };`,
       aws: {
         name: 'AgentCore Runtime',
         status: 'GA',
-        note: 'Serverless: cada sesión corre en su propia microVM, hasta 8 horas, y acepta cualquier framework. El CLI despliega con CDK. US$ 0,0895 por vCPU-hora + 0,00945 por GB-hora (V1, us-east-1, 15-nov-2026).',
+        note: 'Serverless: cada sesión corre en su propia microVM, hasta 8 horas, y acepta cualquier framework. El CLI despliega con CDK. Desde diciembre de 2026 los runtimes nuevos usan la platform version V2 por defecto (ARM64; x86_64 opcional solo en V2). V2 ARM: US$ 0,1276 por vCPU-hora + 0,0169 por GB-hora; V1: 0,0895 + 0,00945 (us-east-1, Price List del 30-nov-2026).',
         code: {
           lang: 'bash',
           title: 'terminal',

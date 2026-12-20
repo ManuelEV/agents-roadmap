@@ -1,5 +1,6 @@
 /* Catálogo de modelos Gemini disponibles en la plataforma.
-   Verificado el 13-nov-2026 contra:
+   Verificado el 13-nov-2026 y puesto al día el 20-dic-2026 (fin de la promoción de Carbon/Argon,
+   Carbon e Hydrogen GA, Argon deprecado en la Gemini API) contra:
    - docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions (ciclo de vida)
    - docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/4-argon (ficha)
    - aistudio.google.com/docs/pricing (precios de la API de Gemini, nivel pagado)
@@ -36,11 +37,8 @@ export const MODELS: GeminiModel[] = [
     id: 'gemini-4-argon',
     name: 'Gemini 4 Argon',
     tier: 'frontier',
-    input: 2,
-    output: 10,
-    inputAfter: 4,
-    outputAfter: 20,
-    promoUntil: '2026-11-30',
+    input: 4,
+    output: 20,
     context: 1_048_576,
     status: 'GA',
     released: '2026-10-13',
@@ -49,25 +47,22 @@ export const MODELS: GeminiModel[] = [
     bestFor: 'Razonamiento profundo: planificación larga, análisis difíciles, código complejo.',
     speed: 4,
     capability: 5,
-    notes: 'Ignora temperature/top_p/top_k. No soporta thinking_budget ni caché explícita. Solo endpoints global/us/eu.',
+    notes: 'Deprecado en la Gemini API el 15-dic-2026 (enruta a gemini-4-carbon); la plataforma cloud lo sigue listando GA. Ignora temperature/top_p/top_k. No soporta thinking_budget ni caché explícita. Solo endpoints global/us/eu.',
   },
   {
     id: 'gemini-4-carbon',
     name: 'Gemini 4 Carbon',
     tier: 'frontier',
-    input: 2,
-    output: 10,
-    inputAfter: 4,
-    outputAfter: 20,
-    promoUntil: '2026-11-30',
+    input: 4,
+    output: 20,
     context: 1_048_576,
-    status: 'Corto plazo',
+    status: 'GA',
     released: '2026-11-10',
     thinking: 'LOW / MEDIUM / HIGH',
     bestFor: 'Razonamiento profundo (segunda variante frontier de la familia 4).',
     speed: 4,
     capability: 5,
-    notes: 'Lanzado como modelo de corto plazo: sin fecha de retiro anunciada todavía.',
+    notes: 'La promoción de US$ 2 / 10 terminó el 30-nov-2026. Sin fecha de retiro anunciada.',
   },
   {
     id: 'gemini-4-hydrogen',
@@ -76,13 +71,13 @@ export const MODELS: GeminiModel[] = [
     input: 1.5,
     output: 7.5,
     context: 1_048_576,
-    status: 'Corto plazo',
+    status: 'GA',
     released: '2026-11-12',
     thinking: 'niveles',
     bestFor: 'El "modelo de todos los días" para código y flujos agénticos: rápido y 1M de contexto.',
     speed: 2,
     capability: 4,
-    notes: 'Google lo presenta como sucesor de la línea Flash para trabajo agéntico. Recién lanzado: valida disponibilidad en tu región.',
+    notes: 'Google lo presenta como sucesor de la línea Flash para trabajo agéntico. Su sucesor, Gemini Helium (GA 18-dic-2026), cuesta lo mismo.',
   },
   {
     id: 'gemini-3.8-flash',

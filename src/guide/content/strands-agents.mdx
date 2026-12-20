@@ -1,15 +1,25 @@
 **Strands Agents** es el SDK open source (Apache 2.0) de AWS para construir agentes con un enfoque **model-driven**: en vez de dibujar un flujo de pasos, defines un modelo, un prompt y un conjunto de herramientas, y dejas que el modelo planifique, elija herramientas y decida cuándo terminar. Nació como el framework interno detrás de varios productos de AWS (Amazon Q Developer, AWS Glue, VPC Reachability Analyzer) y hoy es la opción "nativa" para agentes sobre Amazon Bedrock y AgentCore, aunque soporta muchos otros proveedores de modelos.
 
-## Estado del proyecto (noviembre de 2026)
+## Estado del proyecto (diciembre de 2026)
 
 | | Python | TypeScript |
 |---|---|---|
 | Paquete | `pip install strands-agents` | `npm install @strands-agents/sdk` |
-| Versión | **1.65.0** (13-11-2026) | **1.25.0** (13-11-2026) |
-| Herramientas comunitarias | `strands-agents-tools` (`http_request`, `file_read`, `use_aws`…) | Subconjunto |
+| Versión | **1.70.0** (15-12-2026) | **1.29.0** (15-12-2026) |
+| Herramientas incluidas | *Vended tools* del SDK: `strands.vended_tools` (`http_request`, `shell`, `edit`, `notebook`…) | También trae *vended tools* |
 | Licencia | Apache 2.0 | Apache 2.0 |
 
-El ritmo de releases es alto (casi semanal), así que fija versiones en tus lockfiles. Un detalle de nombres: la documentación ahora llama al SDK **Strands Harness SDK** y el repositorio es `strands-agents/harness-sdk`, aunque el paquete sigue siendo `strands-agents`. La novedad más visible de 2026 es **Strands Harness** (septiembre de 2026): un agente preconfigurado de propósito general, con truncado y compactación de contexto incluidos, en la línea de la nueva categoría de *harnesses* que también impulsan Microsoft, Pydantic y Vercel.
+El ritmo de releases es alto (casi semanal), así que fija versiones en tus lockfiles. Un detalle de nombres: la documentación ahora llama al SDK **Strands Harness SDK** y el repositorio es `strands-agents/harness-sdk`, aunque el paquete sigue siendo `strands-agents`. Desde el 01-12-2026 hay además SDK y harness para **Rust** (crates `strands` y `strands-harness` 0.1.0, *developer preview*). La novedad más visible de 2026 es **Strands Harness** (septiembre de 2026): un agente preconfigurado de propósito general, con truncado y compactación de contexto incluidos, en la línea de la nueva categoría de *harnesses* que también impulsan Microsoft, Pydantic y Vercel.
+
+<Callout type="warning" title="Tres deprecaciones que rompen tutoriales">
+
+- **`strands-agents-tools`** (módulo `strands_tools`) está deprecado: desde la 0.9.0 (04-11-2026) sus imports lanzan error. Las herramientas viven en el SDK, por ejemplo `from strands.vended_tools.http_request import http_request`.
+- **Conversation managers** y el parámetro `conversation_manager`: deprecados en la 1.70.0, se eliminan en la v2.0.0. El reemplazo es `context_manager`.
+- **`FileSessionManager`, `S3SessionManager` y `RepositorySessionManager`**: deprecados en la 1.70.0, se eliminan en la v2.0.0. Usa `SnapshotSessionManager`.
+
+</Callout>
+
+La familia también creció alrededor del SDK: **Strands Box** (preview) es un sandbox open source que revisa archivos, comandos, peticiones HTTP y tool calls MCP contra políticas Dogwood, y **Strands Stash** (01-12-2026) guarda los resultados largos de tools como archivos y le muestra al modelo solo un preview con la ruta.
 
 ## La filosofía model-driven
 
@@ -20,7 +30,7 @@ Los frameworks de primera generación pedían que el desarrollador codificara el
     Bedrock por defecto (Claude con perfiles de inferencia), más proveedores como Anthropic, OpenAI, Gemini, Ollama, LiteLLM o llama.cpp.
   </Card>
   <Card title="Herramientas" tag="actúa">
-    Funciones con `@tool`, herramientas comunitarias, servidores MCP (`MCPClient`) y otros agentes envueltos como herramienta.
+    Funciones con `@tool`, *vended tools* del SDK, servidores MCP (`MCPClient`) y otros agentes envueltos como herramienta.
   </Card>
   <Card title="Prompt" tag="guía">
     Un `system_prompt` que define rol, reglas y criterio para elegir herramientas. Es la principal palanca de control.
@@ -103,9 +113,9 @@ La firma exacta de `LiteLLMModel` (en particular `client_args`) no la verificamo
 
 ### Sesiones, contexto y hooks
 
-- **Conversation managers**: controlan cuánto historial se envía al modelo. `SlidingWindowConversationManager` descarta lo más antiguo; `SummarizingConversationManager` resume en vez de borrar. Clave para conversaciones largas (ver [context engineering](/guia/context-engineering)).
-- **Session managers**: persisten el estado del agente entre invocaciones. El recomendado para sesiones nuevas de un solo agente es `SnapshotSessionManager(session_id=..., storage=...)` (desde `strands.session`), con `LocalFileStorage` o `S3Storage(bucket=..., prefix=...)` de `strands.storage`. `FileSessionManager` y `S3SessionManager` siguen soportados como ruta de compatibilidad (Graph, Swarm, sesiones existentes), además de la integración con AgentCore Memory.
-- **Hooks**: eventos tipados del ciclo de vida (antes/después de invocar, de llamar al modelo o de ejecutar una herramienta) para aplicar políticas, auditoría o métricas sin tocar la lógica del agente. Cumplen el rol de los callbacks de [ADK](/guia/google-adk).
+- **Context manager**: controla cuánto historial se envía al modelo. `Agent(context_manager="auto")` es la API vigente (salió de experimental en la 1.67.0; imports en `strands.context_manager`). Los *conversation managers* anteriores quedaron deprecados en la 1.70.0 y se eliminan en la v2.0.0: `SummarizingConversationManager` equivale a `Offload.summarize("*").when(context_utilization=0.85, preserve_recent=4)`, `NullConversationManager()` a `context_manager=False`, y `SlidingWindowConversationManager` no tiene equivalente exacto (lo más cercano es `Offload.drop` u `Offload.truncate`). Clave para conversaciones largas (ver [context engineering](/guia/context-engineering)).
+- **Session managers**: persisten el estado del agente entre invocaciones. El recomendado para sesiones nuevas de un solo agente es `SnapshotSessionManager(session_id=..., storage=...)` (desde `strands.session`), con `LocalFileStorage` o `S3Storage(bucket=..., prefix=...)` de `strands.storage`. `FileSessionManager`, `S3SessionManager` y `RepositorySessionManager` siguen funcionando en v1, pero están deprecados desde la 1.70.0 y se eliminan en la v2.0.0; `SnapshotSessionManager` no lee su formato (hay guía de migración). Aparte está la integración con AgentCore Memory.
+- **Hooks**: eventos tipados del ciclo de vida (antes/después de invocar, de llamar al modelo o de ejecutar una herramienta) para aplicar políticas, auditoría o métricas sin tocar la lógica del agente. Desde la 1.70.0 también se puede interrumpir en `BeforeModelCallEvent`. Cumplen el rol de los callbacks de [ADK](/guia/google-adk).
 
 ## Multiagente en Strands
 
@@ -125,7 +135,7 @@ Strands ofrece cinco patrones. La diferencia central es **quién decide el sigui
 
 ```python title="orquestador.py"
 from strands import Agent, tool
-from strands_tools import http_request
+from strands.vended_tools.http_request import http_request   # antes: strands_tools (deprecado)
 
 @tool
 def research_assistant(query: str) -> str:
@@ -218,8 +228,10 @@ Según Anthropic, un agente consume del orden de 4× los tokens de un chat y un 
 
 Cuándo considerarlo: asistentes internos de propósito amplio (operaciones, análisis, tareas de ingeniería) donde quieres un buen punto de partida y luego agregar tus herramientas y MCP. Para agentes de dominio acotado (soporte de pedidos, conciliación), un `Agent` explícito sigue siendo más fácil de razonar y evaluar.
 
-<Callout type="info" title="No verificado en detalle">
-No pudimos confirmar en la documentación oficial la API exacta de Strands Harness (nombre del módulo, parámetros) ni los números del benchmark más allá del anuncio. El paquete `strands-harness` va en la 0.4.0 (12-11-2026), todavía pre-1.0. Trátalo como una opción a evaluar, no como dato de diseño.
+La API es mínima: `from strands_harness import create_harness` y `agent = create_harness()`, o `create_harness(model="anthropic/claude-sonnet-5")` para elegir modelo. Desde la 0.5.0 (23-11-2026) el modelo por defecto es Claude Opus 5.5 en Bedrock, en la región de tu configuración de AWS. También trae un CLI: `npm install -g @strands-agents/cli`, comando `strands`.
+
+<Callout type="info" title="Sigue pre-1.0">
+El paquete `strands-harness` va en la 0.8.0 (15-12-2026) y el CLI en la 0.7.1 (16-12-2026): la API puede cambiar entre versiones. Los números del benchmark no los pudimos confirmar más allá del anuncio. Trátalo como una opción a evaluar, no como dato de diseño.
 </Callout>
 
 ## Despliegue en Bedrock AgentCore Runtime
@@ -293,13 +305,13 @@ Los atributos personalizados (`trace_attributes`) permiten filtrar trazas por cl
 | Equipo pequeño que quiere producir rápido | Muy bien: poco código, buenos defaults | — |
 | Flujos estrictos con aprobaciones y durabilidad por paso | Posible con Graph + hooks | [LangGraph](/guia/langgraph) o grafos de [ADK 2.0](/guia/google-adk) |
 | Ecosistema Google Cloud, Gemini, Agent Runtime | Funciona, pero no es su terreno | [Google ADK](/guia/google-adk) |
-| Stack .NET / Azure | Solo Python y TypeScript | [Microsoft Agent Framework](/guia/otros-frameworks) |
+| Stack .NET / Azure | Solo Python, TypeScript y Rust (preview) | [Microsoft Agent Framework](/guia/otros-frameworks) |
 
 <KeyPoints>
 
 - Strands es **model-driven**: modelo + prompt + herramientas; el modelo planifica. Poco código y buenos defaults.
-- Python 1.65 y TypeScript 1.25 a noviembre de 2026; Bedrock por defecto, pero multimodelo (incluido LiteLLM hacia un gateway).
-- `MCPClient` va directo en `tools`; los agentes son *stateful* y la persistencia se delega a session managers.
+- Python 1.70 y TypeScript 1.29 a diciembre de 2026, más Rust en developer preview; Bedrock por defecto, pero multimodelo (incluido LiteLLM hacia un gateway).
+- `MCPClient` va directo en `tools`; los agentes son *stateful* y la persistencia se delega a session managers (`SnapshotSessionManager`). `strands_tools` y los conversation managers están deprecados.
 - Cinco patrones multiagente: **Agents as Tools**, **Swarm**, **Graph**, **Workflow** y **A2A**. Empieza por el más simple.
 - El camino a producción en AWS es **AgentCore Runtime** con `BedrockAgentCoreApp` + `@app.entrypoint` y la CLI `agentcore`.
 - Observabilidad OTel nativa con `StrandsTelemetry` y `trace_attributes`.

@@ -133,7 +133,8 @@ function DeployTerminalLab() {
                 <code>--staging_bucket</code>: a dónde se sube el código antes del build.
               </li>
               <li>
-                <code>--display_name</code>: el nombre que verás en la consola.
+                <code>--display_name</code>: el nombre que verás en la consola. Desde ADK 2.16 el comando avisa si ya existe un agente con ese
+                nombre y <code>--update_if_exists</code> lo actualiza en vez de crear otro.
               </li>
               <li>
                 <code>--otel_to_cloud</code>: trazas a Cloud Trace; por defecto sin contenido de mensajes.
@@ -195,8 +196,8 @@ function ConsoleScreen({ s }: { s: CStep }) {
           <ConsoleTable
             cols={['Nombre', 'Estado', 'Región', 'Identidad', 'Framework', 'Creado']}
             rows={[
-              [<span className="gc-link">{AGENT_DISPLAY}</span>, <ConsoleStatus ok>Listo</ConsoleStatus>, LOCATION, 'Agent Identity', 'google-adk 2.14.1', '13 nov 2026, 11:42'],
-              [<span className="gc-link">andes-memory-store</span>, <ConsoleStatus ok>Listo</ConsoleStatus>, LOCATION, 'Service account', '—', '12 nov 2026, 09:10'],
+              [<span className="gc-link">{AGENT_DISPLAY}</span>, <ConsoleStatus ok>Listo</ConsoleStatus>, LOCATION, 'Agent Identity', 'google-adk 2.17.1', '18 dic 2026, 11:42'],
+              [<span className="gc-link">andes-memory-store</span>, <ConsoleStatus ok>Listo</ConsoleStatus>, LOCATION, 'Service account', '—', '17 dic 2026, 09:10'],
             ]}
             hl={0}
           />
@@ -228,8 +229,8 @@ function ConsoleScreen({ s }: { s: CStep }) {
         <ConsoleTable
           cols={['ID de sesión', 'user_id', 'Eventos', 'Última actualización']}
           rows={[
-            [<span className="mono small">{SESSION_EXAMPLE.id}</span>, SESSION_EXAMPLE.user_id, '4', '13 nov 2026, 12:03'],
-            [<span className="mono small">7a2e5d10-91bb-4c6e-8a37-0f4d2b9e1c21</span>, 'cus_1032', '9', '13 nov 2026, 11:58'],
+            [<span className="mono small">{SESSION_EXAMPLE.id}</span>, SESSION_EXAMPLE.user_id, '4', '18 dic 2026, 12:03'],
+            [<span className="mono small">7a2e5d10-91bb-4c6e-8a37-0f4d2b9e1c21</span>, 'cus_1032', '9', '18 dic 2026, 11:58'],
           ]}
           hl={0}
         />
@@ -475,6 +476,11 @@ export default function Lesson() {
             <strong>403 al consultar</strong>: tu usuario necesita <code>roles/aiplatform.user</code> (o un rol custom con <code>reasoningEngines.query</code>).
           </p>
           <p>
+            <strong>403 al crear o listar sesiones</strong>: desde el 7-dic-2026 <code>roles/aiplatform.user</code> ya no incluye los permisos de
+            Sessions ni de Memory Bank. Tu usuario (o la service account de tu backend) necesita además <code>roles/aiplatform.sessionUser</code> y,
+            para memorias, <code>roles/aiplatform.memoryUser</code>. El agente desplegado con Agent Identity no se ve afectado.
+          </p>
+          <p>
             <strong>El agente no llega a Toolbox / MCP</strong>: las URLs del <code>.env</code> deben ser alcanzables desde el runtime (servicios en Cloud Run
             con la identidad del agente autorizada), no <code>127.0.0.1</code>.
           </p>
@@ -517,6 +523,8 @@ export default function Lesson() {
           { label: 'Usar un agente ADK desplegado (sesiones, async_stream_query, REST)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/use-an-adk-agent' },
           { label: 'Agent Identity (identity_type y .agent_engine_config.json)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-identity' },
           { label: 'ADK · Cloud Trace (--otel_to_cloud)', href: 'https://adk.dev/integrations/cloud-trace/' },
+          { label: 'Release notes de la plataforma (roles de Sessions y Memory Bank, 7-dic-2026)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes' },
+          { label: 'ADK Python · changelog (--update_if_exists, 2.16.0)', href: 'https://github.com/google/adk-python/blob/main/CHANGELOG.md' },
         ]}
       />
     </>

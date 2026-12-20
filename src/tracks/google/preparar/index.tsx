@@ -76,7 +76,7 @@ const CONSOLE_STEPS: ConsoleStep[] = [
   },
   {
     title: 'Permisos para tu usuario',
-    body: 'IAM → tu cuenta → roles "Agent Platform User" (roles/aiplatform.user) y "Storage Admin" (roles/storage.admin). El primero te deja desplegar y consultar agentes; el segundo, crear el bucket de staging. Son para TI, no para el agente: el agente tendrá su propia identidad.',
+    body: 'IAM → tu cuenta → roles "Agent Platform User" (roles/aiplatform.user) y "Storage Admin" (roles/storage.admin). El primero te deja desplegar y consultar agentes; el segundo, crear el bucket de staging. Desde el 7-dic-2026 el primero ya no incluye Sessions ni Memory Bank: para eso hay roles aparte (los sumarás en la lección de sesiones y memoria). Son para TI, no para el agente: el agente tendrá su propia identidad.',
     screen: 'iam',
     focus: 'save',
   },
@@ -256,7 +256,7 @@ function TerminalLab() {
                 <code>gcloud services enable</code> equivale a los botones "Habilitar" de la consola.
               </li>
               <li>
-                <code>pip install "google-adk[gcp,toolbox,a2a,eval,mcp]"</code>: ADK 2.14 con los extras que usa el tutorial.
+                <code>pip install "google-adk[gcp,toolbox,a2a,eval,mcp]"</code>: ADK 2.17 (2.17.1 al 20-dic-2026) con los extras que usa el tutorial.
               </li>
               <li>
                 <code>adk create</code> pregunta modelo y backend (Google AI = API key, Vertex AI = proyecto) y escribe el <code>.env</code>.
@@ -308,7 +308,7 @@ function SkeletonLab() {
 function AgentsCliLab() {
   const player = useTerminalPlayer(TERM_AGENTS_CLI)
   return (
-    <Lab title="Alternativa: Agents CLI (preview)" hint="Pulsa ▶" badge="Opcional">
+    <Lab title="Alternativa: Agents CLI" hint="Pulsa ▶" badge="Opcional">
       <Terminal lines={TERM_AGENTS_CLI} upTo={player.upTo} typed={player.typed} player={player} title="bash" maxHeight={260} />
     </Lab>
   )
@@ -336,6 +336,14 @@ export default function Lesson() {
           <code>roles/aiplatform.user</code> es para tu usuario (desplegar, consultar). Al agente desplegado <strong>no</strong> le des ese rol: tendrá
           su propia identidad (Agent Identity) con permisos mínimos. Lo verás en la lección de seguridad.
         </Callout>
+        <Callout tone="danger" title="Cambio que rompe (7-dic-2026): Sessions y Memory Bank salieron de roles/aiplatform.user">
+          Desde esa fecha los roles amplios (<code>roles/aiplatform.user</code>, <code>editor</code>, <code>viewer</code>, <code>expressUser</code> y{' '}
+          <code>expressAdmin</code>) ya no traen los permisos de Sessions ni de Memory Bank; <code>roles/aiplatform.admin</code> los conserva. Si tu
+          usuario o una service account propia crea o lee sesiones o memorias (desde tu laptop, Cloud Run, GKE u otra nube), suma{' '}
+          <code>roles/aiplatform.sessionUser</code> y/o <code>roles/aiplatform.memoryUser</code> (existen también las variantes <code>Editor</code> y{' '}
+          <code>Viewer</code> de cada uno). El síntoma es un <code>403</code> al crear la sesión. No afecta a los agentes desplegados en Agent Runtime
+          con Agent Identity o con el service agent por defecto.
+        </Callout>
       </Section>
 
       <Section n={3} title="En el terminal: gcloud, ADK y tu primer esqueleto">
@@ -354,10 +362,18 @@ export default function Lesson() {
       <Section n={4} title="Agents CLI: el atajo con esteroides (opcional)">
         <p>
           Google publicó en 2026 <strong>Agents CLI</strong>: un comando que encadena scaffold → playground → eval → deploy → publish y además instala
-          "skills" para asistentes de código como Claude Code o Gemini CLI. Está en preview y no reemplaza a la CLI de ADK; en este tutorial usamos
-          los comandos de ADK para que entiendas cada pieza, pero vale la pena conocerlo.
+          "skills" para asistentes de código como Claude Code o Gemini CLI (el que Google recomienda hoy es Antigravity, con su CLI{' '}
+          <code>agy</code>). La guía ya no lo marca como preview: la versión estable es la 1.18.1 (18-dic-2026) y desde la 1.18.0 los proyectos nuevos
+          usan <code>gemini-4-hydrogen</code> por defecto. No reemplaza a la CLI de ADK; en este tutorial usamos los comandos de ADK para que entiendas
+          cada pieza, pero vale la pena conocerlo.
         </p>
         <AgentsCliLab />
+        <Callout tone="info" title="Agents CLI 2.0 está en alpha y cambia comandos (18-dic-2026)">
+          La 2.0 alpha trae <strong>Agent Command Center</strong> (<code>agents-cli ui</code>): una UI web local para construir, depurar, evaluar,
+          desplegar y ver agentes desplegados. Rompe flags de la 1.x: <code>create --agent</code> pasa a <code>--template</code> y{' '}
+          <code>agents-cli playground</code> queda deprecado en favor de <code>ui --playground</code>. Los comandos del terminal de arriba son los de
+          la 1.x estable.
+        </Callout>
       </Section>
 
       <KeyIdeas
@@ -368,7 +384,8 @@ export default function Lesson() {
           </>,
           <>
             Por proyecto, una vez: APIs <code>aiplatform</code> y <code>cloudresourcemanager</code>, roles <code>aiplatform.user</code> y{' '}
-            <code>storage.admin</code> para tu usuario, y un bucket de staging.
+            <code>storage.admin</code> para tu usuario, y un bucket de staging. Para Sessions y Memory Bank, desde el 7-dic-2026, además{' '}
+            <code>aiplatform.sessionUser</code> / <code>memoryUser</code>.
           </>,
           <>
             <code>pip install google-adk</code> (Python ≥ 3.11) → <code>adk create</code> → <code>adk web</code> desde la carpeta padre. ADK busca{' '}
@@ -384,6 +401,8 @@ export default function Lesson() {
           { label: 'Agent Runtime · quickstart con ADK (roles y SDK)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime/quickstart-adk' },
           { label: 'google-adk en PyPI (versión y Python requerido)', href: 'https://pypi.org/project/google-adk/' },
           { label: 'Agents CLI · getting started', href: 'https://google.github.io/agents-cli/guide/getting-started/' },
+          { label: 'Agents CLI · releases (1.18.x y 2.0 alpha)', href: 'https://github.com/google/agents-cli/releases' },
+          { label: 'Release notes de la plataforma (cambio de roles IAM del 7-dic-2026)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes' },
         ]}
       />
     </>

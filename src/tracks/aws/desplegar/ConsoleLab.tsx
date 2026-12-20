@@ -32,7 +32,7 @@ const STEPS: CStep[] = [
   },
   {
     title: 'El mismo recurso, creado a mano',
-    body: 'Create Host agent (runtime) pide lo que el CLI resolvió por ti: nombre, compute type (microVMs), origen del agente, platform version y, opcionales, inbound auth, configuración avanzada y permisos.',
+    body: 'Create Host agent (runtime) pide lo que el CLI resolvió por ti: nombre, compute type (microVMs), origen del agente, platform version (V2 por defecto desde diciembre de 2026) y, opcionales, inbound auth, configuración avanzada y permisos.',
     screen: 'create',
   },
   {
@@ -57,7 +57,7 @@ function Screen({ s }: { s: CStep }) {
           </ConsoleButton>
         </div>
         <Focus on style={{ display: 'block' }}>
-          <ConsoleTable cols={['Name', 'Status', 'Compute type', 'Platform version']} rows={[[<span className="gc-link">{RUNTIME_ID}</span>, <ConsoleStatus ok>READY</ConsoleStatus>, 'microVMs', 'V1']]} hl={0} />
+          <ConsoleTable cols={['Name', 'Status', 'Compute type', 'Platform version']} rows={[[<span className="gc-link">{RUNTIME_ID}</span>, <ConsoleStatus ok>READY</ConsoleStatus>, 'microVMs', 'V2']]} hl={0} />
         </Focus>
       </CloudConsole>
     )
@@ -80,7 +80,7 @@ function Screen({ s }: { s: CStep }) {
           <ConsoleField label="Name" value="andi_ops" required />
           <ConsoleField label="Compute type" value="microVMs" kind="select" focus />
           <ConsoleField label="Agent/tool source" placeholder="De dónde sale el código o la imagen" kind="select" />
-          <ConsoleField label="Platform version" value="V1" kind="select" hint="V2 arranca desde un snapshot y permite resource configurations" />
+          <ConsoleField label="Platform version" value="V2" kind="select" hint="Default desde dic-2026: arranca desde un snapshot y permite resource configurations. V1 sigue disponible" />
         </div>
         <ConsoleCard title="Opcional">
           <span className="small">Inbound auth · Advanced configurations · Permissions</span>

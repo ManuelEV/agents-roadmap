@@ -40,7 +40,7 @@ export default function Lesson() {
         <DelegationLab />
         <Code code={CODE_COORDINATOR} lang="python" title="examples/andes_workflow/agent.py (extracto)" highlight={linesOf(CODE_COORDINATOR, 'mode="task"', 'description=', 'sub_agents=[')} maxHeight={380} />
         <ModesLab />
-        <Callout tone="warn" title="Restricciones de mode (nov-2026)">
+        <Callout tone="warn" title="Restricciones de mode (verificado el 20-dic-2026)">
           <code>mode</code> se configura solo en sub-agentes, nunca en el raíz. Los agentes en modo <code>task</code> deben ser hojas (sin sub-agentes
           propios) y el modo task está desactivado dentro de grafos en ADK Python 2.0.0. Solo los <code>single_turn</code> pueden correr en paralelo.
         </Callout>
@@ -58,6 +58,19 @@ export default function Lesson() {
           El payload exacto con que ADK reanuda una invocación pausada (y el endpoint que lo recibe en <code>adk api_server</code>) está en la guía
           "Resume Agents" de adk.dev; aquí solo ves el efecto. Los ciclos (aristas de vuelta) exigen al menos una arista ruteada y{' '}
           <strong>no se acotan solos</strong>: tu condición de salida debe cumplirse o el grafo gira para siempre.
+        </Callout>
+        <Callout tone="warn" title="Reintentos y ruteo: lo nuevo de ADK 2.16 y 2.17">
+          <p>
+            <strong>Rompe (2.16.0)</strong>: <code>Workflow.retry_config</code> queda congelado al construir el workflow; asignarlo después lanza{' '}
+            <code>pydantic.ValidationError</code>. El <code>retry_config</code> de un nodo hijo reemplaza al del workflow, y un hijo estático que falla
+            se reintenta en sitio sin cancelar a sus hermanos.
+          </p>
+          <p>
+            <strong>Ruteo sin generar texto</strong>: <code>GeminiDecisionsClassifier</code> usa la Decisions API (por defecto{' '}
+            <code>gemini-decision-2</code>) para rutear workflows y poner compuertas a herramientas con cero tokens de salida; desde la 2.17.0,{' '}
+            <code>ClassifierNode</code> acepta varias preguntas por llamada. Es una alternativa al clasificador con Flash-Lite de este lab cuando la
+            decisión es una etiqueta.
+          </p>
         </Callout>
         <Callout tone="tip" title="¿Y SequentialAgent, ParallelAgent, LoopAgent?">
           Son los "template workflows" de ADK 1.x: siguen funcionando (con <code>output_key</code>, <code>{'{estado}'}</code> en instrucciones,{' '}
@@ -150,6 +163,7 @@ export default function Lesson() {
           { label: 'ADK · Dynamic workflows (ctx.run_node)', href: 'https://adk.dev/graphs/dynamic/' },
           { label: 'ADK · Template workflow agents (deprecados)', href: 'https://adk.dev/agents/workflow-agents/' },
           { label: 'ADK · Tool confirmation', href: 'https://adk.dev/tools-custom/confirmation/' },
+          { label: 'ADK Python · changelog (retry_config en 2.16.0, GeminiDecisionsClassifier)', href: 'https://github.com/google/adk-python/blob/main/CHANGELOG.md' },
         ]}
       />
     </>

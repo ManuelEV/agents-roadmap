@@ -14,7 +14,7 @@ import {
   ROLES,
   TIERS,
   TIMELINE,
-  VERIFIED,
+  PRICES_READ,
   type EquivKind,
   type RenameImpact,
   type RoleId,
@@ -155,7 +155,7 @@ export function ModelLab() {
       footer={
         <span className="small muted">
           Precios indicativos en US$ por 1M de tokens: Azure Retail Prices API, {tier.id === 'global' ? 'Global Standard' : `${tier.label} estimado sobre Global Standard`},
-          región eastus2, consultada el {VERIFIED}. En modelos con dos precios se usa el de contexto corto. Confírmalos en la página de precios de Azure
+          región eastus2, consultada el {PRICES_READ} (gpt-6.2-sol, el 20-dic-2026). En modelos con dos precios se usa el de contexto corto. Confírmalos en la página de precios de Azure
           antes de presupuestar.
         </span>
       }

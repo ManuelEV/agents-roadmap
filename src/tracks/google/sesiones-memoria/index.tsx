@@ -50,6 +50,19 @@ export default function Lesson() {
           validador JSON estricto necesitan actualizarse; Sessions de Agent Runtime lo absorbe por ti. Desde ADK 2.14,{' '}
           <code>VertexAiSessionService.create_session</code> solo acepta argumentos de configuración.
         </Callout>
+        <Callout tone="danger" title="403 al crear la sesión: roles nuevos desde el 7-dic-2026">
+          <p>
+            Ese día <code>roles/aiplatform.user</code> (y <code>editor</code>, <code>viewer</code>, <code>expressUser</code>,{' '}
+            <code>expressAdmin</code>) dejaron de incluir los permisos de Sessions y de Memory Bank. Para usar el almacén administrado desde tu
+            laptop, tu usuario necesita <code>roles/aiplatform.sessionUser</code> para <code>VertexAiSessionService</code> y{' '}
+            <code>roles/aiplatform.memoryUser</code> para <code>VertexAiMemoryBankService</code>. Hay variantes más finas: <code>sessionViewer</code>{' '}
+            / <code>sessionEditor</code> y <code>memoryViewer</code> (lectura) / <code>memoryEditor</code> (escritura y generación).
+          </p>
+          <p>
+            Lo mismo vale para una service account propia en Cloud Run, GKE u otra nube. El agente desplegado en Agent Runtime con Agent Identity (o
+            con el service agent por defecto) no cambia: conserva el acceso a sus propias sesiones y memorias.
+          </p>
+        </Callout>
       </Section>
 
       <Section n={4} title="Memory Bank: hechos que cruzan sesiones">
@@ -152,6 +165,7 @@ export default function Lesson() {
           { label: 'Agent Runtime · Manage sessions with ADK (VertexAiSessionService)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions/manage-with-adk' },
           { label: 'Memory Bank · overview (generación, scopes, TTL, revisiones)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank' },
           { label: 'ADK 2.0 · cambios en el esquema de eventos', href: 'https://adk.dev/2.0/' },
+          { label: 'Release notes de la plataforma (roles dedicados de Sessions y Memory Bank, 7-dic-2026)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes' },
           { label: 'ADK · Safety (identidad, memoria, guardrails)', href: 'https://adk.dev/safety/' },
         ]}
       />

@@ -33,7 +33,7 @@ const NEEDS: Need[] = [
     id: 'framework',
     label: 'Quiero usar otro framework (LangGraph, OpenAI Agents SDK…) o archivos persistentes por sesión',
     pushes: 'hosted',
-    why: 'Los hosted agents aceptan Agent Framework, LangGraph, OpenAI Agents SDK, Anthropic Agent SDK, Copilot SDK o código propio, y cada sesión conserva $HOME y /files.',
+    why: 'Los hosted agents aceptan Agent Framework, LangGraph, OpenAI Agents SDK, Claude Agent SDK, Copilot SDK o código propio, y cada sesión conserva $HOME y /files.',
   },
   {
     id: 'ephemeral',
@@ -364,7 +364,7 @@ export function ToolsLab() {
       <p className="small muted" style={{ margin: '12px 0 0' }}>
         {f === 'mini'
           ? `La tabla de límites del servicio solo lista estas cinco para ${PROMPT_MODEL}, el modelo del quickstart. Function calling no está entre ellas.`
-          : 'La documentación solo marca cuáles están en preview; no declara "GA" tool por tool. Un toolbox agrupa tools tras un único endpoint MCP gestionado.'}
+          : 'Computer use, Browser automation, Web search y la tool A2A pasaron a GA entre octubre y noviembre de 2026, según el blog de Foundry; las marcadas siguen en preview. Un toolbox agrupa tools tras un único endpoint MCP gestionado.'}
       </p>
     </Lab>
   )

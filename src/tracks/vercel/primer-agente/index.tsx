@@ -145,6 +145,12 @@ export default function Lesson() {
           correr el loop hasta que el modelo termine. También puedes pasar una función propia que recibe <code>{'{ steps }'}</code>. Si le pides salida estructurada
           al agente con <code>output: Output.object({'{ schema }'})</code>, generarla cuenta como un paso más: súmalo a tu límite.
         </p>
+        <p>
+          AI SDK 7.1 (3-dic-2026) es un minor: no renombró nada de lo anterior y sumó opciones al loop. <code>toolCallConcurrency</code> limita cuántas
+          tools corren en paralelo (<code>1</code> las vuelve secuenciales), <code>onStepError</code> se ejecuta en lugar de <code>onStepEnd</code> cuando un
+          paso falla, y para catálogos grandes existe <code>toolSearch()</code> con <code>deferLoading: true</code> en cada tool. Si en un tutorial ves{' '}
+          <code>generateObject</code> o <code>streamObject</code>: siguen exportados, pero están deprecados en favor de <code>output</code>.
+        </p>
       </Section>
 
       <Section n={5} title="Cambiar de modelo es cambiar un string">
@@ -240,6 +246,7 @@ export default function Lesson() {
           { label: 'AI SDK · MCP tools (createMCPClient, transportes)', href: 'https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools' },
           { label: 'AI SDK · Getting started con Node.js (instalación)', href: 'https://ai-sdk.dev/docs/getting-started/nodejs' },
           { label: 'AI SDK · Guía de migración a 7.0 (nombres renombrados)', href: 'https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0' },
+          { label: 'Blog · AI SDK 7.1 (opciones nuevas del loop)', href: 'https://vercel.com/blog/ai-sdk-7-1' },
           { label: 'AI SDK · Testing (MockLanguageModelV4)', href: 'https://ai-sdk.dev/docs/ai-sdk-core/testing' },
           { label: 'AI Gateway · API de modelos (ids y precios)', href: 'https://ai-gateway.vercel.sh/v1/models' },
         ]}

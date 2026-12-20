@@ -4,7 +4,7 @@ import { ArrowRight, CircleCheck, ExternalLink, Flag, Timer } from 'lucide-react
 import { ROADMAP } from '../../data/roadmap'
 import { getPost } from '../../lib/content'
 
-/** Ruta de aprendizaje interactiva (niveles 0 → 6). */
+/** Ruta de aprendizaje interactiva (niveles 0 → 6, más el 7 optativo). */
 export function Roadmap() {
   const [open, setOpen] = useState(0)
   const lvl = ROADMAP[open]

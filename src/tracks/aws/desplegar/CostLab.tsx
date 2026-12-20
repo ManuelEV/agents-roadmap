@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { BarRow, Lab, Segmented, Slider, Stat } from '@/components/ui'
 import { fmtInt } from '@/sim/andes'
-import { MODEL_ID, MODEL_PRICE, PRICE_DATE, PRICING, REGION, TOKENS_PER_SESSION, type PlanId } from './data'
+import { MODEL_ID, MODEL_PRICE, MODEL_PRICE_DATE, PRICE_DATE, PRICING, REGION, TOKENS_PER_SESSION, type PlanId } from './data'
 
 const usd = (v: number) => (v >= 100 ? `$${fmtInt(Math.round(v))}` : v >= 1 ? `$${v.toFixed(2)}` : v >= 0.01 ? `$${v.toFixed(3)}` : `$${v.toFixed(6)}`)
 
 export function CostLab() {
-  const [plan, setPlan] = useState<PlanId>('v1')
+  const [plan, setPlan] = useState<PlanId>('v2')
   const [sessions, setSessions] = useState(2000)
   const [secs, setSecs] = useState(45)
   const [vcpu, setVcpu] = useState(1)
@@ -25,7 +25,8 @@ export function CostLab() {
       hint="Mueve los controles"
       footer={
         <span className="small muted">
-          Precios de AgentCore Runtime en <strong>{REGION}</strong>, vistos el <strong>{PRICE_DATE}</strong> (AWS Price List publicado el 13-nov-2026).
+          Precios de AgentCore Runtime en <strong>{REGION}</strong>, vistos el <strong>{PRICE_DATE}</strong> (AWS Price List publicado el 30-nov-2026). V2 es el
+          default de los runtimes nuevos; committed baseline en x86_64: $0.1176 / $0.0156.
           Estimación propia: se factura por segundo sobre lo que el agente usa activamente, así que el uso real de CPU puede ser menor. No incluye
           Memory, Gateway ni CloudWatch.
         </span>
@@ -62,7 +63,7 @@ export function CostLab() {
           <p className="aws-dep-note">
             La barra de <strong>tokens</strong> es la referencia: el modelo se cobra aparte. Supone {fmtInt(TOKENS_PER_SESSION.input)} tokens de entrada
             y {fmtInt(TOKENS_PER_SESSION.output)} de salida por sesión con <code>{MODEL_ID}</code> (${MODEL_PRICE.input.toFixed(2)} / $
-            {MODEL_PRICE.output.toFixed(2)} por 1M, {PRICE_DATE}).
+            {MODEL_PRICE.output.toFixed(2)} por 1M, {MODEL_PRICE_DATE}).
           </p>
         </div>
       </div>

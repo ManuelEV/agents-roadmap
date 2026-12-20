@@ -14,7 +14,7 @@ export const meta: PostMeta = {
   references: [
     { title: 'Gemini Enterprise Agent Platform overview', url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview', org: 'Google Cloud Docs' },
     { title: 'Name changes from Vertex AI', url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes', org: 'Google Cloud Docs' },
-    { title: 'Agent Platform release notes', url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes', org: 'Google Cloud Docs', date: '2026-10' },
+    { title: 'Agent Platform release notes', url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes', org: 'Google Cloud Docs', date: '2026-12' },
     { title: 'Scale agents with Agent Runtime', url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime', org: 'Google Cloud Docs' },
     { title: 'Agent Gateway overview', url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview', org: 'Google Cloud Docs' },
     { title: 'Governing agentic workloads with Agent Gateway (codelab)', url: 'https://codelabs.developers.google.com/cloudnet-agent-gateway', org: 'Google Codelabs' },

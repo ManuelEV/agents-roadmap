@@ -1,0 +1,157 @@
+Un **agente de navegador** (o de *computer use*) opera una pantalla en vez de llamar a una API: mira la página, decide dónde hacer clic o qué escribir, ve el resultado y repite. Sirve para lo que no tiene otra puerta de entrada: el portal de un proveedor, un sistema heredado, un formulario de gobierno.
+
+Antes de seguir, la regla que más dinero ahorra: **si existe una API o un [servidor MCP](/guia/mcp), úsalo**. Una llamada estructurada es más barata (sin capturas), más rápida (un request en vez de decenas de pasos), más fiable (no se rompe si el sitio mueve un botón) y más segura (no lees texto que un tercero pudo plantar). La propia guía de computer use de OpenAI ofrece antes otras salidas: que el modelo escriba código de automatización, tools propias o MCP, o la Decisions API cuando tu app ya conoce todas las acciones posibles.
+
+## Cuándo el agente necesita una pantalla
+
+| Situación | ¿Pantalla? | Por qué |
+|---|---|---|
+| El sistema tiene API o servidor MCP | No | La tool estructurada gana en costo, latencia y control |
+| Portal de un tercero sin API (transportista, proveedor, banca de empresas) | Sí | Es la única interfaz disponible |
+| Aplicación de escritorio heredada sin integración | Sí, computer use de escritorio | No hay ni siquiera una página web que leer |
+| Probar tu propia web como lo haría un usuario | Sí | Es justamente lo que quieres verificar |
+| Tarea repetida miles de veces al día | Mejor no | Conviene pedir una API o escribir un script determinista |
+| Comprar en nombre del cliente | Mejor no | Usa protocolos de [comercio agéntico](/guia/comercio-agentico) en vez de pulsar "Pagar" |
+
+En Andes Market, Andi consulta el envío del pedido **4821** con `track_shipment("AX-88213-CL")`, porque AndesExpress expone esa API. Pero cambiar la entrega a **retiro en sucursal** solo se puede hacer en el portal web de empresas del transportista. Ese es el hueco que llena un agente de navegador: una tarea puntual, acotada a un sitio.
+
+<Callout type="tip" title="Usa la pantalla para lo que falta, no para todo">
+El agente usa sus tools de API para todo lo que puede (consultar, validar, verificar) y abre el navegador solo para el paso que no tiene otra vía. Así el tramo caro y frágil queda lo más corto posible.
+</Callout>
+
+## El loop percepción–acción
+
+Todas las implementaciones siguen el mismo ciclo. OpenAI lo describe así para su tool `computer` en la Responses API: la petición habilita la tool y describe la tarea; el modelo devuelve un `computer_call` con un arreglo ordenado de `actions` (`click`, `double_click`, `drag`, `move`, `scroll`, `keypress`, `type`, `wait`, `screenshot`); tu aplicación las ejecuta; devuelve un `computer_call_output` con una captura, y se repite hasta que no haya más `computer_call`. En Anthropic la forma es la de cualquier tool: un bloque `tool_use` por acción y un `tool_result` de vuelta, con imagen solo para `screenshot` y `zoom`.
+
+Dos detalles que se olvidan:
+
+- **El modelo propone, tu código ejecuta.** OpenAI lo dice explícito: un `completed` en la llamada significa que el modelo terminó de generarla, no que tu app la ejecutó. Entre la propuesta y la ejecución está tu harness, y ahí viven las reglas.
+- **Cada vuelta es una llamada al modelo.** Una tarea de veinte pasos son veinte inferencias con una observación nueva en cada una, más el tiempo de carga de cada página.
+
+Recorre el caso completo de Andi, con login desde un vault, una inyección en la página y una confirmación humana antes del paso que tiene consecuencias:
+
+<Diagram id="navegador-loop" height={600} />
+
+## Tres formas de ver la página
+
+El modelo necesita una representación de la pantalla y una forma de señalar dónde actuar. Hay tres familias, que se combinan cada vez más, y una cuarta vía que evita mirar paso a paso:
+
+| Enfoque | Qué ve y cómo apunta | A favor | En contra | Ejemplos |
+|---|---|---|---|---|
+| **Píxeles + coordenadas** | Capturas; apunta con `x`, `y` sobre la captura | Sirve con cualquier interfaz, incluso escritorio, canvas o PDF | Tokens de imagen en cada paso; errores de puntería con texto chico | `computer` (OpenAI), `computer_toolset_20260801` (Anthropic), `computer_use` (Gemini) |
+| **Estructura + referencias** | Árbol de accesibilidad o DOM resumido; apunta por referencia (`ref=e12`) | Texto barato y preciso; no depende de la resolución | Falla con interfaces mal etiquetadas, canvas o componentes sin rol accesible | Playwright MCP (snapshots de accesibilidad por defecto) |
+| **Híbrido** | Estructura y capturas; usa lo que convenga en cada paso | Combina precisión y cobertura | Más piezas que mantener | `browser_toolset_20260801` (Anthropic); Playwright MCP con modo visión |
+| **El modelo escribe código** | El resultado de su script; apunta con selectores (Playwright, CDP) | Pocas vueltas: un script hace muchos pasos | Requiere un entorno aislado; depurar es más difícil | Browser Use 1.0; el camino que OpenAI recomienda para GPT-6 Astra |
+
+Para el texto chico en capturas, Anthropic agrega una acción `zoom` que devuelve una región a resolución completa; las coordenadas van siempre en píxeles de la captura completa. En la práctica, empieza por estructura si tu sitio objetivo es accesible y deja la visión para lo que no lo es.
+
+## Las piezas
+
+Un agente de navegador tiene tres capas: el **modelo** con una tool de computer use, la **capa de automación** que traduce acciones a eventos de navegador, y el **navegador** donde todo ocurre, local o alojado. Estado al 20 de diciembre de 2026:
+
+| Pieza | Qué es | Estado / versión (fecha) |
+|---|---|---|
+| **OpenAI computer use** | Tool `computer` de la Responses API y de la Agents API; helpers `ComputerToolset` y `BrowserToolset` en el Agents SDK | En la Agents API desde el 29-09-2026; la guía no dice si es GA o beta. `gpt-6.1-terra` (26-10-2026) es el modelo descrito para "precise computer use" |
+| **Anthropic computer use** | `computer_toolset_20260801`: una entrada que entrega 17 tools miembro (`screenshot`, `left_click`, `type`, `zoom`…) | Estable, sin header beta; no disponible en Managed Agents. Desde el 09-11-2026, `computer_20251124` devuelve 400 salvo en Bedrock |
+| **Anthropic browser use** | `browser_toolset_20260801`: navegación por estructura (árbol de accesibilidad, formularios, pestañas) y por capturas | Tool de cliente; desde el 07-10-2026 los SDK traen clases beta que corren el loop, con políticas de URL y archivos y un callback de aprobación |
+| **Gemini computer use** | Tool `computer_use` de la Gemini API con `environment` `"browser"`, `"mobile"` o `"desktop"`; sin modelo aparte | En `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-3.8-flash`, entre otros. GA en Gemini Enterprise Agent Platform desde el 30-10-2026; en la Gemini API, a confirmar |
+| **Amazon Nova Act** | Servicio de AWS para automatizar flujos de interfaz en el navegador | Solo en US East (N. Virginia); US$4,75 por hora de agente (precio visto el 20-12-2026) |
+| **Playwright MCP** | Servidor MCP de Microsoft que da tools de navegador a cualquier agente | `@playwright/mcp` 0.0.88 (17-12-2026). Para coding agents, Playwright recomienda `playwright-cli` por eficiencia de tokens |
+| **Chrome DevTools MCP** | Da a un agente las DevTools de Chrome: consola, red, rendimiento, Lighthouse | `chrome-devtools-mcp` 1.17.0 (17-12-2026) |
+| **Stagehand** (Browserbase) | SDK de automatización con IA; primitivas `act`, `extract`, `observe` | 4.5.0 en npm y PyPI (25-11-2026). La v4 separa SDK, CLI `browse` y un MCP alojado |
+| **Browser Use** | El agente escribe Python en un REPL persistente que controla Chrome por CDP | `browser-use` 1.0.12 (08-12-2026). La 1.0.0 (10-11-2026) rompió con 0.x; fija la versión exacta |
+| **AgentCore Browser** (AWS) | Navegador administrado `aws.browser.v1` con Live View y perfiles de navegador; compatible con Playwright y Browser Use | GA como servicio de AgentCore; perfiles desde el 06-02-2026 |
+| **Browserbase** | Navegadores en la nube para agentes | GA; `@browserbasehq/sdk` 2.31.0 (11-12-2026) |
+| **Foundry Browser Automation** (Microsoft) | Tool de Foundry Agent Service sobre Playwright Workspaces | GA desde el 19-10-2026; Ignite sumó Live View y Take control. Secretos de Key Vault, en preview |
+| **E2B Desktop** | Sandbox con escritorio Linux virtual para computer use | `@e2b/desktop` 2.5.1 (14-12-2026) |
+| **WebMCP** | El enfoque opuesto: el sitio **declara sus tools** para los agentes del navegador | *Origin trial* de Chrome (M149–M156); punto de entrada `document.modelContext` (ver abajo) |
+
+La tool Computer Use de Foundry se anunció GA en Ignite (18-11-2026), aunque otras fuentes aún la daban en preview: confírmalo antes de depender de ella. El detalle de cada proveedor está en [OpenAI y Anthropic](/guia/openai-anthropic).
+
+### WebMCP: que el sitio hable en vez de mirarlo
+
+Todo lo anterior interpreta la interfaz desde afuera. **WebMCP** invierte el problema: el sitio registra funciones con nombre y esquema (`registerTool()`), y el agente del navegador las descubre (`getTools()`) y las llama (`executeTool()`) en vez de buscar botones. Las anotaciones `untrustedContentHint` y `consequentialHint` permiten al sitio marcar qué tools devuelven contenido no confiable y cuáles tienen consecuencias. Estado a diciembre de 2026: sigue en *origin trial* de Chrome; el punto de entrada pasó a `document.modelContext` (`navigator.modelContext` se deprecó en Chrome 150 y se eliminó en 152). Si sale activado por defecto en una versión próxima de Chrome está a confirmar. Si tú operas el sitio, exponer WebMCP o un servidor MCP ayuda más a los agentes que cualquier rediseño.
+
+## Fiabilidad: lo que miden los benchmarks y lo que no
+
+Estos benchmarks ponen al agente frente a tareas reales y verifican el estado final. Advertencia: **casi todos los puntajes son auto-reportados** por cada proveedor y llegan a través de un agregador (Steel, consultado el 05-12-2026).
+
+| Benchmark | Qué mide | Puntajes reportados |
+|---|---|---|
+| **OSWorld-Verified** | 369 tareas de escritorio reales; base humana 72,36 % | Líderes en torno a 85–86 % (junio–agosto de 2026); cerca de la saturación |
+| **OSWorld 2.0** | 108 flujos de escritorio de horizonte largo (unas 318 tool calls; mediana humana 1,6 h) | Mejor resultado binario: 32,0 % (septiembre de 2026) |
+| **OSWorld 2.1** | Variante que reporta Anthropic | Claude Fable 5.2 89,3 %, Opus 5.5 87,2 %, Gemini 4 Carbon 81,5 %, GPT-6 Astra 79,5 % (anuncio de Anthropic, 09-11-2026) |
+| **Online-Mind2Web** | Tareas web en sitios en vivo | Browser Use Cloud 97,0 % (marzo de 2026) |
+
+Los puntajes de OSWorld 2.0 y 2.1 no son comparables con los de Verified. Y fíjate en el salto: en OSWorld-Verified los líderes reportan más que la base humana, pero en los flujos de horizonte largo de OSWorld 2.0 el mejor resultado binario es 32 %.
+
+Un puntaje alto no es fiabilidad en producción, por tres razones:
+
+1. **Tu sitio no está en el benchmark.** Sesiones que expiran, captchas, ventanas emergentes o un rediseño reciente no aparecen en una tarea curada.
+2. **Los errores se componen.** Ejemplo ilustrativo: si cada paso sale bien el 98 % de las veces, una tarea de 30 pasos seguidos sale completa algo más de la mitad de las veces. Por eso el flujo largo cae tanto.
+3. **El puntaje es de la pareja modelo + harness.** El mismo modelo rinde distinto con otro ejecutor, otra representación de la página u otros límites.
+
+Mide en tus propios flujos: tasa de éxito verificada (no la que el agente declara), pasos, minutos y costo por tarea, e intervenciones humanas. En costo y latencia piensa en **minutos y pasos**, no en milisegundos: cada vuelta suma una inferencia con su observación (imagen o árbol de texto), la ejecución y la carga de la página. Que Nova Act cobre por hora de agente lo dice todo.
+
+## Seguridad: la página es territorio hostil
+
+El riesgo propio de esta categoría es la **inyección indirecta de prompts**: texto en una página, imagen o documento que el agente lee y obedece. Un agente de navegador lee contenido de terceros en cada paso. OpenAI: "Treat screen content as untrusted… Text in a page, document, or tool result cannot grant permission or override the user's instructions". Anthropic: "instructions on webpages or contained in images might override your instructions". El modelo general de amenazas y las defensas por capas están en [Seguridad y gobernanza](/guia/seguridad-gobernanza); puedes practicar filtros en el lab de [guardrails](/fundamentos/guardrails).
+
+Lo que verifican las docs de los proveedores:
+
+- **Anthropic** recomienda una VM o contenedor dedicado con privilegios mínimos, no dar acceso a datos sensibles, una lista de dominios permitidos y confirmación humana para decisiones con consecuencias reales (transacciones, aceptar términos). Sus clasificadores escanean capturas y texto de página para marcar posibles inyecciones.
+- **Gemini** devuelve un `safety_decision` (por ejemplo `require_confirmation`) que tu app debe reconocer con `safety_acknowledgement`, tiene políticas como `FINANCIAL_TRANSACTIONS` o `ACCOUNT_CREATION` y ofrece `enable_prompt_injection_detection`, que **viene en `false` por defecto**.
+- **Copilot Studio** (computer use GA el 13-05-2026) guarda credenciales en Azure Key Vault y suma listas de sitios permitidos, DLP y puntos de aprobación humana.
+- **Mediciones**: Anthropic publicó (26-08-2026) tasas de éxito de ataques de inyección contra Claude in Chrome de 17,6 % con Opus 4.5 y 3,8 % con Opus 5 sin salvaguardas adicionales; con sondas y clasificador, 0 % con Sonnet 5 y Opus 5 y 0,3 % con Fable 5. Son cifras del propio fabricante: bajan mucho, pero no a cero en todos los casos.
+
+<Callout type="danger" title="Diseña para cuando la inyección funcione">
+Ningún clasificador garantiza que el modelo ignore el texto hostil. Lo que sí controlas es el daño posible: si el navegador no puede salir del dominio permitido, el modelo no conoce ninguna clave y la acción irreversible espera a una persona, una inyección exitosa no tiene mucho que robar ni que romper.
+</Callout>
+
+Las recomendaciones de esta guía, a partir de lo anterior:
+
+- **Perfil aislado, sin sesiones de nadie**: navegador nuevo en contenedor, VM o servicio administrado; nunca el Chrome de un empleado con su correo abierto.
+- **Allowlist de dominios aplicada fuera del prompt**: en el ejecutor, el proxy o la red. "No visites otros sitios" en las instrucciones no es un control.
+- **Confirmación para compras, logins, envíos y todo lo irreversible**, mostrando qué se hará y con qué datos.
+- **Credenciales que el modelo nunca escribe**: si hay un vault o una pieza de identidad, el ejecutor inicia sesión y el modelo trabaja ya autenticado.
+- **Límites de pasos, tiempo y costo**, con escalamiento a una persona al llegar al tope.
+- **Verifica el resultado por otra vía** (una API, una consulta) en vez de creer el mensaje final del agente.
+- **Registro y grabación** de cada sesión: observación, acción, decisión de la política y resultado. Live View (AgentCore Browser, Foundry) permite supervisar en vivo.
+- **Controla las extensiones** del navegador del agente: una con permisos amplios ve y altera todo lo que el agente hace.
+
+## Checklist de diseño
+
+<Steps>
+
+1. **¿Hay API o MCP?** Si la hay, úsala. Si no, pídela al dueño del sistema en paralelo.
+2. **Acota la tarea**: un objetivo, un dominio, un máximo de pasos y de minutos.
+3. **Elige cómo ver**: estructura si el sitio es accesible, visión si no.
+4. **Aísla el navegador**: contenedor propio o servicio administrado, con perfil limpio.
+5. **Saca las credenciales del modelo**: vault e inicio de sesión a cargo del ejecutor.
+6. **Clasifica las acciones** y exige confirmación humana para las que tienen consecuencias.
+7. **Verifica el efecto real** y graba cada sesión.
+8. **Evalúa en tus flujos** antes y después de cada cambio del sitio o del modelo.
+
+</Steps>
+
+Si lo que quieres es un agente que pruebe tu propia web mientras programa, el camino es otro: Playwright MCP, Chrome DevTools MCP o `playwright-cli` dentro de un coding agent. Lo vemos en [Agentes de código](/guia/agentes-de-codigo).
+
+<KeyPoints>
+
+- Usa un agente de navegador solo donde no hay **API ni servidor MCP**: lo estructurado es más barato, rápido, fiable y seguro.
+- El loop es siempre igual: **observación → acción propuesta → ejecución en tu harness → nueva observación**. El modelo propone; tu código decide si ejecuta.
+- La página se ve como **píxeles + coordenadas**, como **árbol de accesibilidad + referencias**, en forma **híbrida** o a través de **código** que escribe el modelo.
+- Piezas (dic. 2026): tools `computer` (OpenAI), `computer_toolset_20260801` y `browser_toolset_20260801` (Anthropic) y `computer_use` (Gemini); Playwright MCP, Stagehand y Browser Use; navegadores administrados como AgentCore Browser, Browserbase y Browser Automation de Foundry.
+- **WebMCP** es el enfoque opuesto (el sitio declara sus tools) y sigue en *origin trial* de Chrome.
+- Los puntajes de benchmarks son mayormente **auto-reportados**; en flujos largos el mejor resultado binario de OSWorld 2.0 es 32 %. Mide en tus propios flujos.
+- La página es **contenido no confiable**: perfil aislado, allowlist fuera del prompt, credenciales en un vault, confirmación humana para lo irreversible y verificación por otra vía.
+
+</KeyPoints>
+
+## Siguientes pasos
+
+<Cards cols={3}>
+  <Card title="MCP" href="/guia/mcp">La alternativa estructurada: exponer tools en vez de pantallas.</Card>
+  <Card title="Seguridad y gobernanza" href="/guia/seguridad-gobernanza">Inyección indirecta, privilegios por tool y confirmación humana.</Card>
+  <Card title="Comercio agéntico" href="/guia/comercio-agentico">Cómo compra un agente sin pulsar el botón de pagar.</Card>
+</Cards>

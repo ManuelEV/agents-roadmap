@@ -82,23 +82,23 @@ Content-Type: application/json
 }
 `
 
-/* Tools integradas (investigación §4.3). `toolbox`/`direct`: dónde se puede usar. */
+/* Tools integradas (investigación §4.3; estados según el delta del 20-dic-2026). `toolbox`/`direct`: dónde se puede usar. */
 export type BuiltinTool = { name: string; toolbox: boolean; direct: boolean | 'harness'; preview?: boolean; note?: string }
 export const BUILTIN_TOOLS: BuiltinTool[] = [
   { name: 'MCP', toolbox: true, direct: true },
   { name: 'Web search', toolbox: true, direct: true },
-  { name: 'Azure AI Search', toolbox: true, direct: true },
+  { name: 'Foundry IQ (Azure AI Search)', toolbox: true, direct: true },
   { name: 'Code interpreter', toolbox: true, direct: true },
   { name: 'File search', toolbox: true, direct: true },
   { name: 'OpenAPI', toolbox: true, direct: true },
   { name: 'A2A', toolbox: true, direct: true },
-  { name: 'Browser automation', toolbox: true, direct: true, preview: true },
+  { name: 'Browser automation', toolbox: true, direct: true },
   { name: 'Fabric IQ', toolbox: true, direct: true, preview: true },
   { name: 'Work IQ', toolbox: true, direct: true, preview: true },
   { name: 'Function calling', toolbox: false, direct: true, note: 'se ejecuta en tu cliente, no en el servicio' },
   { name: 'Grounding with Bing', toolbox: false, direct: true },
   { name: 'Azure Functions', toolbox: false, direct: true },
-  { name: 'Computer use', toolbox: false, direct: true, preview: true },
+  { name: 'Computer use', toolbox: false, direct: true },
   { name: 'Image generation', toolbox: false, direct: true, preview: true },
   { name: 'SharePoint', toolbox: false, direct: true, preview: true },
   { name: 'Fabric data agent', toolbox: false, direct: true, preview: true },
@@ -117,7 +117,7 @@ export const OLD_NEW: { old: string; now: string; note: string }[] = [
   { old: 'Assistants', now: 'Agent Versions', note: 'create_version genera una versión inmutable del agente.' },
   { old: 'azure-ai-projects 1.x · azure-ai-agents', now: 'azure-ai-projects 2.x + cliente OpenAI', note: 'El código 2.x es incompatible con 1.x.' },
   { old: 'api-version mensual', now: 'Rutas estables v1 (/openai/v1/)', note: 'La Assistants API se retiró el 26-ago-2026.' },
-  { old: 'Agent applications (publicar)', now: 'Agent endpoint', note: 'La experiencia anterior quedó como legacy.' },
+  { old: 'Agent applications (publicar)', now: 'Agent endpoint', note: 'Crear el agente ya le da endpoint e identidad; "publicar" es solo distribuirlo a Microsoft 365 y Teams.' },
 ]
 
 /* ------------------------------ Hosted agent ------------------------------ */
@@ -125,8 +125,7 @@ export const OLD_NEW: { old: string; now: string; note: string }[] = [
 export const CODE_HOSTED = `import os
 
 from agent_framework import Agent
-from agent_framework.foundry import FoundryChatClient
-from agent_framework_foundry_hosting import ResponsesHostServer
+from agent_framework.foundry import FoundryChatClient, ResponsesHostServer
 from azure.identity import DefaultAzureCredential
 
 # las @tool de Andi que escribiste en las lecciones anteriores
@@ -159,8 +158,9 @@ export const TERM_DEPLOY: TermLine[] = [
   cmd('az login'),
   cmd('azd auth login'),
   ok('Logged in to Azure.'),
-  cmd('azd ext install microsoft.foundry'),
-  out('Extension installed: azd ai agent', 200),
+  comment('Foundry Dev Pack trae azd (1.37.0 o superior) y los comandos azd ai: ya no hay paso "azd ext install"'),
+  cmd('curl -fsSL https://aka.ms/foundry-devpack-install.sh | bash'),
+  out('Foundry Dev Pack instalado: azd + azd ai agent', 200),
   blank(),
   comment('Scaffold desde la plantilla oficial; luego reemplazas main.py por el agente de Andi'),
   cmd(`azd ai agent init --template "${TEMPLATE_URL}" --deploy-mode code --src .`),
@@ -178,7 +178,7 @@ export const TERM_DEPLOY: TermLine[] = [
   out('Log Analytics workspace', 300),
   ok('Provision completo.'),
   blank(),
-  comment('Prueba local antes de subir'),
+  comment('Prueba local antes de subir (instala las dependencias de uv.lock con uv; pide Python 3.13 o superior)'),
   cmd('azd ai agent run'),
   out('Agente escuchando en http://localhost:8088 · inspector abierto', 300),
   cmd(`curl -X POST http://localhost:8088/responses -H "Content-Type: application/json" -d '{"input":"¿Dónde está mi pedido 4821?","stream":false}'`),
@@ -246,12 +246,16 @@ export const STATE_ROWS: { what: string; basic: string; standard: string }[] = [
   { what: 'Vector stores e índices', basic: 'Búsqueda vectorial gestionada', standard: 'Azure AI Search (tuyo)' },
 ]
 
-/** Tamaños documentados de sandbox por sesión (página de conceptos de hosted agents). */
+/**
+ * Tamaños de sandbox por sesión (página de conceptos de hosted agents, 16-dic-2026). La documentación lista siete:
+ * 0,25/0,5 · 0,5/1 · 1/2 · 2/4 · 4/8 · 8/16 · 16/32 (vCPU/GiB). El lab muestra cuatro.
+ */
 export const SIZES = [
-  { id: 's', label: '0,5 vCPU / 1 GiB', vcpu: 0.5, gib: 1 },
-  { id: 'm', label: '1 vCPU / 2 GiB', vcpu: 1, gib: 2 },
-  { id: 'l', label: '2 vCPU / 4 GiB', vcpu: 2, gib: 4 },
+  { id: 's', label: '0,25 vCPU', vcpu: 0.25, gib: 0.5 },
+  { id: 'm', label: '1 vCPU', vcpu: 1, gib: 2 },
+  { id: 'l', label: '4 vCPU', vcpu: 4, gib: 8 },
+  { id: 'xl', label: '16 vCPU', vcpu: 16, gib: 32 },
 ] as const
-/** Referencia SIN CONFIRMAR: Azure Retail Prices API, eastus, leída el 15-nov-2026. */
+/** Referencia SIN CONFIRMAR: Azure Retail Prices API, eastus, leída el 20-dic-2026 (sin cambios desde el 15-nov-2026). */
 export const PRICE_VCPU_H = 0.0994
 export const PRICE_GIB_H = 0.0118

@@ -126,7 +126,8 @@ export default function Lesson() {
         <DurabilityLab />
         <Callout tone="info" title="Qué pasa si la caída llega a mitad de un paso">
           Un paso que no alcanzó a grabar <code>step_completed</code> se vuelve a ejecutar: son los reintentos automáticos. Por eso cada paso debe poder
-          repetirse sin daño (o lanzar <code>FatalError</code>, de <code>workflow</code>, cuando reintentar no tiene sentido). El lab es una simulación del
+          repetirse sin daño (o lanzar <code>FatalError</code>, de <code>workflow</code>, cuando reintentar no tiene sentido). Desde <code>workflow</code> 5.8
+          (nov-2026) hay otro motivo: el motor usa ejecución especulativa por defecto y puede volver a ejecutar un paso aunque no haya fallado. El lab es una simulación del
           mecanismo; las directivas, <code>defineHook</code>, <code>sleep</code> y <code>start</code> son la API real.
         </Callout>
 
@@ -204,7 +205,8 @@ export default function Lesson() {
         </div>
         <Callout tone="warn" title="stream() no tiene tope de pasos">
           Un modelo que sigue llamando herramientas dentro de <code>WorkflowAgent.stream()</code> corre, y cobra, sin límite. Define siempre{' '}
-          <code>stopWhen: isStepCount(n)</code>. Y como <code>WorkflowAgent</code> no implementa la interfaz <code>Agent</code>, no sirve con{' '}
+          <code>stopWhen: isStepCount(n)</code>. <code>generate()</code>, que llegó con AI SDK 7.1 para correr sin streaming, sí se detiene a los 20 pasos
+          por defecto. Y como <code>WorkflowAgent</code> no implementa la interfaz <code>Agent</code>, no sirve con{' '}
           <code>createAgentUIStreamResponse</code>.
         </Callout>
 
@@ -238,7 +240,9 @@ export default function Lesson() {
           </table>
         </div>
         <p className="small muted">
-          Precios al 15-nov-2026; las Functions y Queues que ejecutan los pasos se cobran aparte. Límites por run: 25.000 eventos, 10.000 pasos, payload de 50
+          Precios al 20-dic-2026; las Functions y Queues que ejecutan los pasos se cobran aparte. Los payloads se retienen 1 día en Hobby, 7 en Pro y 30 en
+          Enterprise después de terminar el run. Límites por run: 25.000 eventos (en el runtime por defecto; con el runtime QuickJS el run hace snapshots y
+          ese tope no aplica), 10.000 pasos, payload de 50
           MB, 2 GB en total y replay de hasta 240 s. La duración del run y de <code>sleep</code> no tiene límite; cada paso sí sigue el límite de Vercel
           Functions.
         </p>
@@ -325,7 +329,14 @@ export default function Lesson() {
         <Callout tone="warn" title="Detén el sandbox al terminar">
           La memoria se cobra aunque la CPU esté inactiva. El ejemplo de la documentación: 1 vCPU y 2 GB encendidos todo el día en <code>iad1</code> cuestan
           US$ 1,05 inactivos y US$ 4,09 ocupados; detenido, US$ 0. Por defecto un sandbox trae 2 vCPU (2048 MB por vCPU) y un timeout de 5 minutos. Precios
-          al 15-nov-2026.
+          al 20-dic-2026. El máximo por plan es 4 vCPU / 8 GB en Hobby, 8 / 16 en Pro y 32 / 64 en Enterprise.
+        </Callout>
+        <Callout tone="info" title="@vercel/sandbox 5: imagen en vez de runtime">
+          La versión 5 del SDK (25-nov-2026) eliminó la opción <code>runtime</code>: un sandbox se crea siempre desde una imagen, con <code>image</code>.
+          Por defecto es <code>vercel/sandbox/universal</code>, la que usa el ejemplo de arriba; lo que antes era <code>node24</code> hoy es{' '}
+          <code>vercel/sandbox/node:24</code>. Un ejemplo antiguo con <code>runtime</code> falla en v5. Y desde la 5.3,{' '}
+          <code>{'credentials: { aiGateway: true }'}</code> en <code>Sandbox.create</code> deja que el código del sandbox llame a AI Gateway sin una API key
+          adentro.
         </Callout>
       </Section>
 
@@ -361,7 +372,8 @@ export default function Lesson() {
               <tr>
                 <td>AI Gateway</td>
                 <td>
-                  Presupuestos (rechaza con <code>402</code>), allowlist de proveedores y modelos, Zero Data Retention, keys con monto y periodo.
+                  Presupuestos (rechaza con <code>402</code>), allowlist de proveedores y modelos, Zero Data Retention (y Audited ZDR, activo desde el
+                  17-dic-2026), keys con monto y periodo.
                 </td>
                 <td>Vercel</td>
               </tr>
@@ -409,7 +421,9 @@ export default function Lesson() {
         <p>
           La telemetría del AI SDK es OpenTelemetry y vive en <code>@ai-sdk/otel</code>. Registras una integración una vez y queda activa por defecto en
           todas las llamadas; el span raíz de cada ejecución es <code>invoke_agent</code> y los atributos siguen las convenciones GenAI (
-          <code>gen_ai.usage.input_tokens</code>…). El porqué de las trazas está en <Link to="/fundamentos/observabilidad">fundamentos</Link>.
+          <code>gen_ai.usage.input_tokens</code>…). El porqué de las trazas está en <Link to="/fundamentos/observabilidad">fundamentos</Link>. Para{' '}
+          <code>WorkflowAgent</code>, <code>@ai-sdk/workflow</code> trae un puente OpenTelemetry durable: un run que se suspende y se reanuda aparece como
+          una sola traza.
         </p>
         <TraceLab />
         <div className="cmp">
@@ -432,7 +446,8 @@ export default function Lesson() {
         <Callout tone="info" title="Los evals los traes tú">
           El AI SDK no trae un framework de evaluación. Ofrece mocks deterministas (<code>MockLanguageModelV4</code> de <code>ai/test</code>) para pruebas
           unitarias que no gastan tokens, y deja la evaluación de calidad a las integraciones de observabilidad. Si usas eve, ese framework sí incluye{' '}
-          <code>eve eval</code>.
+          <code>eve eval</code>. Para evaluar agentes completos, Vercel documenta cómo usar Sandbox y AI Gateway con Harbor, un framework open source
+          (<code>harbor[vercel]</code>); no es un producto propio.
         </Callout>
         <p>
           Con esto termina la sección de Vercel: un SDK de TypeScript muy cómodo, una interfaz con streaming, acceso a muchos modelos y ejecución durable
@@ -477,6 +492,8 @@ export default function Lesson() {
           { label: 'Workflow SDK · inicio con Next.js', href: 'https://workflow-sdk.dev/docs/getting-started/next' },
           { label: 'AI SDK · WorkflowAgent', href: 'https://ai-sdk.dev/docs/agents/workflow-agent' },
           { label: 'Vercel Workflows · precios y límites', href: 'https://vercel.com/docs/workflow/pricing' },
+          { label: 'Vercel Workflows · retención', href: 'https://vercel.com/docs/workflows/retention' },
+          { label: 'Blog · AI SDK 7.1 (WorkflowAgent.generate())', href: 'https://vercel.com/blog/ai-sdk-7-1' },
           { label: 'Vercel Functions · límites de duración', href: 'https://vercel.com/docs/functions/limitations' },
           { label: 'Vercel Functions · uso y precios (Fluid compute)', href: 'https://vercel.com/docs/functions/usage-and-pricing' },
           { label: 'AI Gateway · autenticación con OIDC', href: 'https://vercel.com/docs/ai-gateway/authentication-and-byok/oidc' },
@@ -487,9 +504,11 @@ export default function Lesson() {
           { label: 'BotID · primeros pasos', href: 'https://vercel.com/docs/botid/get-started' },
           { label: 'Vercel WAF · rate limiting', href: 'https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting' },
           { label: 'AI Gateway · seguridad y cumplimiento', href: 'https://vercel.com/docs/ai-gateway/security-and-compliance' },
+          { label: 'Changelog · Audited ZDR', href: 'https://vercel.com/changelog/audited-zdr-is-now-live-on-ai-gateway' },
           { label: 'AI SDK · telemetría', href: 'https://ai-sdk.dev/docs/ai-sdk-core/telemetry' },
           { label: 'AI SDK · proveedores de observabilidad', href: 'https://ai-sdk.dev/providers/observability' },
           { label: 'AI SDK · pruebas con modelos simulados', href: 'https://ai-sdk.dev/docs/ai-sdk-core/testing' },
+          { label: 'Blog · evals de agentes con Harbor', href: 'https://vercel.com/blog/agent-evals' },
         ]}
       />
     </>

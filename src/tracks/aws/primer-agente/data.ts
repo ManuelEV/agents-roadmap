@@ -265,7 +265,7 @@ export const RUN_STEPS: RunStep[] = [
   },
   {
     title: 'Primera llamada al modelo',
-    body: `El agente envía tres cosas: el system_prompt, el historial y el tool spec de get_order_status. BedrockModel lo manda por la API Converse de Bedrock al perfil ${MODEL_ID}.`,
+    body: `El agente envía tres cosas: el system_prompt, el historial y el tool spec de get_order_status. BedrockModel lo manda por la API Converse de Bedrock al perfil ${MODEL_ID}. Desde Strands 1.70.0 un hook en BeforeModelCallEvent también puede interrumpir la llamada.`,
     events: 1,
     flows: ['agent>model'],
     hooks: ['BeforeModelCallEvent'],
@@ -346,6 +346,8 @@ export type ModelChoice = {
   priceGlobal?: [number, number]
   priceOther?: [number, number]
   priceNote?: string
+  /** fecha (y fuente, si no es el AWS Price List) del precio; por defecto 15-nov-2026 */
+  priceSeen?: string
   note?: string
 }
 
@@ -354,33 +356,47 @@ export const MODELS: ModelChoice[] = [
     id: 'sonnet',
     label: 'Claude Sonnet 5.5',
     base: 'anthropic.claude-sonnet-5-5',
-    scopes: ['global', 'us', 'eu', 'au'],
+    scopes: ['global', 'us', 'ca', 'eu', 'au', 'jp'],
     inRegion: false,
     role: 'Orquestador: el que conversa y decide',
     priceGlobal: [2, 10],
     priceOther: [2.2, 11],
+    note: 'El id base solo se admite en eu-west-2 (Londres), desde el 14-dic-2026.',
   },
   {
     id: 'haiku',
     label: 'Claude Haiku 5.5',
     base: 'anthropic.claude-haiku-5-5',
-    scopes: ['global', 'us', 'ca', 'eu', 'au', 'jp'],
+    scopes: ['global', 'us', 'ca', 'eu', 'au', 'jp', 'in'],
     inRegion: false,
     role: 'Worker barato: 20 veces menos que Sonnet 5.5 en input',
     priceGlobal: [0.1, 0.5],
     priceOther: [0.11, 0.55],
     priceNote: 'Prompts de hasta 100.000 tokens; sobre eso, toda la petición pasa a 0.50 / 2.50.',
+    note: 'El id base solo se admite en eu-west-2 (Londres), desde el 14-dic-2026.',
   },
   {
     id: 'opus',
     label: 'Claude Opus 5.5',
     base: 'anthropic.claude-opus-5-5',
-    scopes: ['global', 'us', 'eu'],
+    scopes: ['global', 'us', 'eu', 'au', 'jp'],
     inRegion: false,
     role: 'Orquestador para tareas difíciles',
     priceGlobal: [4, 20],
     priceOther: [4.4, 22],
-    note: 'El id base solo se admite en eu-west-2 (Londres). La lista completa de perfiles geográficos está a confirmar en su model card.',
+    note: 'El id base solo se admite en eu-west-2 (Londres) y, desde el 18-dic-2026, en ap-northeast-2 (Seúl).',
+  },
+  {
+    id: 'ergo',
+    label: 'Amazon Ergo-1.0',
+    base: 'amazon.ergo-1.0',
+    scopes: ['global', 'us'],
+    inRegion: false,
+    role: 'Modelo open-weight de Amazon para ingeniería de software y flujos agénticos (GA el 1-dic-2026)',
+    priceGlobal: [1, 3],
+    priceOther: [1.1, 3.3],
+    priceSeen: 'según su model card, vista el 20-dic-2026',
+    note: 'Ergo-1.0 no tiene endpoint in-region en ninguna región: solo los perfiles us. y global.',
   },
   {
     id: 'nova',
@@ -404,7 +420,7 @@ export const TERM_RUN: TermLine[] = [
   comment('Python 3.10 o superior'),
   cmd('pip install strands-agents'),
   dim('Collecting strands-agents'),
-  ok('Successfully installed strands-agents-1.65.0', 300),
+  ok('Successfully installed strands-agents-1.70.0', 300),
   comment('credenciales de Bedrock: en local, lo más rápido es una API key de Bedrock'),
   cmd('export AWS_BEARER_TOKEN_BEDROCK="pega-aquí-tu-api-key"'),
   comment('alternativas: aws configure, AWS_ACCESS_KEY_ID + AWS_SECRET_ACCESS_KEY, o un rol IAM'),

@@ -6,7 +6,7 @@ export const meta: PostMeta = {
 
   short: 'Ruta de aprendizaje',
   description:
-    'Siete niveles con temas, proyecto hito, criterios de salida y recursos. Un solo proyecto integrador que crece contigo hasta un sistema multiagente en producción.',
+    'Siete niveles y uno optativo, con temas, proyecto hito, criterios de salida y recursos. Un solo proyecto integrador que crece contigo hasta un sistema multiagente en producción.',
   section: 'inicio',
   order: 2,
   readingMinutes: 10,

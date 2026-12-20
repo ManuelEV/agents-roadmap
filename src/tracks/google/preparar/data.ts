@@ -21,11 +21,11 @@ export const TERM_SETUP: TermLine[] = [
   cmd('python -m venv .venv && source .venv/bin/activate'),
   cmd('pip install "google-adk[gcp,toolbox,a2a,eval,mcp]"'),
   dim('Collecting google-adk[gcp,toolbox,a2a,eval,mcp]'),
-  dim('  Downloading google_adk-2.14.1-py3-none-any.whl (3.1 MB)'),
-  dim('Collecting google-genai>=1.5 … mcp>=1.10 … toolbox-core … a2a-sdk …'),
-  ok('Successfully installed google-adk-2.14.1 google-genai-… mcp-… toolbox-core-… a2a-sdk-…', 300),
+  dim('  Downloading google_adk-2.17.1-py3-none-any.whl (3.1 MB)'),
+  dim('Collecting google-genai … mcp … toolbox-core … a2a-sdk …'),
+  ok('Successfully installed google-adk-2.17.1 google-genai-… mcp-… toolbox-core-… a2a-sdk-…', 300),
   cmd('adk --version'),
-  out('2.14.1'),
+  out('2.17.1'),
   blank(),
   comment('4) Esqueleto del primer agente'),
   cmd('adk create andes_hello'),
@@ -80,10 +80,10 @@ root_agent = Agent(
 `
 
 export const TERM_AGENTS_CLI: TermLine[] = [
-  comment('Agents CLI (preview): scaffold → playground → eval → deploy → publish, más skills para tu asistente de código'),
+  comment('Agents CLI 1.x: scaffold → playground → eval → deploy → publish, más skills para tu asistente de código'),
   cmd('uvx google-agents-cli setup'),
   dim('Installing google-agents-cli …'),
-  ok('Installed agents-cli 0.2.x and skills for: claude-code, gemini-cli'),
+  ok('Installed agents-cli 1.18.1 and skills for: claude-code, gemini-cli'),
   cmd('agents-cli create andes-agent --prototype --yes'),
   ok('Created andes-agent/ (template adk_python)'),
   cmd('cd andes-agent && agents-cli install && agents-cli playground'),

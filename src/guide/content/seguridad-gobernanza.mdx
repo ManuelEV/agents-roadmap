@@ -13,17 +13,21 @@ Un agente combina tres cosas que, juntas, crean riesgo: **acceso a datos privado
 | Cadena de suministro | Dependencias o servidores MCP comprometidos | Un paquete PyPI malicioso roba credenciales del entorno |
 | Presupuesto | Consumo ilimitado | Un bucle de herramientas quema miles de dólares en tokens |
 
-### OWASP: las dos listas que debes conocer
+### OWASP: las listas que debes conocer
 
-El **OWASP Top 10 for LLM Applications 2025** cubre los riesgos de cualquier aplicación con LLM:
+El **OWASP Top 10 for LLM Applications 2026** (publicado en agosto de 2026) cubre los riesgos de cualquier aplicación con LLM:
 
 | ID | Riesgo | ID | Riesgo |
 |---|---|---|---|
-| LLM01 | Prompt Injection | LLM06 | Excessive Agency |
-| LLM02 | Sensitive Information Disclosure | LLM07 | System Prompt Leakage |
-| LLM03 | Supply Chain | LLM08 | Vector and Embedding Weaknesses |
-| LLM04 | Data and Model Poisoning | LLM09 | Misinformation |
-| LLM05 | Improper Output Handling | LLM10 | Unbounded Consumption |
+| LLM01:2026 | Prompt Injection | LLM06:2026 | Unbounded Consumption |
+| LLM02:2026 | Sensitive Information Disclosure | LLM07:2026 | Misinformation |
+| LLM03:2026 | Excessive Agency | LLM08:2026 | Hidden Context Exposure |
+| LLM04:2026 | Supply Chain | LLM09:2026 | Vector and Embedding Weaknesses |
+| LLM05:2026 | Data and Model Poisoning | LLM10:2026 | Improper Output Handling |
+
+<Callout type="warning" title="La numeración cambió respecto de la edición 2025">
+Los dos primeros puestos se mantienen, pero el resto se reordenó: **Excessive Agency sube de LLM06 a LLM03** (el efecto de los agentes), *System Prompt Leakage* se reemplaza por **Hidden Context Exposure** (LLM08) e *Improper Output Handling* baja de LLM05 a LLM10. Un informe o una política interna que diga "LLM06" a secas puede referirse a Excessive Agency (2025) o a Unbounded Consumption (2026): cita siempre el año. La página `genai.owasp.org/llm-top-10/` todavía muestra la lista 2025, la edición anterior.
+</Callout>
 
 En diciembre de 2025 (9-12-2025) OWASP publicó además el **Top 10 for Agentic Applications for 2026**, enfocado en lo que cambia cuando el sistema actúa de forma autónoma:
 
@@ -38,6 +42,8 @@ En diciembre de 2025 (9-12-2025) OWASP publicó además el **Top 10 for Agentic 
 <Callout type="info" title="Sobre los nombres de la lista agéntica">
 La página oficial de OWASP confirma la publicación (9 de diciembre de 2025) pero remite al documento descargable para el detalle; los nombres de ASI01–ASI10 de esta tabla provienen de fuentes secundarias que lo resumen. Verifica la redacción exacta en el PDF antes de citarla en documentos de cumplimiento.
 </Callout>
+
+La lista agéntica no tiene edición nueva: sigue vigente la de diciembre de 2025. Lo que se sumó en 2026 son dos trabajos complementarios. El **OWASP Agent Control Standard (ACS)**, donado al OWASP GenAI Security Project (anuncio del 1 de septiembre de 2026), extiende la guía agéntica hacia el *enforcement* en runtime; el anuncio no trae número de versión. Y el **OWASP MCP Top 10**, todavía en beta, que vemos más abajo, en la sección «Seguridad MCP».
 
 ## Defensa en profundidad
 
@@ -73,7 +79,7 @@ Ningún guardrail, clasificador ni instrucción del tipo "ignora instrucciones e
 
 ## Excessive agency: clasifica tus herramientas por riesgo
 
-OWASP LLM06 (*Excessive Agency*) y ASI02 (*Tool Misuse*) tienen la misma raíz: el agente tiene más funcionalidad, permisos o autonomía de los que necesita. La guía de OpenAI recomienda asignar a cada herramienta un nivel de riesgo **bajo, medio o alto** según si es de solo lectura o escritura, si es reversible, qué permisos requiere y su impacto financiero, y usar ese nivel para decidir qué controles aplicar.
+OWASP LLM03:2026 (*Excessive Agency*, LLM06 en la edición 2025) y ASI02 (*Tool Misuse*) tienen la misma raíz: el agente tiene más funcionalidad, permisos o autonomía de los que necesita. La guía de OpenAI recomienda asignar a cada herramienta un nivel de riesgo **bajo, medio o alto** según si es de solo lectura o escritura, si es reversible, qué permisos requiere y su impacto financiero, y usar ese nivel para decidir qué controles aplicar.
 
 | Riesgo | Ejemplos (retail) | Control mínimo |
 |---|---|---|
@@ -81,7 +87,7 @@ OWASP LLM06 (*Excessive Agency*) y ASI02 (*Tool Misuse*) tienen la misma raíz: 
 | **Medio** | `create_ticket`, `update_shipping_address` (escritura reversible) | Política por argumentos, límites de frecuencia, confirmación del usuario |
 | **Alto** | `issue_refund`, `send_external_email`, `delete_customer` (irreversible, dinero, datos fuera) | Política determinista **y** aprobación humana, montos máximos, auditoría reforzada |
 
-Reglas complementarias: **pocas herramientas por agente** (solo las de su rol), herramientas **específicas** en vez de genéricas (`get_invoice(id)` en lugar de `run_sql(query)`) y **límites duros** de turnos, costo y tiempo en el harness (LLM10).
+Reglas complementarias: **pocas herramientas por agente** (solo las de su rol), herramientas **específicas** en vez de genéricas (`get_invoice(id)` en lugar de `run_sql(query)`) y **límites duros** de turnos, costo y tiempo en el harness (LLM06:2026, *Unbounded Consumption*).
 
 ### Bloquear herramientas de alto riesgo en ADK
 
@@ -136,6 +142,25 @@ El antipatrón más común es un agente que usa una cuenta de servicio compartid
 | AWS | **AgentCore Identity** (GA oct 2025) | Identidad de agente, OAuth entrante y saliente (Cognito, Okta, Entra ID, Auth0), bóveda de tokens |
 | Microsoft | **Entra Agent ID** (parte de Agent 365) | Identidades de agente como objetos de Entra (blueprints, agent identities, agent users), Conditional Access e ID Protection para agentes |
 | Google Cloud | **Agent Identity** | Identidad SPIFFE por agente con certificado X.509 gestionado, tokens ligados al certificado, sin claves de larga duración y sin impersonación; *auth manager* para credenciales salientes |
+
+### Estándares de identidad que conviene seguir
+
+Los tres servicios anteriores son propietarios. En paralelo, el trabajo de estandarización avanzó a fines de 2026. La tesis dominante en el IETF es tratar a los agentes como **workloads** y extender los estándares existentes (OAuth 2.0, SPIFFE, WIMSE) en lugar de inventar protocolos nuevos.
+
+| Estándar | Estado (dic. 2026) | Qué resuelve |
+|---|---|---|
+| **RFC 10092**: OAuth Identity and Authorization Chaining Across Domains | **RFC publicado** (diciembre de 2026, Proposed Standard) | Llevar la identidad y el contexto de autorización de un usuario de un dominio de confianza a otro: *token exchange* (RFC 8693) en el dominio de origen para obtener un JWT, que se presenta como *assertion* (RFC 7523) ante el servidor de autorización del otro dominio. Es la base estándar de "el agente actúa en nombre del usuario en otro dominio" |
+| **`draft-ietf-wimse-aims-01`**: AI Identity Management System | Borrador informativo del grupo WIMSE (noviembre de 2026); reemplaza a `draft-klrc-aiagent-auth` | Marco para identidad de agentes sobre WIMSE, SPIFFE, OAuth 2.0 y OpenID SSF. Autores de Defakto, AWS, Zscaler, Ping Identity, OpenAI y Okta |
+| **WIMSE** (arquitectura, HTTP signatures, prácticas de identidad de workloads) | Borradores; ningún RFC aún. El de prácticas está en evaluación del IESG | Identidad de workload a workload entre sistemas y nubes |
+| **ID-JAG** (`draft-ietf-oauth-identity-assertion-authz-grant-06`) | Borrador de grupo de trabajo | El grant en que se apoya la extensión MCP *Enterprise-Managed Authorization* |
+| **CIMD** (`draft-ietf-oauth-client-id-metadata-document-03`) | Borrador de grupo de trabajo | Registro de clientes OAuth sin DCR; el borrador de MCP ya exige la versión `-03` |
+| **Transaction Tokens** (`draft-ietf-oauth-transaction-tokens-11`) | Borrador con consenso del grupo, en espera de redacción final | Propagar el contexto de una transacción a lo largo de una cadena de llamadas |
+| **Web Bot Auth** (`draft-ietf-webbotauth-httpsig-protocol-01`) | Borrador de grupo de trabajo (octubre de 2026) | Que bots y agentes se identifiquen criptográficamente ante un sitio web con HTTP Message Signatures |
+| **AuthZEN**: perfiles AARP y COAZ (OpenID Foundation) | Borradores de grupo de trabajo aprobados en junio de 2026 | AARP: pedir y seguir aprobaciones antes de autorizar. COAZ: mapear llamadas a tools MCP al modelo sujeto-acción-recurso-contexto para que un gateway consulte a un motor de políticas |
+
+Para un equipo que construye agentes, la consecuencia práctica es acotada: solo RFC 10092 es un estándar publicado; el resto son borradores que pueden cambiar. Úsalos para evaluar a tu proveedor de identidad (¿soporta token exchange y encadenamiento entre dominios?, ¿emite identidades de workload de corta duración?) más que para implementarlos a mano.
+
+Cuando el agente compra o navega en sitios de terceros, la identidad se juega en otra capa: el comercio necesita saber qué agente le habla. Ahí entran Web Bot Auth y los protocolos de comercio que firman cada petición; lo vemos en [Comercio agéntico](/guia/comercio-agentico).
 
 ## Políticas deterministas sobre cada tool call
 
@@ -211,7 +236,19 @@ MCP estandariza la conexión con herramientas, y con ello estandariza también l
 - **Token passthrough**: prohibido; cada salto obtiene su propio token.
 - **SSRF** en el descubrimiento OAuth: solo HTTPS, bloquear IPs privadas y la dirección de metadatos `169.254.169.254`.
 - **Servidores locales** (stdio): se ejecutan con tus permisos. Muestra el comando exacto antes de instalarlos y ejecútalos en sandbox o contenedores (por ejemplo, Docker MCP Gateway).
-- **Gobierno del catálogo**: fija versiones de servidores (y el hash de sus descripciones), usa un **registry privado con allowlist** en vez de instalar desde cualquier fuente, y pasa los servidores remotos por un gateway con autenticación y auditoría. El registry oficial de MCP sigue en preview a octubre de 2026.
+- **Gobierno del catálogo**: fija versiones de servidores (y el hash de sus descripciones), usa un **registry privado con allowlist** en vez de instalar desde cualquier fuente, y pasa los servidores remotos por un gateway con autenticación y auditoría. El registry oficial de MCP sigue en preview a diciembre de 2026 y no admite servidores privados.
+- **SDK al día**: entre septiembre y octubre de 2026 los SDK oficiales de Python y TypeScript publicaron una serie de avisos de seguridad, varios de severidad alta, que repiten esta misma lista (tokens aceptados con otra audiencia, servidor de autorización elegido por el servidor MCP, SSRF vía `$ref` y redirecciones, mensajes cruzados entre clientes, cuerpos sin límite de tamaño). El detalle y qué hacer están en [MCP](/guia/mcp).
+- **Extensiones nuevas, superficie nueva**: el contenido de una skill distribuida por MCP y el payload de un evento (extensiones Skills over MCP y Events) son entrada no confiable, igual que la descripción de una tool.
+
+OWASP mantiene además un **MCP Top 10**, en fase beta (los identificadores llevan sufijo `:2025`). Sirve como checklist de revisión de un servidor o de un catálogo:
+
+| ID | Riesgo | ID | Riesgo |
+|---|---|---|---|
+| MCP01 | Token Mismanagement & Secret Exposure | MCP06 | Prompt Injection via Contextual Payloads |
+| MCP02 | Privilege Escalation via Scope Creep | MCP07 | Insufficient Authentication & Authorization |
+| MCP03 | Tool Poisoning | MCP08 | Lack of Audit and Telemetry |
+| MCP04 | Software Supply Chain Attacks & Dependency Tampering | MCP09 | Shadow MCP Servers |
+| MCP05 | Command Injection & Execution | MCP10 | Context Injection & Over-Sharing |
 
 ## Cadena de suministro: el caso LiteLLM
 
@@ -227,7 +264,7 @@ El 24 de marzo de 2026, las versiones **1.82.7 y 1.82.8** de `litellm` publicada
 
 ## Envenenamiento de memoria y conocimiento
 
-La memoria de largo plazo y las bases de conocimiento convierten una inyección puntual en una **persistente** (ASI06, LLM04, LLM08). Un hecho falso guardado hoy ("el cliente X tiene reembolsos preaprobados") se recupera durante meses.
+La memoria de largo plazo y las bases de conocimiento convierten una inyección puntual en una **persistente** (ASI06; LLM05:2026 y LLM09:2026). Un hecho falso guardado hoy ("el cliente X tiene reembolsos preaprobados") se recupera durante meses.
 
 - **Controla qué se escribe**: extrae hechos con un esquema, no texto libre; nunca guardes instrucciones como memoria.
 - **Procedencia**: registra de qué sesión, usuario y fuente viene cada recuerdo o documento.
@@ -246,12 +283,18 @@ La memoria de largo plazo y las bases de conocimiento convierten una inyección 
 | Marco | Qué es | Uso práctico |
 |---|---|---|
 | **NIST AI RMF 1.0** + **AI 600-1** | Marco de gestión de riesgos de IA (Govern, Map, Measure, Manage) y su perfil para IA generativa (julio de 2024) | Estructura del programa de riesgos y catálogo de controles |
-| **CAISI AI Agent Standards Initiative** | Iniciativa del NIST anunciada el 17-02-2026 para estándares de agentes interoperables y seguros | Seguir sus entregables sobre identidad y seguridad de agentes |
+| **CAISI AI Agent Standards Initiative** | Iniciativa del NIST anunciada el 17-02-2026 para estándares de agentes interoperables y seguros. A diciembre de 2026 no tiene publicaciones finales: solo los entregables iniciales (consulta pública sobre seguridad de agentes, *concept paper* del NCCoE sobre identidad y autorización, sesiones de escucha) | Seguir sus entregables sobre identidad y seguridad de agentes |
 | **ISO/IEC 42001:2023** | Sistema de gestión de IA certificable | Certificación organizacional, alineada con ISO 27001 |
-| **EU AI Act** | Reglamento por fases: en vigor desde agosto de 2024, prohibiciones desde febrero de 2025, obligaciones de modelos de propósito general desde agosto de 2025 | Clasificar cada caso de uso por nivel de riesgo |
+| **EU AI Act** | Reglamento por fases: en vigor desde agosto de 2024, prohibiciones desde febrero de 2025, obligaciones de modelos de propósito general desde agosto de 2025, transparencia (Art. 50) desde agosto de 2026, alto riesgo aplazado a 2027–2028 | Clasificar cada caso de uso por nivel de riesgo; avisar que el agente es IA |
 
-<Callout type="info" title="Plazos del EU AI Act">
-Las obligaciones para sistemas de alto riesgo estaban previstas para agosto de 2026, y en noviembre de 2025 la Comisión propuso postergar parte de ellas (paquete *Digital Omnibus*). Confirma con tu equipo legal qué plazos aplican a octubre de 2026 antes de planificar.
+<Callout type="info" title="Plazos del EU AI Act después del Digital Omnibus">
+El paquete *Digital Omnibus on AI* se aprobó como **Reglamento (UE) 2026/1744** (adoptado el 8 de julio de 2026 y publicado en el Diario Oficial el 24 de julio de 2026) y movió las fechas:
+
+- **Alto riesgo, Anexo III**: de agosto de 2026 al **2 de diciembre de 2027**.
+- **Alto riesgo, Anexo I** (productos regulados): al **2 de agosto de 2028**.
+- **Transparencia (Art. 50)**: aplica desde el **2 de agosto de 2026**. Un agente o chatbot que interactúa con personas debe avisar que es IA al inicio de la primera interacción. Para el marcado legible por máquina del contenido generado (Art. 50(2)), los sistemas que ya estaban en el mercado antes de esa fecha tuvieron un periodo transitorio de cuatro meses, hasta comienzos de diciembre de 2026.
+
+Estas fechas provienen de los considerandos del reglamento; confirma el articulado y cómo aplica a tu caso con tu equipo legal antes de planificar.
 </Callout>
 
 ## Checklist de controles
@@ -280,7 +323,7 @@ Las obligaciones para sistemas de alto riesgo estaban previstas para agosto de 2
 - Combina capas probabilísticas (guardrails) con **deterministas** (identidad, política Cedar, sandbox, HITL).
 - Cada agente es un **principal** con identidad propia y permisos delegados mínimos; nunca token passthrough.
 - Trata servidores MCP, paquetes y skills como **cadena de suministro**: fija, verifica y aísla.
-- Usa OWASP (LLM 2025 y Agentic 2026) como checklist y NIST AI RMF / ISO 42001 como marco de gobierno.
+- Usa OWASP (LLM 2026, Agentic 2026 y MCP Top 10 en beta) como checklist, citando siempre el año de la edición, y NIST AI RMF / ISO 42001 como marco de gobierno.
 
 </KeyPoints>
 

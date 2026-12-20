@@ -5,7 +5,7 @@ export const meta: PostMeta = {
   title: 'Context engineering',
 
   short: 'Context engineering',
-  description: 'El contexto como presupuesto de atención finito: system prompts, diseño de herramientas, recuperación just-in-time, compactación, memoria de corto y largo plazo, prompt caching y Agent Skills.',
+  description: 'El contexto como presupuesto de atención finito: system prompts, diseño de herramientas, recuperación just-in-time, compactación, memoria de corto y largo plazo, prompt caching, Agent Skills (también distribuidas por MCP) y AGENTS.md.',
   section: 'fundamentos',
   order: 3,
   readingMinutes: 17,
@@ -20,8 +20,11 @@ export const meta: PostMeta = {
     { title: 'AgentCore Memory', url: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html', org: 'AWS Docs' },
     { title: 'Memory en ADK', url: 'https://adk.dev/sessions/memory/', org: 'Google ADK Docs' },
     { title: 'LangGraph persistence (checkpointers y stores)', url: 'https://docs.langchain.com/oss/python/langgraph/persistence', org: 'LangChain Docs' },
-    { title: 'Agent Skills: especificación', url: 'https://agentskills.io/specification', org: 'Agent Skills' },
-    { title: 'AGENTS.md', url: 'https://agents.md/', org: 'AGENTS.md' },
+    { title: 'Agent Skills: especificación', url: 'https://agentskills.io/specification', org: 'Agent Skills', date: '2026-12' },
+    { title: 'AGENTS.md', url: 'https://agents.md/', org: 'AGENTS.md', date: '2026-12' },
+    { title: 'Skills over MCP: overview', url: 'https://modelcontextprotocol.io/extensions/skills/overview', org: 'MCP', date: '2026-12' },
+    { title: 'AAIF anuncia cuatro proyectos nuevos (incluye Agent Skills)', url: 'https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox', org: 'Linux Foundation', date: '2026-10-22' },
+    { title: 'MCP Python SDK v2.4.0 (Agent Skills provisional)', url: 'https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.4.0', org: 'GitHub' },
     { title: 'MCP 2026-07-28: changelog', url: 'https://modelcontextprotocol.io/specification/2026-07-28/changelog', org: 'MCP', date: '2026-07-28' },
   ],
 }

@@ -2,19 +2,23 @@
 
 Si [MCP](/guia/mcp) estandariza cómo un agente usa **herramientas**, A2A estandariza cómo un agente habla con **otro agente**. La diferencia no es cosmética: una herramienta es una función predecible; un agente razona, puede tardar horas, pedir más información o rechazar la tarea.
 
-## Estado en octubre de 2026
+## Estado en diciembre de 2026
 
 <Cards cols={3}>
   <Card title="v1.0 estable" tag="spec">
-    **v1.0.0** se publicó el 12 de marzo de 2026 y **v1.0.1** el 28 de mayo de 2026. Es la primera versión con garantías de estabilidad; la anterior ampliamente usada fue la v0.3.0 (julio de 2025).
+    **v1.0.0** se publicó el 12 de marzo de 2026 y **v1.0.1** el 28 de mayo de 2026, que sigue siendo la última versión publicada. Es la primera con garantías de estabilidad; la anterior ampliamente usada fue la v0.3.0 (julio de 2025).
   </Card>
   <Card title="Gobernanza neutral" tag="AAIF">
-    Lanzado por Google en abril de 2025, se unió a la **Agentic AI Foundation** el 27 de agosto de 2026, con más de 150 organizaciones. El **ACP** de IBM se fusionó con A2A en agosto de 2025.
+    Lanzado por Google en abril de 2025, se unió a la **Agentic AI Foundation** el 27 de agosto de 2026, con más de 150 organizaciones, como proyecto en etapa *Growth*. El **ACP** de IBM se fusionó con A2A en agosto de 2025.
   </Card>
   <Card title="Soporte amplio" tag="plataformas">
     ADK, Strands, Microsoft Agent Framework, Microsoft Foundry (A2A v1.0 GA), Google Agent Registry y AgentCore Runtime, entre otros.
   </Card>
 </Cards>
+
+<Callout type="info" title="¿Y la v1.1?">
+En el repositorio existe el tag **`v1.1.0-rc`** (29 de octubre de 2026), pero no tiene release publicado, notas ni entrada en el CHANGELOG, cuya última entrada es la 1.0.1. Si es un release candidate formal y qué incluye está **a confirmar**, así que construye contra **v1.0.x**. Lo único público sobre el futuro es el roadmap (actualizado el 15 de septiembre de 2026), que no describe el tag: anuncia una v1.1 de mejoras al protocolo y robustez del núcleo, y líneas de trabajo como streaming bidireccional, elicitation con flujos multi-turno, un CLI, un A2A Inspector y un kit de compatibilidad (TCK). Hay SDK oficiales en seis lenguajes: Python, Go, JS, Java, .NET y Rust.
+</Callout>
 
 ## MCP, A2A y AG-UI: tres capas, no tres competidores
 
@@ -34,6 +38,19 @@ Un sistema empresarial maduro suele usar **los tres**: la app habla AG-UI con el
 <Callout type="tip" title="No conviertas todo en agente">
 Si el "agente remoto" en realidad es una consulta determinista (dame el saldo del cliente), expónlo como **tool MCP**. A2A compensa cuando el otro lado necesita autonomía: decidir, pedir más datos, coordinar humanos o trabajar durante mucho tiempo. Cada salto A2A agrega latencia, costo de tokens y un punto de falla.
 </Callout>
+
+### Protocolos hacia la interfaz: AG-UI, A2UI, MCP Apps y WebMCP
+
+La capa "agente ↔ interfaz" se pobló en 2026 y conviene no confundir sus piezas, porque no compiten: resuelven partes distintas.
+
+| Pieza | Qué es | Estado (dic. 2026) | Quién la mantiene |
+|---|---|---|---|
+| **AG-UI** | **Canal de eventos** bidireccional entre un frontend y cualquier backend agéntico, sobre HTTP o WebSockets | Paquetes core en 1.0 (`@ag-ui/core`, `@ag-ui/client`… 1.0.5) | CopilotKit; sin fundación detrás |
+| **A2UI** | **Formato declarativo de UI generativa**: el agente describe la interfaz y un renderer nativo la dibuja (React, Lit, Angular, Flutter, SwiftUI, Jetpack Compose) | El sitio muestra la v1.0; open source (Apache 2.0) | Google |
+| **MCP Apps** | **UI HTML en un iframe aislado** que entrega un servidor MCP | Extensión oficial de MCP en etapa Stable; la implementan ChatGPT, Claude, VS Code GitHub Copilot y Microsoft 365 Copilot, entre otros | Proyecto MCP (AAIF) |
+| **WebMCP** | Propuesta de estándar web para que **un sitio exponga sus funciones como tools** a agentes que corren en el navegador. Es distinto de MCP | En *origin trial* desde Chrome 149 | Web Machine Learning Community Group |
+
+Cómo encajan: AG-UI es el transporte y puede llevar tanto A2UI como MCP Apps; A2UI puede correr dentro de una MCP App y viceversa. AG-UI documenta integraciones soportadas con LangGraph, CrewAI, Microsoft Agent Framework, Google ADK, AWS Strands, Bedrock AgentCore, Mastra y Pydantic AI, entre otras, e incluye un middleware para A2A. Para elegir: si tu agente vive en un chat de terceros (ChatGPT, Claude, Copilot), la interfaz embebida es **MCP Apps**; si construyes tu propio frontend, **AG-UI** es el canal y A2UI o MCP Apps el contenido. A confirmar en la documentación: si la v1.0 de A2UI se declara estable y si WebMCP ya salió del origin trial.
 
 ## Conceptos del protocolo
 
@@ -132,8 +149,25 @@ Si tienes integraciones de 2025, v1.0 trae cambios incompatibles:
 | Errores HTTP | `application/problem+json` | `google.rpc.Status` con `ErrorInfo` |
 
 <Callout type="info">
-El ADK de Python detecta automáticamente si tienes instalado `a2a-sdk` 0.3.x (modo compatibilidad) o 1.x; la documentación recomienda apuntar a **1.x** en integraciones nuevas.
+El ADK de Python detecta automáticamente si tienes instalado `a2a-sdk` 0.3.x (modo compatibilidad) o 1.x; la documentación recomienda apuntar a **1.x** en integraciones nuevas. El SDK de Python va en la **v1.4.1** (8 de diciembre de 2026) y mantiene una capa de compatibilidad con v0.3.
 </Callout>
+
+## Probar un agente desde la terminal: A2A CLI
+
+Desde octubre de 2026 existe un **CLI oficial**, `a2a` (Apache 2.0, construido sobre el SDK de Go), que habla A2A v1.0 por los tres bindings. Es la forma más rápida de inspeccionar una Agent Card o enviar un mensaje de prueba sin escribir un cliente:
+
+```bash title="a2a-cli.sh"
+# Instalación (elige una)
+brew install a2a                                   # tap a2aproject/a2a-cli
+winget install a2aproject.a2acli
+go install github.com/a2aproject/a2a-cli@latest
+
+a2a card get https://finanzas.interno              # descarga y muestra la Agent Card
+a2a send -a https://finanzas.interno "Aprueba un 8 % al pedido 4512" --stream
+a2a server --echo --port 8080                      # agente de eco local para probar tu cliente
+```
+
+También trae `a2a server --exec "<script>"`, que envuelve un script como agente (pensado para aprender y hacer demos, no para producción), y una skill para que un coding agent use el CLI.
 
 ## Exponer y consumir un agente con Google ADK
 
@@ -204,6 +238,8 @@ Si no pasas `agent_card`, ADK construye una a partir del nombre, la descripción
 | **Gemini Enterprise Agent Platform** | **Agent Registry** GA (18 de junio de 2026) con A2A v1.0; A2A en Agent Runtime en preview |
 | **Amazon Bedrock AgentCore** | Runtime acepta agentes A2A en el **puerto 9000**, ruta `/`; Gateway ofrece passthrough HTTP para A2A; **AgentCore Registry** (GA agosto de 2026) cataloga agentes, servidores MCP y skills |
 
+En comercio, UCP admite A2A como transporte (el comercio publica una Agent Card) y AP2 y x402 tienen extensión o binding A2A; lo vemos en [Comercio agéntico](/guia/comercio-agentico).
+
 ## Diseñar un agente A2A que otros quieran usar
 
 Publicar un agente por A2A es publicar un **contrato** para otros equipos. Las mismas reglas que hacen buena una API aplican aquí, con algunas propias de los agentes:
@@ -241,6 +277,8 @@ OWASP incluye la **comunicación insegura entre agentes** entre los riesgos de s
 - Bindings JSON-RPC, gRPC y HTTP+JSON; **SSE** para streaming y **webhooks** para tareas largas.
 - **v1.0** rompe compatibilidad con v0.3 (operaciones, enums, Parts, card, paginación).
 - Gobernado por la **AAIF** desde agosto de 2026; soportado en ADK, Strands, Agent Framework, Foundry, Agent Registry y AgentCore.
+- La última versión publicada sigue siendo **v1.0.1**; el tag `v1.1.0-rc` no tiene notas de release. Para pruebas rápidas, el CLI oficial `a2a`.
+- Hacia la interfaz: **AG-UI** es el canal de eventos; **A2UI** y **MCP Apps** son el contenido que viaja por él.
 
 </KeyPoints>
 

@@ -113,12 +113,18 @@ export default function Lesson() {
               <tr>
                 <td>Checkpoints</td>
                 <td className="mono">InMemoryCheckpointStorage · FileCheckpointStorage(storage_path=...) · CosmosCheckpointStorage</td>
-                <td>Memoria para pruebas, archivo o Cosmos DB (paquete en prerelease) para sobrevivir a un reinicio.</td>
+                <td>
+                  Memoria para pruebas, archivo o Cosmos DB (paquete en prerelease) para sobrevivir a un reinicio. Desde la versión 1.27, <code>FileCheckpointStorage</code> solo acepta IDs de
+                  checkpoint relativos.
+                </td>
               </tr>
               <tr>
                 <td>Workflow como agente</td>
                 <td className="mono">workflow.as_agent()</td>
-                <td>Exponer el grafo completo donde se espera un agente.</td>
+                <td>
+                  Exponer el grafo completo donde se espera un agente. Para hospedarlo en Foundry no sirve: desde la versión 1.28 los hosts de agente rechazan un <code>WorkflowAgent</code> y el
+                  workflow se hospeda con <code>ResponsesWorkflowHostServer</code>.
+                </td>
               </tr>
             </tbody>
           </table>
@@ -169,7 +175,7 @@ export default function Lesson() {
               Usar <code>MCPWebsocketTool</code>: se eliminó en Python 1.23. El reemplazo es <code>MCPStreamableHTTPTool</code>.
             </li>
             <li>
-              Construir sobre los workflows visuales del portal de Foundry: se retiran el 1 de diciembre de 2026 y el reemplazo recomendado es Agent Framework.
+              Buscar los workflows visuales del portal de Foundry: ya se retiraron (su API responde <code>410 Gone</code>). El reemplazo es Agent Framework, y el YAML que hayas exportado corre con sus workflows declarativos.
             </li>
             <li>
               Dar por hecho que todo checkpointea: en las orquestaciones listas solo <code>HandoffBuilder(checkpoint_storage=)</code> está documentado; para el resto, a confirmar en la documentación.
@@ -205,6 +211,8 @@ export default function Lesson() {
           { label: 'Agent Framework · Checkpoints', href: `${AF}/workflows/checkpoints` },
           { label: 'Agent Framework · Human-in-the-loop', href: `${AF}/workflows/human-in-the-loop` },
           { label: 'Agent Framework · Orchestrations', href: `${AF}/workflows/orchestrations/` },
+          { label: 'Agent Framework · Workflows declarativos (destino del YAML exportado del portal)', href: `${AF}/workflows/declarative` },
+          { label: 'Agent Framework · releases (cambios de 1.27 y 1.28)', href: 'https://github.com/microsoft/agent-framework/releases' },
         ]}
       />
     </>

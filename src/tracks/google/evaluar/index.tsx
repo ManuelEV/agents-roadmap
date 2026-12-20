@@ -284,7 +284,7 @@ function TraceLab() {
           <ConsoleTable
             cols={['Hora', 'Latencia', 'Span raíz', 'Spans']}
             rows={[
-              ['13 nov 2026, 09:41:12', '1,80 s', 'invoke_agent andes_ops', '6'],
+              ['13 nov 2026, 09:41:12', '1,80 s', 'invoke_agent andes_ops', '4'],
               ['13 nov 2026, 09:40:55', '3,94 s', 'invoke_agent andes_ops', '14'],
               ['13 nov 2026, 09:38:03', '2,12 s', 'invoke_agent andes_ops', '8'],
             ]}
@@ -299,7 +299,7 @@ function TraceLab() {
         <Stat label="llamadas al modelo" value="2" tone="model" />
         <Stat label="herramientas" value="1" tone="tool" />
         <Stat label="tokens entrada / salida" value={`${inTok} / ${outTok}`} tone="data" />
-        <Stat label="costo (gemini-3.8-flash)" value={fmtUsd(costOf(model, inTok, outTok))} tone="guard" sub="precio promocional hasta 2026-12-31" />
+        <Stat label="costo (gemini-3.8-flash)" value={fmtUsd(costOf(model, inTok, outTok))} tone="guard" sub="precio promocional hasta 2026-12-31; se duplica el 2027-01-01" />
         <Stat label="latencia" value="1,8 s" tone="system" />
       </div>
     </Lab>
@@ -377,10 +377,23 @@ export default function Lesson() {
         </p>
         <RunLab />
         <p>
-          Como el modelo no es determinista, ADK 2.14 permite correr cada caso varias veces y mirar la tasa de aprobación. El mismo evalset se integra en
-          pytest con <code>AgentEvaluator.evaluate</code>, para que el pipeline de CI bloquee un despliegue que rompa una trayectoria.
+          Como el modelo no es determinista, ADK permite (desde la 2.14) correr cada caso varias veces y mirar la tasa de aprobación. Desde la 2.15,{' '}
+          <code>adk eval</code> imprime una tabla multi-run por caso y <code>multi_run_config</code> acepta <code>pass_at_k</code> (pasa si acierta al
+          menos una de k corridas) y <code>pass_hat_k</code> (pasa solo si acierta las k): el segundo es el que te importa para un agente que
+          atiende clientes. El mismo evalset se integra en pytest con <code>AgentEvaluator.evaluate</code>, para que el pipeline de CI bloquee un
+          despliegue que rompa una trayectoria.
         </p>
         <MultiRunLab />
+        <Callout tone="info" title="Novedades de evaluación, nov–dic 2026">
+          <p>
+            <strong>ADK 2.16</strong> suma <code>GridSearchAgentOptimizer</code>, que prueba combinaciones de parámetros del agente contra tu evalset.
+          </p>
+          <p>
+            <strong>En la plataforma</strong> (Preview, 15-dic-2026): evaluación basada en entorno en sandboxes Harbor. El agente resuelve tareas
+            multi-paso (shell, archivos, skills, código) en contenedores aislados y se califica el resultado del verificador y la trayectoria. Va
+            por la API <code>v1beta1</code> y la consola, en endpoint regional, sin CMEK ni VPC-SC.
+          </p>
+        </Callout>
         <Callout tone="warn" title="Errores comunes">
           Bajar el umbral de trayectoria para que "pase" · poner en <code>tool_uses</code> solo la última herramienta · olvidar <code>session_input.state</code>{' '}
           (los guardrails leen el estado) · evaluar con un modelo distinto al de producción.
@@ -390,8 +403,13 @@ export default function Lesson() {
       <Section n={4} title="Observar: trazas en Cloud Trace">
         <p>
           La evaluación te dice <em>si</em> el agente hizo lo correcto; la traza te dice <em>cuánto tardó y dónde</em>. ADK emite spans OpenTelemetry (
-          <code>invoke_agent</code>, <code>call_llm</code>, <code>generate_content</code>, <code>execute_tool</code>) con atributos de modelo, tokens y
-          herramientas. En Agent Runtime se activan con <code>--otel_to_cloud</code> y se miran en Trace Explorer.
+          <code>invoke_agent</code>, <code>generate_content</code>, <code>execute_tool</code>) con atributos de modelo, tokens y herramientas. En
+          Agent Runtime se activan con <code>--otel_to_cloud</code> y se miran en Trace Explorer.
+        </p>
+        <p>
+          Si vienes de una versión anterior: desde ADK 2.13.0 (22-oct-2026) el esquema por defecto es OpenTelemetry GenAI v2, que eliminó el span{' '}
+          <code>call_llm</code>. La llamada al modelo es ahora el span <code>generate_content</code>; el esquema antiguo se recupera con{' '}
+          <code>ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_36</code>.
         </p>
         <TraceLab />
         <Code code={TRACE_ENABLE} lang="bash" title="Cómo activar las trazas" highlight={linesOf(TRACE_ENABLE, '--otel_to_cloud', 'enable_tracing=True', 'ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS')} />
@@ -432,6 +450,8 @@ export default function Lesson() {
           { label: 'Agent Platform · observabilidad', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/observability/overview' },
           { label: 'Agent Platform · evaluación de agentes', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/agent-evaluation' },
           { label: 'Precios de la API de Gemini', href: 'https://aistudio.google.com/docs/pricing' },
+          { label: 'ADK Python · changelog (esquema de telemetría 2.13, criterios 2.15, optimizador 2.16)', href: 'https://github.com/google/adk-python/blob/main/CHANGELOG.md' },
+          { label: 'Release notes de la plataforma (evaluación en sandboxes Harbor, 15-dic-2026)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes' },
         ]}
       />
     </>

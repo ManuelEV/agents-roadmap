@@ -46,7 +46,7 @@ export const ITINERARIES: Itinerary[] = [
     need: 'Decidir qué usar',
     title: 'Elegir framework y plataforma con criterio',
     why: 'El panorama, los patrones que de verdad necesitas, la comparativa de frameworks y una arquitectura de referencia completa antes de comprometerte.',
-    stops: ['guia/panorama', 'guia/patrones-de-diseno', 'guia/comparativa-frameworks', 'comparar', 'guia/gateways', 'guia/arquitectura-de-referencia'],
+    stops: ['guia/panorama', 'guia/patrones-de-diseno', 'guia/comparativa-frameworks', 'comparar', 'guia/openai-anthropic', 'guia/gateways', 'guia/arquitectura-de-referencia'],
   },
   {
     id: 'produccion',
@@ -76,6 +76,21 @@ export const ITINERARIES: Itinerary[] = [
       'fundamentos/busqueda-hibrida',
       'guia/rag',
       'guia/arquitectura-soporte-rag-mcp',
+    ],
+  },
+  {
+    id: 'novedades',
+    need: 'Ponerme al día',
+    title: 'Lo que cambió a fines de 2026',
+    why: 'Si ya conocías lo básico: el panorama con lo nuevo, las extensiones de MCP y la capa de interfaz, cómo compra un agente, las plataformas de los laboratorios, los agentes de código y la seguridad con el OWASP 2026.',
+    stops: [
+      'guia/panorama',
+      'guia/mcp',
+      'guia/a2a',
+      'guia/comercio-agentico',
+      'guia/openai-anthropic',
+      'guia/agentes-de-codigo',
+      'guia/seguridad-gobernanza',
     ],
   },
   {

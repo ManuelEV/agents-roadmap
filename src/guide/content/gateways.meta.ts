@@ -22,6 +22,7 @@ export const meta: PostMeta = {
     { title: 'Kong: plugin AI MCP Proxy', url: 'https://developer.konghq.com/plugins/ai-mcp-proxy/', org: 'Kong Docs' },
     { title: 'Portkey: documentación', url: 'https://portkey.ai/docs', org: 'Portkey Docs' },
     { title: 'Agent Router (ex Envoy AI Gateway)', url: 'https://theagentrouter.ai/', org: 'Agent Router' },
+    { title: 'Agent Router joins AAIF', url: 'https://aaif.io/blog/agent-router-joins-aaif', org: 'AAIF', date: '2026-09-09' },
     { title: 'Guidance for a Multi-Provider Generative AI Gateway on AWS', url: 'https://aws.amazon.com/solutions/guidance/multi-provider-generative-ai-gateway-on-aws/', org: 'AWS' },
     { title: 'Amazon Bedrock AgentCore Gateway', url: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html', org: 'AWS Docs' },
     { title: 'Docker MCP Gateway', url: 'https://docs.docker.com/ai/mcp-catalog-and-toolkit/mcp-gateway/', org: 'Docker Docs' },

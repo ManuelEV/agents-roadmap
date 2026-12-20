@@ -181,7 +181,7 @@ export default function Lesson() {
             <thead>
               <tr>
                 <th>Gateway</th>
-                <th>Valor (us-east-1, visto el 15-nov-2026)</th>
+                <th>Valor (us-east-1, visto el 20-dic-2026)</th>
               </tr>
             </thead>
             <tbody>
@@ -199,7 +199,7 @@ export default function Lesson() {
               </tr>
               <tr>
                 <td>Cuotas</td>
-                <td>100 targets por gateway · 1.000 tools por target · timeout 15 min · payload 6 MB</td>
+                <td>100 targets por gateway · 1.000 tools por target · timeout 15 min · payload 6 MB · 2.000 TPS por defecto en tool-call y tool-list (antes 200)</td>
               </tr>
             </tbody>
           </table>
@@ -210,18 +210,29 @@ export default function Lesson() {
         <p>
           Con las herramientas resueltas, queda la otra mitad: qué recuerda Andi. Strands separa dos preguntas. El <strong>conversation manager</strong> decide
           qué parte del historial entra a la ventana del modelo (<code>SlidingWindowConversationManager</code> recorta; <code>SummarizingConversationManager</code>{' '}
-          también existe). El <strong>session manager</strong> decide dónde se guarda el estado para que sobreviva al proceso.
+          también existe). El <strong>session manager</strong> decide dónde se guarda el estado para que sobreviva al proceso. La separación sigue vigente, pero
+          desde Strands 1.70.0 (15-dic-2026) la primera mitad cambia de API: mira la nota bajo el lab.
         </p>
         <Code code={SESSION_CODE} lang="python" title="sesión y ventana en Strands" highlight={linesOf(SESSION_CODE, 'session_manager=session_manager', 'conversation_manager=')} />
         <p>
-          <code>SnapshotSessionManager</code> es el recomendado para sesiones nuevas de un solo agente. Guarda bien <em>una conversación</em>, pero no sabe nada
+          <code>SnapshotSessionManager</code> es el recomendado para sesiones nuevas (los session managers anteriores, <code>FileSessionManager</code> y{' '}
+          <code>S3SessionManager</code>, quedaron deprecados en la 1.70.0 y se eliminan en la v2.0.0). Guarda bien <em>una conversación</em>, pero no sabe nada
           de la clienta cuando ella abre otra. Para eso está <strong>AgentCore Memory</strong>, con dos niveles: eventos de corto plazo y registros de largo
           plazo. La idea general está en <Link to="/fundamentos/memoria">Fundamentos · Memoria</Link>.
         </p>
         <SurviveLab />
-        <Callout tone="info" title="Experimental: context_manager">
-          Strands tiene además una API nueva, <code>Agent(context_manager="auto")</code>, marcada como experimental. Si la pasas, <code>conversation_manager</code>{' '}
-          se ignora.
+        <Callout tone="warn" title="conversation_manager está deprecado: el reemplazo es context_manager">
+          <p>
+            Desde Strands 1.70.0 los conversation managers y el parámetro <code>conversation_manager</code> lanzan un <code>DeprecationWarning</code> y se eliminan
+            en la v2.0.0. El reemplazo, <code>context_manager</code>, dejó de ser experimental en la 1.67.0: <code>Agent(context_manager="auto")</code>, con los
+            imports en <code>strands.context_manager</code>.
+          </p>
+          <p>
+            <code>SummarizingConversationManager</code> tiene equivalente directo:{' '}
+            <code>Offload.summarize("*").when(context_utilization=0.85, preserve_recent=4)</code>. <code>NullConversationManager()</code> pasa a ser{' '}
+            <code>context_manager=False</code>. La ventana deslizante del ejemplo no tiene uno exacto (lo más cercano es <code>Offload.drop</code> u{' '}
+            <code>Offload.truncate</code>), por eso el código de arriba conserva la API anterior.
+          </p>
         </Callout>
       </Section>
 
@@ -253,7 +264,7 @@ export default function Lesson() {
               <tr>
                 <th>Memory</th>
                 <th>Operaciones</th>
-                <th>Precio (us-east-1, visto el 15-nov-2026)</th>
+                <th>Precio (us-east-1, visto el 20-dic-2026)</th>
               </tr>
             </thead>
             <tbody>
@@ -275,7 +286,8 @@ export default function Lesson() {
           </table>
         </div>
         <p className="small muted">
-          Memory no está en todas las regiones de AgentCore. En Latinoamérica, <code>sa-east-1</code> (São Paulo) sí la tiene.
+          Memory no está en todas las regiones de AgentCore (no está en las de China). En Latinoamérica, <code>sa-east-1</code> (São Paulo) sí la tiene. La
+          retención de los eventos de corto plazo se fija en el recurso memory: mínimo 7 días y, desde el 17-nov-2026, hasta 10 años.
         </p>
       </Section>
 
@@ -327,7 +339,9 @@ export default function Lesson() {
         items={[
           { label: 'Strands · MCP tools (MCPClient, transportes, tool_filters)', href: 'https://strandsagents.com/docs/user-guide/sdk/tools/mcp-tools/' },
           { label: 'Strands · Session management (SnapshotSessionManager)', href: 'https://strandsagents.com/docs/user-guide/sdk/agents/session-management/' },
-          { label: 'Strands · Context management (conversation managers)', href: 'https://strandsagents.com/docs/user-guide/sdk/context-management/' },
+          { label: 'Strands · Context management (context_manager y migración)', href: 'https://strandsagents.com/docs/user-guide/sdk/context-management/' },
+          { label: 'Strands · changelog (deprecaciones de la 1.70.0)', href: 'https://strandsagents.com/changelog/' },
+          { label: 'What\'s New · retención de Memory hasta 10 años (17-nov-2026)', href: 'https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-bedrock-agentcore-memory-10-year-retention' },
           { label: 'AgentCore Gateway · Quick start', href: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-quick-start.html' },
           { label: 'AgentCore Gateway · Targets soportados', href: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-supported-targets.html' },
           { label: 'AgentCore Gateway · Búsqueda semántica de tools', href: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-using-mcp-semantic-search.html' },

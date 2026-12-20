@@ -30,12 +30,15 @@ export default function Lesson() {
         </p>
         <p>
           El mapa agrupa las piezas en cinco capas, en el orden en que las vas a necesitar: construir, plataforma, ejecutar, gobernar y publicar. El
-          punto junto a cada nombre indica su estado, porque aquí conviven piezas en GA, piezas en preview y una con fecha de retiro.
+          punto junto a cada nombre indica su estado, porque aquí conviven piezas en GA, piezas en preview y una ya retirada.
         </p>
         <PieceMap />
-        <Callout tone="warn" title="Contenido verificado el 15-nov-2026, una semana antes de Ignite">
-          Microsoft Ignite 2026 está anunciado para el 17–20 de noviembre de 2026, justo después de esta verificación. Microsoft suele renombrar y
-          mover piezas en ese evento: si algo de esta página no coincide con el portal, revisa primero la documentación oficial enlazada en cada pieza.
+        <Callout tone="warn" title="Contenido verificado el 20-dic-2026, un mes después de Ignite 2026">
+          Entre noviembre y diciembre de 2026 se movieron varias piezas: Foundry Control Plane pasó a llamarse Microsoft Foundry governance y vive en{' '}
+          <strong>Manage</strong>, Azure AI Gateway salió como producto independiente, llegaron los modelos <code>gpt-6.2</code>, se retiraron los
+          workflows visuales del portal y el hosting de Agent Framework cambió de paquete. La documentación todavía se contradice en algunos estados
+          (GA en una página, preview en otra); donde pasa, la ficha de la pieza lo dice. Si algo no coincide con tu portal, revisa primero la
+          documentación oficial enlazada en cada pieza.
         </Callout>
       </Section>
 
@@ -61,10 +64,10 @@ export default function Lesson() {
         </p>
         <PathLab />
         <Callout tone="info" title="Lo que el diagrama simplifica">
-          El guardrail no es una caja aparte: se evalúa dentro del servicio en cada punto de intervención. La documentación además se contradice sobre
-          qué pasa cuando un agente no tiene guardrail propio (hereda el del deployment, según una página; corre sin filtro si es un hosted agent sin{' '}
-          <code>rai_config</code>, según otra): se revisa en <Link to="/azure/gobernar">gobernar</Link>. Memory, Toolboxes y AI Gateway no aparecen
-          para no saturar el dibujo.
+          El guardrail no es una caja aparte: se evalúa dentro del servicio en cada punto de intervención. Qué pasa cuando un agente no tiene
+          guardrail propio depende del tipo: un prompt agent hereda el del deployment; un hosted agent solo tiene guardrail en su frontera si declara{' '}
+          <code>rai_config</code>, aunque sus llamadas al modelo siguen pasando por el del deployment. Se revisa en{' '}
+          <Link to="/azure/gobernar">gobernar</Link>. Memory, Toolboxes y Azure AI Gateway no aparecen para no saturar el dibujo.
         </Callout>
       </Section>
 
@@ -112,17 +115,23 @@ export default function Lesson() {
               Service.
             </li>
             <li>
-              La tabla de tools de Agent Service no tiene filas para <code>gpt-5.6-*</code>, <code>gpt-6-*</code>, <code>gpt-6.1-*</code> ni para
-              Claude: su soporte de tools está por confirmar. La lista autoritativa es el filtro del catálogo{' '}
+              La tabla de tools de Agent Service no tiene filas para <code>gpt-5.6-*</code>, <code>gpt-6-*</code>, <code>gpt-6.1-*</code>,{' '}
+              <code>gpt-6.2-*</code> ni para Claude: su soporte de tools está por confirmar. La lista autoritativa es el filtro del catálogo{' '}
               <code>ai.azure.com/catalog/models?capabilities=agentsv2</code>.
             </li>
           </ul>
         </Callout>
         <p>
+          Los modelos más nuevos son <code>gpt-6.2-sol</code> y <code>gpt-6.2-astra</code> (versión 2026-11-17, GA). En la API de precios,{' '}
+          <code>gpt-6.2-sol</code> cuesta lo mismo que su antecesor y <code>gpt-6.2-astra</code> cuatro veces más: US$ 8 de entrada y US$ 40 de salida
+          por 1M de tokens en contexto corto (Global Standard, eastus2, 20-dic-2026, indicativo). Por eso astra no aparece en el lab: aplastaría la
+          escala.
+        </p>
+        <p>
           La cuarta opción es no elegir: desplegar <code>model-router</code> y usarlo como modelo del agente. Enruta cada request por separado entre
           el subconjunto que configures (elige al menos dos, porque también es el conjunto de failover) y tiene tres modos: Balanced, Cost y Quality.
           Su medidor aparece en la API de precios a US$ 0,14 por 1M de tokens (Global,
-          eastus2, 15-nov-2026, indicativo), que se suma al costo del modelo que responde. Revisa antes las tools que no soporta: A2A, Azure AI Search,
+          eastus2, 20-dic-2026, indicativo), que se suma al costo del modelo que responde. Revisa antes las tools que no soporta: A2A, Foundry IQ,
           Azure Functions, Computer Use, Image Generation y Web Search.
         </p>
       </Section>
@@ -187,7 +196,14 @@ export default function Lesson() {
           { label: 'Hosted agents · conceptos', href: `${L}/agents/concepts/hosted-agents` },
           { label: 'Quickstart · prompt agent', href: `${L}/agents/quickstarts/prompt-agent` },
           { label: 'Microsoft Agent Framework · overview', href: `${AF}/overview/` },
-          { label: 'Navegar desde Foundry (classic)', href: `${L}/how-to/navigate-from-classic` },
+          { label: 'Navegar desde Foundry (classic): Home, Discover, Build, Manage, Docs', href: `${L}/how-to/navigate-from-classic` },
+          { label: 'Microsoft Foundry governance (antes Foundry Control Plane)', href: `${L}/control-plane/overview` },
+          { label: 'Qué está en GA y qué en preview (tabla de GA)', href: `${L}/concepts/general-availability` },
+          { label: 'Azure AI Gateway · overview', href: 'https://learn.microsoft.com/en-us/azure/ai-gateway/overview' },
+          { label: 'Azure AI Gateway en Foundry (Manage > Gateways)', href: `${L}/configuration/enable-ai-api-management-gateway-portal` },
+          { label: 'Workflows del portal (retirados)', href: `${L}/agents/concepts/workflow` },
+          { label: 'Routines', href: `${L}/agents/concepts/routines` },
+          { label: 'Registrar un external agent', href: `${L}/agents/how-to/register-external-agent` },
           { label: 'RBAC en Foundry (roles Foundry User, Foundry Agent Consumer…)', href: `${L}/concepts/rbac-foundry` },
           { label: 'Identidad de agentes en Foundry', href: `${L}/agents/concepts/agent-identity` },
           { label: 'Guardrails · overview', href: `${L}/guardrails/guardrails-overview` },
@@ -197,6 +213,11 @@ export default function Lesson() {
           { label: 'Calendario de retiro de modelos', href: `${L}/openai/concepts/model-retirement-schedule` },
           { label: 'Límites, cuotas y regiones de Agent Service (tabla de tools por modelo)', href: `${L}/agents/concepts/limits-quotas-regions` },
           { label: 'Azure Retail Prices API (origen de los precios indicativos)', href: 'https://prices.azure.com/api/retail/prices' },
+          { label: 'Ignite 2026 · novedades de Foundry Agent Service (blog de Foundry, 18-nov-2026)', href: 'https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/' },
+          { label: 'Ignite 2026 · novedades de Microsoft Foundry (blog de Foundry, 24-nov-2026)', href: 'https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/' },
+          { label: 'Ignite 2026 · Book of News', href: 'https://news.microsoft.com/events/ignite/2026/book-of-news/' },
+          { label: 'Agent Framework · estado del repositorio tras el incidente de PyPI (25-nov-2026)', href: 'https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-repository-update/' },
+          { label: 'Agent Framework · releases (python-1.28.0 separa el hosting de Foundry)', href: 'https://github.com/microsoft/agent-framework/releases' },
         ]}
       />
     </>

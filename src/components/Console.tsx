@@ -10,7 +10,7 @@ import type { Tone } from './ui'
    Reproduce la estructura (barra superior, selector de proyecto, navegación
    lateral, migas de pan, formularios con botón azul) para que reconozcas la
    pantalla cuando entres a la consola real. Los nombres de menús y campos
-   vienen de la documentación oficial de noviembre de 2026; la interfaz real
+   vienen de la documentación oficial (revisada en diciembre de 2026); la interfaz real
    puede variar. Nada de lo que hagas aquí toca Google Cloud.
 
    Para "guiar" al usuario, cualquier campo/botón acepta `focus`: se resalta
@@ -318,7 +318,7 @@ export function ConsoleStatus({ ok, children }: { ok?: boolean; children: ReactN
 export function ConsoleDisclaimer() {
   return (
     <span className="small muted">
-      Pantalla <strong>simulada</strong>: reproduce la estructura y los nombres de la consola según la documentación de noviembre de 2026. La interfaz real
+      Pantalla <strong>simulada</strong>: reproduce la estructura y los nombres de la consola según la documentación oficial (revisada en diciembre de 2026). La interfaz real
       cambia con frecuencia; usa esto como mapa, no como captura exacta.
     </span>
   )

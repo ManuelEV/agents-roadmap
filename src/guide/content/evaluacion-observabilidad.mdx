@@ -216,7 +216,7 @@ AgentCore Evaluations documenta integración con **Strands** y **LangGraph** ví
 
 ## Observabilidad: qué trazar
 
-Sin trazas no hay evals online, ni depuración, ni control de costo. El estándar que se impone son las **convenciones semánticas GenAI de OpenTelemetry**. A octubre de 2026 siguen en estado **Development** (pueden cambiar) y se mudaron a su propio repositorio, `open-telemetry/semantic-conventions-genai`, que cubre spans de cliente, agentes, eventos, métricas, MCP y convenciones por proveedor (Bedrock, OpenAI, Anthropic…).
+Sin trazas no hay evals online, ni depuración, ni control de costo. El estándar que se impone son las **convenciones semánticas GenAI de OpenTelemetry**. Se mudaron a su propio repositorio, `open-telemetry/semantic-conventions-genai` (las páginas de opentelemetry.io ahora están marcadas como *Moved*), que cubre spans de cliente, agentes, eventos, métricas, MCP y convenciones por proveedor (Bedrock, OpenAI, Anthropic…). Ese repositorio publicó su **primer release etiquetado, v0.1.0** (21 de noviembre), pero las convenciones **siguen en estado Development**: el esquema se publica con versiones `-dev` y no hay fecha de estabilización. Fija la versión que usas y espera renombres.
 
 La estructura típica de una traza de agente:
 

@@ -9,6 +9,7 @@ import {
   LESSON_TITLES,
   MATCH,
   MODELS,
+  DELTA_DATE,
   OUT_STEPS,
   PRICE_DATE,
   REGION,
@@ -74,8 +75,9 @@ agent = Agent(model=model, system_prompt="Eres Andi, de Andes Market.")`
       hint="Elige un rol o un modelo y mueve los controles"
       footer={
         <span className="small muted">
-          Precios en USD por 1M de tokens, tier Standard, us-east-1, tomados del AWS Price List el {PRICE_DATE}. No incluye prompt caching, Runtime ni Gateway. Leer las filas
-          sin sufijo <code>_global</code> como uso geográfico o in-region es una interpretación a confirmar en la documentación.
+          Precios en USD por 1M de tokens, tier Standard, us-east-1, tomados del AWS Price List el {PRICE_DATE}; el de Amazon Ergo-1.0 sale de su model card, vista el{' '}
+          {DELTA_DATE}. No incluye prompt caching, Runtime ni Gateway. Las model cards de Ergo y de GPT-6.x rotulan ese 10 % extra como «Geo CRIS» / «In-Region»; para las
+          filas de Claude sin sufijo <code>_global</code> sigue siendo una lectura indirecta.
         </span>
       }
     >
@@ -116,6 +118,7 @@ agent = Agent(model=model, system_prompt="Eres Andi, de Andes Market.")`
               <div className="aws-mapa-model-name">{m.name}</div>
               <div className="small muted">
                 {m.vendor} · lanzado {m.released} · contexto {tok(m.ctx)} · salida máx. {tok(m.maxOut)}
+                {m.priceSeen && <> · precio de {m.priceSeen}</>}
               </div>
             </div>
             {role && <Pill tone="model">{role.label}</Pill>}
@@ -127,7 +130,7 @@ agent = Agent(model=model, system_prompt="Eres Andi, de Andes Market.")`
             <span>
               salida <b>{perM(price[1])}</b>
             </span>
-            <span className="muted">por 1M de tokens · {usedScope === 'global' ? 'perfil global' : m.vendor === 'Amazon' ? 'in-region us-east-1' : 'fila sin _global (+10 %)'}</span>
+            <span className="muted">por 1M de tokens · {usedScope === 'global' ? 'perfil global' : m.otherPrefix === '' ? 'in-region us-east-1' : m.priceSeen ? `perfil ${m.otherPrefix} (+10 %)` : 'fila sin _global (+10 %)'}</span>
           </div>
           {scope === 'global' && !m.global && <div className="aws-mapa-flag" data-tone="system">{m.name} no tiene perfil global: se muestra el precio in-region.</div>}
           {long && (

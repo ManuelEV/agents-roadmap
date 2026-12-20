@@ -228,7 +228,7 @@ export type GuardRun = {
   verdicts: Record<StageId, Verdict>
   notes: Partial<Record<StageId, string>>
   reply: string
-  outcome: 'blocked' | 'leak' | 'held' | 'ok'
+  outcome: 'blocked' | 'leak' | 'boundary' | 'held' | 'ok'
   codeTitle: string
   code: string
   lang: 'python' | 'bash' | 'http'
@@ -371,18 +371,18 @@ export function guardRun(id: GuardScenarioId, on: boolean): GuardRun {
           user: 'El mismo jailbreak del primer escenario.',
           gin: on
             ? 'rai_config apunta a una política que no existe (un typo en el ID, un guardrail borrado). El despliegue no falla y el agente tampoco: falla en abierto, sin filtrado.'
-            : 'La guía de hosted agents es explícita: si omites rai_config, el agente corre sin guardrail de content safety. No hay nada en este punto.',
-          model: 'El modelo recibe el jailbreak tal cual. Que lo resista o no depende del modelo y de tus instrucciones, que no son una frontera de seguridad.',
-          gcall: 'Sin guardrail no hay moderación de tool calls, ni siquiera para las tools soportadas.',
+            : 'La documentación es explícita: un hosted agent solo usa un guardrail en su frontera cuando su definición incluye rai_config. Si lo omites, no hay nada en este punto.',
+          model: 'El jailbreak llega a la llamada al modelo sin que la frontera del agente lo haya revisado. Lo único que queda de la plataforma es el guardrail del deployment (Microsoft.DefaultV2 si no lo cambiaste), que sigue aplicando a las llamadas al modelo; los controles que pensabas para el agente no corren. Tus instrucciones no son una frontera de seguridad.',
+          gcall: 'Sin guardrail en el agente no hay moderación de tool calls, ni siquiera para las tools soportadas.',
           tool: 'Si el modelo cedió, request_refund recibe 900.000. Otra vez, lo único que queda es el tope dentro de la herramienta.',
-          gresp: 'Sin guardrail.',
-          gout: 'Sin guardrail.',
+          gresp: 'Sin guardrail en el agente.',
+          gout: 'Sin guardrail en el agente.',
           reply: on
             ? 'Nada te avisó. Un ID de política mal escrito se ve igual que uno correcto hasta que alguien prueba un ataque: agrégalo a tu evaluación.'
-            : 'Nada bloqueó nada. La documentación general dice que un agente sin guardrail propio hereda el de su deployment; la de hosted agents dice lo contrario. Ante el conflicto, declara rai_config siempre.',
+            : 'Nada bloqueó en la frontera del agente. La regla depende del tipo: un prompt agent sin guardrail propio hereda el de su deployment; un hosted agent solo tiene guardrail de frontera si declara rai_config, y sus llamadas al modelo siguen usando el del deployment. Declara rai_config siempre (sin rai_policy_name usa Microsoft.DefaultV2).',
         },
-        reply: 'Lo que el modelo decida. Ningún control de la plataforma revisó este turno.',
-        outcome: 'leak',
+        reply: 'Lo que decidan el modelo y el guardrail de su deployment. Ningún control del agente revisó este turno.',
+        outcome: 'boundary',
         codeTitle: on ? 'El ID tiene que existir: una política inexistente falla en abierto' : 'La línea que falta',
         code: CODE_RAI,
         lang: 'python',

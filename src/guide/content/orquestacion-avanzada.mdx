@@ -88,16 +88,21 @@ La **ejecución durable** resuelve esto persistiendo cada paso completado:
 
 | Opción | Modelo | Cuándo |
 |---|---|---|
-| **Temporal + OpenAI Agents SDK** | Integración GA desde el 23-03-2026: el loop del agente corre como *Workflow* y cada llamada al modelo como *Activity*, con reintentos y replay | Ya usas Temporal o necesitas flujos de días con señales |
-| **Pydantic AI v2** | Ejecución durable con Temporal, DBOS, Prefect o Restate | Stack Python tipado |
+| **Temporal + framework** | El loop del agente corre como *Workflow* y cada llamada al modelo como *Activity*, con reintentos y replay. Con OpenAI Agents SDK es GA desde el 23-03-2026; el 30-10-2026 Temporal declaró GA también sus integraciones con Google ADK, Strands, LangGraph, LangSmith, el AI SDK de Vercel y el Gemini SDK | Ya usas Temporal o necesitas flujos de días con señales |
+| **Restate · DBOS** | Restate: servidor de ejecución durable con *journal*. DBOS: workflows durables como librería sobre Postgres. Ambos documentan integraciones con OpenAI Agents SDK, ADK, Pydantic AI y el AI SDK de Vercel | Buscas una alternativa a Temporal: un servidor con *journal* (Restate) o solo Postgres (DBOS) |
+| **Pydantic AI v2** | Ejecución durable con diez motores: Temporal, DBOS, Prefect, Restate, AWS Lambda, Hatchet, Airflow, Absurd, pgtask y Azure Durable Task | Stack Python tipado |
+| **AWS Lambda durable functions** | Funciones Lambda con checkpoint y replay (`context.step(...)`, `context.wait(...)`); ejecuciones de hasta un año y esperas sin cobro de cómputo | Agentes serverless en AWS con pasos y esperas largas |
 | **AWS Step Functions** | Máquina de estados; pasos con reintentos declarativos; patrón `.waitForTaskToken` para esperar callbacks humanos o externos | Orquestación nativa AWS alrededor de agentes en Lambda o AgentCore Runtime |
 | **LangGraph checkpointers** | Estado persistido tras cada nodo (`PostgresSaver`); se reanuda por `thread_id` | El agente ya es un grafo LangGraph |
-| **Microsoft Agent Framework** | Workflows en grafo con checkpointing y HITL | Stack .NET/Azure |
-| **Cloudflare Agents SDK** | Cada agente es un Durable Object con estado y scheduler | Agentes en el edge |
+| **Microsoft Agent Framework** | Workflows en grafo con checkpointing y HITL; la Durable Extension es GA para .NET y Python (`agent-framework-durabletask` 1.0.0, 09-11-2026) | Stack .NET/Azure |
+| **Cloudflare Agents SDK** | Cada agente es un Durable Object con estado y scheduler; el trabajo de fondo usa Cloudflare Workflows (`step.do()`, `step.sleep()`, `step.waitForEvent()`) | Agentes en el edge |
+| **Vercel `WorkflowAgent`** | El loop de `ToolLoopAgent` dentro del Workflow SDK; desde AI SDK 7.1 tiene `generate()` (tope de 20 pasos por defecto) además de `stream()` (sin tope) | Agentes en apps de Vercel |
 | **MCP Tasks** | Extensión oficial `io.modelcontextprotocol/tasks`: una herramienta larga devuelve una tarea que el cliente consulta (`tasks/get`) | Herramientas MCP que tardan minutos u horas |
 
+El mapa completo de motores durables, con memoria, sandboxes y navegador, está en [otros frameworks](/guia/otros-frameworks).
+
 <Callout type="info" title="La regla de oro del replay">
-En un motor durable, el código del workflow debe ser **determinista**: todo lo no determinista (llamadas al LLM, APIs, hora actual, números aleatorios) va en *activities* cuyos resultados se registran. Así, al reanudar, el motor reproduce el historial sin volver a llamar al modelo ni repetir efectos.
+En un motor durable, el código del workflow debe ser **determinista**: todo lo no determinista (llamadas al LLM, APIs, hora actual, números aleatorios) va en *activities* cuyos resultados se registran. Así, al reanudar, el motor reproduce el historial sin volver a llamar al modelo ni repetir efectos. El Workflow SDK de Vercel agrega un matiz: desde la 5.8 usa ejecución especulativa por defecto y puede re-ejecutar steps, así que cada step debe ser idempotente.
 </Callout>
 
 ## Human-in-the-loop
@@ -168,7 +173,7 @@ root_agent = Workflow(
 
 </CodeTabs>
 
-En LangGraph, al reanudar, **el nodo interrumpido se vuelve a ejecutar desde el principio** y `interrupt()` devuelve el valor de `resume`. Por eso, cualquier efecto secundario antes del `interrupt` debe ser idempotente o moverse a otro nodo. En ADK 2.x, `RequestInput` también acepta `payload` y `response_schema` para estructurar la respuesta; la mecánica de reanudación está en la doc de *Resume Agents* de ADK.
+En LangGraph, al reanudar, **el nodo interrumpido se vuelve a ejecutar desde el principio** y `interrupt()` devuelve el valor de `resume`. Por eso, cualquier efecto secundario antes del `interrupt` debe ser idempotente o moverse a otro nodo. Desde `langgraph` 1.2.20 (05-11-2026), cada `interrupt()` de una tarea tiene su propio id y existe un modo *strict resume* (`strict_resume` en el SDK) que rechaza respuestas dirigidas a un interrupt que ya no está vigente: útil cuando la UI de aprobaciones puede enviar una decisión tardía. En ADK 2.x, `RequestInput` también acepta `payload` y `response_schema` para estructurar la respuesta; la mecánica de reanudación está en la doc de *Resume Agents* de ADK.
 
 La pausa humana también existe **en los protocolos**, lo que permite HITL entre sistemas de distintos equipos:
 
@@ -190,7 +195,7 @@ Cuando una tarea dura más que una petición HTTP, el diseño cambia:
 - **Respuesta inmediata + seguimiento**: el agente acepta la tarea, devuelve un ID y notifica al terminar. En A2A, con streaming SSE (`SendStreamingMessage`, `SubscribeToTask`) o *push notifications* por webhook; en MCP, con la extensión Tasks.
 - **Progreso fuera de la ventana**: igual que en *Effective harnesses for long-running agents* de Anthropic, el agente mantiene un archivo de progreso, una lista de pendientes estructurada y commits o checkpoints, para que cada sesión retome donde quedó la anterior sin depender del historial completo.
 - **Trabajo incremental**: una unidad de trabajo por sesión o por paso, verificada antes de seguir. Los agentes que intentan hacerlo todo de una vez dejan estados a medias difíciles de recuperar.
-- **Runtimes para ejecuciones largas**: AgentCore Runtime (aislamiento por sesión en microVM y ejecuciones largas), Agent Runtime en Google Cloud o hosted agents en Microsoft Foundry evitan que tengas que gestionar procesos de larga vida.
+- **Runtimes para ejecuciones largas**: AgentCore Runtime (aislamiento por sesión en microVM y ejecuciones largas), Agent Runtime en Google Cloud o hosted agents en Microsoft Foundry evitan que tengas que gestionar procesos de larga vida. Los **harnesses administrados** (AgentCore harness, OpenAI Agents API, Claude Managed Agents) van un paso más allá: el proveedor aloja también el loop, las sesiones y el sandbox.
 
 ## Manejo de fallas
 
@@ -204,7 +209,7 @@ En un sistema multiagente, una falla local se convierte fácilmente en una **fal
     Toda acción de escritura con una clave de idempotencia. Con durabilidad y colas, "al menos una vez" es la norma: sin idempotencia, dos notas de crédito.
   </Card>
   <Card title="Presupuestos y límites" tag="costo">
-    Máximo de turnos, handoffs, subagentes, tiempo y dinero por tarea. Ej.: `max_handoffs` en Strands, `max_budget_usd` en el Claude Agent SDK, `max_budget` por clave virtual en LiteLLM.
+    Máximo de turnos, handoffs, subagentes, tiempo y dinero por tarea. Ej.: `max_handoffs` en Strands, `max_budget_usd` en el Claude Agent SDK, `max_budget` por clave virtual en LiteLLM. Revisa los defaults al cambiar de versión: la v1 alpha del OpenAI Agents SDK quitó el límite de turnos por defecto (`max_turns=None`).
   </Card>
   <Card title="Fallbacks de modelo" tag="disponibilidad">
     Si un modelo o región falla, el [gateway](/guia/gateways) cambia a otro perfil (p. ej. `us.` → `eu.`). AgentCore Gateway agregó fallback de modelo en octubre de 2026.
@@ -244,7 +249,7 @@ Las entregas son "al menos una vez", así que la idempotencia vuelve a ser oblig
 | Proceso con pasos y aprobaciones conocidos | Grafo (ADK 2.x `Workflow`, LangGraph, Strands `Graph`) con nodos agénticos |
 | Especialistas que llevan la conversación | Swarm / handoffs con límites y detección de ping-pong |
 | Agentes de otros equipos o proveedores | A2A con Agent Cards y tareas con estados |
-| Tareas de horas o días, o esperas humanas largas | Ejecución durable (Temporal, Step Functions, checkpointers) |
+| Tareas de horas o días, o esperas humanas largas | Ejecución durable (Temporal, Restate, DBOS, Step Functions, Lambda durable functions, checkpointers) |
 | Acción irreversible o de alto monto | Gate determinista + HITL con contexto + idempotencia |
 | Herramienta que tarda minutos | MCP Tasks o patrón asíncrono con callback |
 | Reacción a eventos de negocio | EventBridge/SQS + DLQ + workflow durable |

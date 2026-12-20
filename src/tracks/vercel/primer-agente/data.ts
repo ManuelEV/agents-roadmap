@@ -371,8 +371,8 @@ export const PREPARE_STEP_CODE = `const andi = new ToolLoopAgent({
 
 /* --------------------------- Lab 5 · cambiar modelo ------------------------ */
 
-/* US$ por 1M de tokens, API v1/models de AI Gateway, 2026-11-15. */
-export const PRICE_DATE = '15-nov-2026'
+/* US$ por 1M de tokens, API v1/models de AI Gateway, 2026-12-20. */
+export const PRICE_DATE = '20-dic-2026'
 export const MODELS = [
   { id: 'anthropic/claude-sonnet-5.5', input: 2.0, output: 10.0, role: 'el que usa la documentación del AI SDK en casi todos sus ejemplos' },
   { id: 'openai/gpt-6.1-terra', input: 1.0, output: 5.0, role: 'buena opción para un worker o sub-agente' },
@@ -392,7 +392,7 @@ export const TERM_SETUP: TermLine[] = [
   comment('en package.json agrega  "type": "module"'),
   cmd('pnpm add ai zod dotenv'),
   out('dependencies:'),
-  ok('+ ai 7.0.173'),
+  ok('+ ai 7.1.15'),
   ok('+ zod 4.6.7'),
   ok('+ dotenv'),
   cmd('pnpm add -D @types/node tsx typescript'),

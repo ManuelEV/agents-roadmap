@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { ArrowRight, Check, Hammer, Minus } from 'lucide-react'
 import { DocLink, Lab, Pill, Segmented, Slider, Stat, DetailDock } from '@/components/ui'
 import { Code, linesOf } from '@/components/Code'
-import { LAYERS, MODELS, NEEDS, NEW_CODE, OLD_CODE, OTHER_RENAMES, PIECES, PRICE_DATE, RENAMES, ROLE_NOTE, TIMELINE, type Have, type ModelRow } from './data'
+import { LAYERS, MODELS, NEEDS, NEW_CODE, OLD_CODE, OTHER_RENAMES, PIECES, PKG_DATE, PRICE_DATE, RENAMES, ROLE_NOTE, TIMELINE, type Have, type ModelRow } from './data'
 
 const LESSON_LABEL = { 'primer-agente': 'Tu primer agente', interfaz: 'La interfaz', produccion: 'Producción' } as const
 
@@ -67,7 +67,7 @@ export function MapLab() {
             </div>
             {p.pkg && (
               <div>
-                <dt>Paquete (npm, 15-nov-2026)</dt>
+                <dt>Paquete (npm, {PKG_DATE})</dt>
                 <dd className="mono">{p.pkg}</dd>
               </div>
             )}
@@ -110,7 +110,7 @@ export function BoardLab() {
     <Lab
       title="Lo que viene incluido y lo que traes tú"
       hint="Elige una necesidad"
-      footer={<span className="small muted">Comparación con Gemini Enterprise Agent Platform según la documentación de ambos al 15-nov-2026. «Lo traes tú» significa: sin servicio administrado de primera parte.</span>}
+      footer={<span className="small muted">Comparación con Gemini Enterprise Agent Platform según la documentación de ambos al 15-nov-2026; el lado de Vercel se revisó el 20-dic-2026. «Lo traes tú» significa: sin servicio administrado de primera parte.</span>}
     >
       <div className="vc-mapa-board-top">
         <Segmented

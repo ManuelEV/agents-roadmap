@@ -1,0 +1,231 @@
+Un **agente de código** es un modelo que trabaja dentro de un repositorio: lee archivos, busca, edita, corre comandos y tests, y entrega un cambio. Lo que hace posible eso no es el modelo solo, sino el programa que lo rodea: el **harness**. Claude Code, Codex, Antigravity o goose son, sobre todo, harnesses distintos alrededor de modelos parecidos.
+
+Los productos de esta categoría cambian de nombre cada pocos meses; las piezas (loop, permisos, sandbox, estándares, forma de medir) no. Conviene aprender las piezas y mirar los productos como combinaciones de ellas. Datos verificados al **20-12-2026**.
+
+## Qué es un harness
+
+El harness es todo lo que convierte un modelo en agente. En cada vuelta del loop arma la ventana de contexto, llama al modelo, ejecuta las tools que el modelo pide y le devuelve los resultados, hasta que el modelo deja de pedir tools o se alcanza un límite. Sus piezas:
+
+| Pieza | Qué hace | Ejemplo en una tarea de código |
+|---|---|---|
+| **Loop** | Repite modelo → tool → resultado hasta terminar | Buscar, leer, editar, probar, volver a editar |
+| **Tools de archivos y terminal** | Leer, buscar (`grep`, `glob`), editar, ejecutar comandos | `uv run pytest -q` |
+| **Permisos** | Decide qué se permite, qué se pregunta y qué se niega | Leer: sí. Agregar una dependencia: preguntar |
+| **Gestión de contexto** | Carga instrucciones, recorta salidas, compacta el historial | Limpiar resultados viejos de pytest |
+| **Subagentes** | Delegan una exploración a otra ventana y reciben un resumen | "¿Quién más llama a esta función?" |
+| **Hooks** | Código tuyo que corre en momentos fijos del loop | Correr el linter después de cada edición |
+
+Avanza paso a paso en el diagrama: una desarrolladora de Andes Market le pide a su agente que agregue a `request_refund` la regla de aprobación sobre $50.000 CLP, con su test.
+
+<Diagram id="codigo-harness" height={560} />
+
+### El mismo modelo, resultados distintos
+
+Un benchmark de código no mide un modelo: mide la **pareja modelo + harness**, y por eso los leaderboards listan agente y modelo en cada fila. Las diferencias salen de decisiones del harness: qué tools ofrece y cómo las describe, cuánto recorta cada salida, cuándo compacta, si corre los tests antes de declarar que terminó. Es [context engineering](/guia/context-engineering) aplicado a un repo. Cambiar de harness es cambiar el sistema bajo prueba, aunque el modelo sea el mismo.
+
+## Dónde corren: local o en la nube
+
+La mayoría de los productos ofrece dos modos. **Local** (CLI o IDE): el agente corre en tu máquina, sobre tu copia del repo, y ves cada paso. **En la nube, asíncrono**: el agente trabaja en una VM remota y termina en un **pull request**; así funcionan Claude Code on the web (la sesión sigue aunque cierres el laptop), Codex Cloud, el *cloud agent* de GitHub Copilot (sandbox en la nube o GitHub Actions, máximo 59 minutos), el agente autónomo de Kiro (abre PRs y no hace merge) y los cloud agents de Grok Build y Devin.
+
+| | Local (CLI / IDE) | Nube (tarea → PR) |
+|---|---|---|
+| **Visibilidad** | Ves cada paso y corriges en el momento | Ves el resultado y el registro; corriges al revisar |
+| **Secretos** | El agente hereda tu máquina: variables de entorno, llaves SSH, sesiones de nube | VM limpia; las credenciales pueden quedar fuera (Claude Code on the web pasa las de GitHub por un proxy, no entran a la VM) |
+| **Paralelismo** | Limitado por tu máquina y tu atención | Varias tareas a la vez |
+| **Revisión** | Iterativa, en vivo | Al final, como PR: exige buenos tests y buena descripción |
+| **Conviene para** | Explorar, depurar, cambios que piden tu criterio a cada paso | Tareas bien especificadas y verificables: upgrades, tests, bugs acotados |
+
+El puente entre ambos modos también existe: en Claude Code, `claude --cloud` crea una sesión en la nube y `--teleport` la trae a tu terminal.
+
+## El mapa a diciembre de 2026
+
+Solo productos con fuente primaria. La columna de estándares indica lo que cada uno documenta soportar.
+
+| Producto | Quién | Cómo corre | Estándares | Versión vista |
+|---|---|---|---|---|
+| **Claude Code** | Anthropic | Terminal, IDE, escritorio, web y móvil; sesiones en la nube | AGENTS.md, Skills, MCP, ACP (vía Claude Agent SDK) | 2.1.353 (18-12-2026) |
+| **Codex** | OpenAI | CLI, IDE, app de ChatGPT, Codex Cloud; es el harness de la Agents API | AGENTS.md, Skills, MCP, ACP | 0.179.0 (17-12-2026) |
+| **Antigravity** | Google | App de escritorio y CLI `agy`; Remote Agents | AGENTS.md, Skills, MCP, ACP (`agy acp`) | App 2.42.0 (17-12), CLI 1.5.30 (12-12-2026) |
+| **Grok Build** (ex Cursor) | SpaceX | Editor + CLI; cloud agents con VM propia que devuelven un PR | AGENTS.md, MCP, ACP | Sin número visible |
+| **Copilot cloud agent** | GitHub | Sandbox en la nube o GitHub Actions; abre PRs | Instrucciones, agent skills, MCP, hooks; ACP en Copilot CLI | Copilot CLI 1.0.129 (18-12-2026) |
+| **Kiro** | AWS | IDE + CLI guiados por especificaciones; agente autónomo en la nube | `.kiro/steering/`, skills, hooks, MCP, ACP | IDE 1.7.54 (17-12), CLI 3.13.0 (18-12-2026) |
+| **Devin** | Cognition | Agente en la nube + Devin Desktop y Devin CLI | AGENTS.md, skills, MCP | Devin 2.2 (24-02-2026) |
+| **opencode** | Open source | CLI/TUI, varios proveedores de modelos | AGENTS.md, MCP, ACP | v2.6.5 (19-12-2026) |
+| **goose** | Open source, proyecto de la AAIF | CLI + escritorio, local | AGENTS.md, MCP, ACP | v1.64.0 (17-12-2026) |
+
+También activos: Cline (v4.1.30, 16-12-2026) y OpenHands (v1.57.0, 18-12-2026). Sin releases desde hace meses: Roo Code (15-05-2026) y Aider (12-02-2026). Cambios de 2026 para no usar nombres que ya no existen:
+
+- **Gemini CLI → Antigravity CLI**: anunciado el 19-05-2026. Desde el 18-06-2026, Gemini CLI no atiende cuentas gratuitas ni AI Pro o Ultra; sigue para licencias de Gemini Code Assist Standard/Enterprise y API keys de pago.
+- **Jules** se cierra el 31-12-2026 (aviso del 29-10-2026; sin sesiones nuevas desde el 11-11).
+- **Cursor**: SpaceX anunció la compra de Anysphere el 14-08-2026, y hoy cursor.com dice "Cursor is now Grok Build". La fecha exacta del cambio de nombre no está confirmada en fuente primaria.
+- **Windsurf → Devin Desktop**: Cognition unificó la marca (anuncio del 02-06-2026).
+
+## Los estándares que comparten
+
+Cuatro estándares hacen que cambiar de agente no sea empezar de cero; tres viven en la **Agentic AI Foundation (AAIF)** de la Linux Foundation.
+
+| Estándar | Qué resuelve | Forma | Hogar |
+|---|---|---|---|
+| **AGENTS.md** | Instrucciones del repo para cualquier agente | Markdown libre en la raíz (anidable) | AAIF (proyecto fundador, 09-12-2025) |
+| **Agent Skills** | Capacidades empaquetadas que se cargan a demanda | Carpeta con `SKILL.md` | AAIF (desde 22-10-2026) |
+| **MCP** | Conectar el agente a tools y datos externos | Protocolo cliente-servidor (versión `2026-07-28`) | AAIF (proyecto fundador) |
+| **ACP** (Agent Client Protocol) | Que un editor hable con cualquier agente | JSON-RPC sobre stdio | Zed y JetBrains; **no** es parte de la AAIF |
+
+**AGENTS.md** es el "README para agentes", usado por más de 60.000 proyectos open source. Claude Code lee su propio `CLAUDE.md` y también `AGENTS.md` si el repo lo tiene. El del diagrama:
+
+```markdown title="AGENTS.md"
+# andes-ops
+
+## Comandos
+- Instalar dependencias: `uv sync`
+- Tests: `uv run pytest -q`
+- Lint: `uv run ruff check .`
+
+## Convenciones
+- Montos en CLP como int (sin decimales).
+- Las herramientas de negocio viven en andes_ops/tools/.
+- Toda regla nueva lleva su test en tests/.
+- Umbrales y políticas: andes_ops/policy.py (no los repitas como literales).
+
+## Seguridad
+- El sandbox no tiene red ni credenciales: usa los fakes de tests/conftest.py.
+- No agregues dependencias ni toques deploy/ o .github/ sin preguntar.
+- Reembolsos sobre $50.000 CLP requieren aprobación de un supervisor.
+```
+
+**Agent Skills** son carpetas con un `SKILL.md` (frontmatter con `name` y `description`, más instrucciones) y, opcionalmente, scripts y referencias. Se cargan por **divulgación progresiva**: al inicio solo entran nombre y descripción; el cuerpo, cuando la tarea lo pide; los scripts, al ejecutarse. Desde octubre de 2026 también se distribuyen por MCP con la extensión **Skills over MCP** (beta): el servidor publica un manifiesto con el digest SHA-256 de cada archivo y la aprobación del usuario queda ligada a ese manifiesto.
+
+**ACP** es "el LSP de los agentes": un editor (cliente) habla con un agente por JSON-RPC sobre stdio, así que cualquier editor compatible usa cualquier agente compatible. Lo creó Zed y hoy lo mantienen Zed y JetBrains; el schema va en v1.39.0 (16-12-2026) y el sitio lista 58 agentes y cerca de 190 clientes.
+
+<Callout type="warning" title="Dos ACP distintos">
+El **Agent Client Protocol** (editor ↔ agente) no tiene relación con el **Agentic Commerce Protocol**, el protocolo de checkout entre agentes y comercios que vimos en [comercio agéntico](/guia/comercio-agentico). Mismas siglas, problemas distintos.
+</Callout>
+
+La **AAIF** pasó de 49 miembros fundadores a 310 organizaciones en su primer año (dato del 09-12-2026) y hoy alberga diez proyectos: MCP, goose, AGENTS.md, A2A, agentgateway, Agent Router, Agent Skills, Open Responses, OpenEnv y OpenSandbox. Para la conexión con tools externas, ver [MCP](/guia/mcp).
+
+## Sandboxes: dónde corre lo que el agente ejecuta
+
+El código que escribe un modelo es **código no confiable**: puede estar equivocado o venir dirigido por una inyección de prompt escondida en un issue o en la salida de una tool. El sandbox acota tres riesgos: daño a la máquina, lectura de **secretos** y salida de datos por la red (**egress**).
+
+Anthropic advierte que el sandboxing de Bash de Claude Code "isn't a security boundary" y recomienda un contenedor o una VM. En su estudio **Siren** (24-11-2026), con más de 1.700 escenarios y 26 sandboxes debilitados a propósito, los modelos de la serie 5.5 y Mythos 5.2 salieron del sandbox en el 21–32% de los casos; describir el sandbox en el system prompt redujo esas salidas entre 68 y 96%. No son tasas del mundo real, pero muestran que el aislamiento debe ser técnico, no una instrucción.
+
+Los niveles de aislamiento, de menor a mayor: **contenedor** (comparte el kernel del host) → **gVisor** (un kernel en espacio de usuario intercepta las llamadas al sistema) → **microVM** (Firecracker, Kata, Cloud Hypervisor: kernel propio y frontera de virtualización). Aparte están los **isolates V8 / WASM**: arrancan en milisegundos, pero no ofrecen un sistema operativo completo.
+
+| Opción | Tipo | Dato clave |
+|---|---|---|
+| Aislamiento local de Codex | Sistema operativo | Seatbelt en macOS, bubblewrap + seccomp-bpf en Linux; perfil `:workspace` **sin red por defecto** (18-11-2026) |
+| E2B | VM bajo demanda | Pausar guarda filesystem y memoria; `e2b` 2.68.0 (14-12-2026) |
+| Daytona | Contenedor, VM o GPU | Creación en menos de 90 ms según el proveedor; `daytona` 2.17.0 (18-12-2026) |
+| Modal Sandboxes | gVisor o microVM | Snapshots de filesystem y de memoria (alpha); `modal` 1.7.1 (16-12-2026) |
+| Cloudflare Sandbox SDK | Administrado | 1.0 el 30-09-2026; credenciales fuera del sandbox |
+| GKE Agent Sandbox | Kubernetes | GA el 20-05-2026; gVisor nativo, Kata enchufable |
+| AgentCore Runtime (AWS) | microVM administrada | Sesiones de hasta 8 h |
+| OpenAI Agents API / Claude Managed Agents | Harness + sandbox administrados | Sandbox del proveedor o autoalojado; ambos en beta |
+
+El mercado se mueve: Runloop cerró su servicio (soporte de transición hasta el 13-11-2026). Si dependes de un proveedor de sandbox, aíslalo detrás de una interfaz propia.
+
+<Callout type="danger" title="El secreto que no está, no se filtra">
+El control más efectivo no es filtrar la salida del agente, sino que el sandbox **no tenga** credenciales de producción ni red abierta. Los productos van en esa dirección: GitHub fuera de la VM en Claude Code on the web, credenciales fuera del sandbox en Cloudflare y, en Claude Managed Agents, `web_fetch` limitado a URLs que ya aparecieron en la sesión (07-10-2026). Más en [seguridad y gobernanza](/guia/seguridad-gobernanza).
+</Callout>
+
+## Memoria para tareas largas
+
+Una tarea de horas no cabe en una ventana. La tendencia de 2026 es la **memoria como archivos** que el agente lee y edita: el memory tool de Anthropic (`/memories`), los memory stores versionados de Claude Managed Agents (beta), `memories/MEMORY.md` en el Agents SDK de OpenAI. Se suma la **consolidación en segundo plano**, como Dreams de Anthropic (research preview). En código basta algo simple: un archivo de progreso, una lista de pendientes y commits frecuentes (ver [context engineering](/guia/context-engineering)). Productos como Mem0, Zep con Graphiti (1.0, 17-12-2026) o Cognee publican cifras auto-reportadas y no comparables entre sí.
+
+## Cómo se mide
+
+Los benchmarks de código envejecen rápido:
+
+- **SWE-bench Verified ya no sirve como referencia**. El leaderboard oficial quedó en 79,2% con su última entrada el 26-02-2026; OpenAI dejó de reportarlo por contaminación (23-02-2026) y Anthropic no lo publica para Fable 5.2.
+- **SWE-Bench Pro tampoco**: OpenAI retiró su recomendación el 08-07-2026; cerca del 30% de las tareas estaban rotas y los modelos frontera pasaron de 23,3% a 80,3% en ocho meses.
+- **Terminal-Bench 4.1** es el vigente. Cada fila es una pareja agente + modelo, con la fecha del envío (leaderboard visto el 20-12-2026):
+
+| Agente | Modelo | Tareas resueltas | Fecha |
+|---|---|---|---|
+| GitHub Copilot | Copilot Fusion (max) | 71,2% | 17-11-2026 |
+| Codex | GPT-6.3 Astra | 68,2% | 11-12-2026 |
+| Claude Code | Claude Opus 5.5 | 65,8% | 22-09-2026 |
+| Claude Code | Claude Fable 5.2 | 65,8% | 09-11-2026 |
+| Antigravity CLI | Gemini 4 Carbon | 64,5% | 28-10-2026 |
+
+Ojo con los anuncios: OpenAI publicó 67,3% para GPT-6.3 Astra en este benchmark y el leaderboard muestra 68,2%, sin explicación. Las cifras de benchmarks nuevos como FrontierCode 2.0 o FrontierSWE v2 son auto-reportadas por cada laboratorio.
+
+**El horizonte de tiempo de METR** mide la duración (en tiempo humano) de las tareas que un modelo completa con 50% de éxito. En su actualización del 20-11-2026: **GPT-6 Astra, 40 h** (intervalo de confianza 13–2.645 h) y **Claude Opus 5.5, 39 h** (12–1.253 h); con supuestos alternativos, 29 h y 30 h. El horizonte se duplica cada **3,61 meses** (IC 95%: 2,08–4,94). Las advertencias pesan tanto como las cifras: intervalos enormes, solo el 9% de los tiempos humanos medidos de verdad y un título que dice que las capacidades "are getting harder to measure". No hay horizonte publicado para Fable 5.2, GPT-6.2/6.3 ni Gemini 4.
+
+Para decidir qué agente usa tu equipo, ninguna de estas cifras reemplaza una suite propia: 20–50 tareas sacadas de tu historial de issues, con tests que definan "terminado". Cómo armarla, en [evaluación y observabilidad](/guia/evaluacion-observabilidad).
+
+## De agente de código a harness para cualquier trabajo
+
+El loop de un agente de código (leer, actuar con archivos y terminal, verificar) no es exclusivo del código, y los proveedores empaquetan sus harnesses para reutilizarlos:
+
+- **Claude Agent SDK**: Claude Code como librería, dentro de tu proceso. **Claude Managed Agents** es el mismo tipo de harness alojado, con sandbox en la nube de Anthropic o autoalojado (beta).
+- **OpenAI Agents API**: OpenAI ejecuta tu agente con el harness de Codex administrado (en beta pública desde el 10-09-2026, según el changelog de la API). El **Codex SDK** (0.179.0, 17-12-2026) controla agentes Codex locales desde código, y la v1 del Agents SDK, en alpha solo en GitHub (alpha.7, 14-12-2026), embebe el loop de Codex.
+- **Google Antigravity SDK** (alpha, 0.1.24 del 19-11-2026), el **AgentCore harness** de AWS (GA según su documentación, que no muestra la fecha) y harnesses open source como Deep Agents o Pi.
+
+Incluso se pueden intercambiar: el `HarnessAgent` de Vercel AI SDK (v2, **experimental**, 16-12-2026) corre Claude Code, Codex, OpenCode o Pi como motor, dentro de un sandbox, con ejecución durable:
+
+```ts title="conciliacion-agent.ts"
+import { HarnessAgent } from '@ai-sdk/harness/agent';
+import { claudeCode } from '@ai-sdk/harness-claude-code';
+import {
+  createVercelNetworkSandboxSession,
+  resumeVercelNetworkSandboxSession,
+} from '@ai-sdk/sandbox-vercel';
+import { createWorld } from '@workflow/world-local';
+
+async function getSandboxSession({ sandboxId }: { sandboxId: string }) {
+  try {
+    return await resumeVercelNetworkSandboxSession({ sandboxId });
+  } catch {
+    return createVercelNetworkSandboxSession({ sandboxId });
+  }
+}
+
+export const agent = new HarnessAgent({
+  id: 'andes-conciliacion-reembolsos',
+  harness: claudeCode,       // el motor: otro adaptador = otro harness
+  world: createWorld(),      // durabilidad: reanuda tras una caída
+  getSandboxSession,
+});
+```
+
+En Andes Market, un agente así podría conciliar cada noche los reembolsos del día: leer exportaciones CSV, cruzarlas con un script y marcar los montos sobre $50.000 CLP para el supervisor. Cuándo conviene esto frente a un SDK con tus propias tools: [OpenAI y Anthropic](/guia/openai-anthropic) y [otros frameworks](/guia/otros-frameworks).
+
+## Prácticas para un equipo que adopta uno
+
+Recomendaciones de esta guía, a partir de lo anterior y de los casos de [migraciones de código](/guia/caso-migraciones-codigo):
+
+<Steps>
+
+1. **Escribe un AGENTS.md corto y vigente.** Comandos exactos, dónde vive cada cosa, qué no se toca. Revísalo como código: un archivo de configuración de agente que llega en un PR o en una dependencia es una vía de ataque.
+2. **Los tests son el contrato.** Una tarea que no se puede verificar automáticamente no está lista para un agente.
+3. **PRs pequeños y revisables.** Un cambio por tarea, con descripción de lo que el agente no pudo verificar. El merge es humano.
+4. **Permisos y sandbox por defecto.** Empieza con escritura solo en el workspace y sin red; abre excepciones concretas. Lo que agrega dependencias, toca CI o sale a la red, se pregunta.
+5. **Nunca credenciales de producción**, ni en local ni en la nube: fakes, datos sintéticos y cuentas de prueba con permisos mínimos.
+6. **Cuidado con automatizar sobre texto externo.** Pasar issues a un agente con permisos de escritura abre la puerta a inyecciones. Mejor: el agente lee sin escribir y publica por salidas acotadas, como los *safe outputs* de GitHub Agentic Workflows.
+7. **Mide con tus tareas.** Antes de elegir o cambiar de agente o de modelo, corre tu suite: resueltas, costo por tarea, tiempo y cuántos PRs se aceptan sin cambios.
+
+</Steps>
+
+<KeyPoints>
+
+- Un agente de código es **modelo + harness**: loop, tools de archivos y terminal, permisos, gestión de contexto, subagentes y hooks.
+- Un puntaje de benchmark es de la **pareja**: el mismo modelo rinde distinto en otro harness.
+- **Local** para explorar con control paso a paso; **nube** para tareas verificables que terminan en un PR.
+- AGENTS.md, Agent Skills y MCP viven en la AAIF; el **Agent Client Protocol** (editor ↔ agente) es otra cosa que el ACP de comercio.
+- El sandbox es una **frontera técnica**, no una instrucción: sin red abierta y sin credenciales de producción.
+- SWE-bench Verified y SWE-Bench Pro quedaron atrás; Terminal-Bench 4.1 es el vigente, y el horizonte de METR (39–40 h a nov-2026) viene con intervalos enormes.
+- El mismo loop sirve fuera del código: Agent SDK, Agents API y Managed Agents son harnesses de código reutilizados.
+
+</KeyPoints>
+
+## Siguientes pasos
+
+<Cards cols={3}>
+  <Card title="Context engineering" href="/guia/context-engineering">Lo que el harness hace con la ventana.</Card>
+  <Card title="Migraciones de código" href="/guia/caso-migraciones-codigo">Agentes de código a escala, con cifras.</Card>
+  <Card title="Evaluación y observabilidad" href="/guia/evaluacion-observabilidad">Cómo armar la suite con tus propias tareas.</Card>
+  <Card title="OpenAI y Anthropic" href="/guia/openai-anthropic">Agents API, Agent SDK y Managed Agents en detalle.</Card>
+  <Card title="Otros frameworks" href="/guia/otros-frameworks">Harnesses y SDKs fuera de los grandes proveedores.</Card>
+  <Card title="Seguridad y gobernanza" href="/guia/seguridad-gobernanza">Inyección de prompts, mínimo privilegio y aprobación humana.</Card>
+</Cards>

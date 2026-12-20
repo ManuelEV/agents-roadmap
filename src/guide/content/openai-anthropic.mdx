@@ -1,0 +1,269 @@
+Las otras páginas de esta sección cubren las nubes: AWS, Google, Microsoft y Cloudflare. Pero hay un camino más corto: construir **directo sobre la API del laboratorio que hace el modelo**. OpenAI y Anthropic ya no venden solo tokens: ofrecen tools incorporadas, un SDK de agentes, un *harness* administrado que corre el loop por ti y un sandbox donde ejecutar código. Este artículo describe qué hay en cada una, pieza por pieza, y cuándo conviene frente a una nube. Todos los precios y estados son los **vistos el 20-dic-2026**; en estas dos plataformas cambian cada pocas semanas, así que confírmalos en la documentación antes de comprometer un presupuesto.
+
+## Por qué una plataforma de laboratorio (y qué cuesta)
+
+Hay dos razones de peso para ir directo:
+
+- **Lo nuevo aparece ahí.** Los modelos, las versiones de tools y las funciones beta se publican primero en la API del laboratorio, con su documentación y su changelog. Un ejemplo de diciembre: Claude Managed Agents se usa en la Claude API y su versión en Amazon Bedrock está en beta desde el 01-12-2026.
+- **El harness ya está escrito.** La Agents API de OpenAI corre el harness de **Codex** administrado y Claude Managed Agents es un *agent harness* preconfigurado de Anthropic. Compactación de contexto, sesiones, recuperación ante fallas y sandbox vienen resueltos; tú defines el agente y le mandas mensajes.
+
+El costo también es doble:
+
+- **Te atas a una familia de modelos.** Cada plataforma ejecuta los modelos de su laboratorio. Si mañana otro modelo rinde mejor en tu caso, cambiar no es tocar un string: es migrar sesiones, memoria y definiciones de agente.
+- **Hay menos piezas de gobierno.** Las nubes traen identidad corporativa, registro de agentes, políticas sobre las tools, red privada y facturación consolidada (ver la [comparativa multinube](/guia/microsoft-foundry-cloudflare#comparativa-multinube)). Los laboratorios avanzan en eso, pero con menos piezas y casi todas en beta. Un dato concreto: Claude Managed Agents **no es elegible para ZDR ni para HIPAA**.
+
+<Callout type="info" title="Qué significa «harness» aquí">
+El *harness* es el loop del agente ya programado: arma el contexto, llama al modelo, ejecuta tools, compacta el historial y guarda el progreso. Con un SDK, el harness corre en tu proceso; con una API de agentes administrada, corre en la infraestructura del laboratorio. La [guía de frameworks](/guia/otros-frameworks) explica la diferencia entre ambas capas.
+</Callout>
+
+## OpenAI hoy
+
+### Modelos
+
+Cuatro modelos vigentes, todos con contexto de 1.05M tokens, salida máxima de 128K y las tools Functions, Web search, File search y Computer use. Precios en US$ por 1M de tokens, vistos el 20-dic-2026:
+
+| Id | Para qué (según OpenAI) | Input | Input en caché | Output | Lanzado |
+|---|---|---|---|---|---|
+| `gpt-6.3-astra` | "flagship model for your hardest projects" | 8.00 | 0.40 | 40.00 | 11-12-2026 |
+| `gpt-6.2-sol` | trabajo diario, "powering agents at scale" | 2.00 | 0.10 | 10.00 | 17-11-2026 |
+| `gpt-6.1-terra` | razonamiento visual y "precise computer use" | 1.00 | 0.05 | 5.00 | 26-10-2026 |
+| `gpt-6-luna` | tareas acotadas de alto volumen | 0.10 | 0.01 | 0.50 | 22-09-2026 |
+
+Sobre 272K tokens de entrada rige una tarifa de contexto largo (`gpt-6.3-astra` pasa a 16 / 60). Batch cuesta cerca de la mitad; el modo *background* con ventana de 2 h (−30%) u 8 h (−40%) está en beta desde el 17-11-2026; Flex se retira y **Ultrafast** cobra más a cambio de velocidad (`gpt-6.2-sol` a 6 / 30, precio promocional hasta el 28-02-2027). Un detalle que rompe código viejo: en GPT-6 Astra y en los modelos 6.2, **el tool calling requiere la Responses API**.
+
+### Responses API y tools incorporadas
+
+La **Responses API** es la base de todo lo demás. Las tools con `type` documentado son `web_search`, `file_search`, `tool_search` (carga diferida de definiciones), `function`, `mcp` (servidores MCP remotos) y `namespace`. La guía de tools lista además Skills, Shell (contenedores alojados o tu propio runtime), Computer use, Video understanding, Image generation y *Programmatic Tool Calling*, donde el modelo escribe JavaScript que orquesta varias llamadas.
+
+Precios de tools (visto el 20-dic-2026): web search, US$10 por 1.000 llamadas más tokens; file search, US$2.50 por 1.000 llamadas y US$0.10 por GB-día (1 GB gratis); contenedores para Hosted Shell y Code Interpreter, desde US$0.03 por sesión de 20 minutos con 1 GB hasta US$1.92 con 64 GB. La **Decisions API** (preguntas con un conjunto fijo de respuestas, para clasificar o rutear) es GA desde el 22-10-2026.
+
+### Agents API: el harness de Codex, administrado
+
+La guía de agentes de OpenAI presenta hoy cuatro caminos: **Agents API** (OpenAI ejecuta el agente), **Agents SDK** (el loop corre en tu aplicación), **Responses API** (control directo) y **ChatKit** (la interfaz). La Agents API está en <Badge tone="preview">beta pública</Badge> desde el 10-09-2026 según el changelog, y sus ejemplos usan el header `OpenAI-Beta: agents=v1`.
+
+En palabras de OpenAI: "OpenAI manages sessions, orchestration, context compaction, and recovery". Trabajas con dos recursos, **agentes** y **sesiones** (con sus eventos e ítems), y eliges el sandbox: alojado por OpenAI, `self_hosted` o ninguno. Trae compactación automática, multiagente (`multi_agent`, `max_concurrent_subagents`), programmatic tool calling, MCP, skills y *steering* a mitad de tarea. Desde septiembre sumó, por fecha:
+
+- **29-09**: computer use.
+- **09-10**: sandboxes precalentables y cómputo cobrado solo en turnos activos.
+- **23-10**: automatizaciones programadas, una vez o recurrentes; el agente puede agendar sus propios seguimientos.
+- **30-10**: revisión automática, donde un modelo aprueba o rechaza tool calls y permisos.
+- **14-12-2026**: **evaluación de resultados**, con un evaluador separado que revisa el trabajo y puede pedir correcciones.
+
+Se cobra en tokens del modelo, tools y contenedores a tarifa estándar; el precio propio del sandbox alojado y los endpoints exactos siguen **a confirmar en la documentación**.
+
+### Agents SDK
+
+El SDK es el camino "el loop corre en tu proceso". En PyPI va en **`openai-agents` 0.28.0** (18-12-2026) y en npm en `@openai/agents` 0.24.0; sigue en 0.x, así que espera cambios de API. Lo básico (`Agent`, `Runner`, handoffs, guardrails, sesiones) está en [Otros frameworks](/guia/otros-frameworks#openai-agents-sdk).
+
+<Callout type="warning" title="La v1 está en alpha y cambia el import">
+La **v1.0.0-alpha.7** (14-12-2026) solo se publica en GitHub Releases: `pip install openai-agents` sigue instalando la 0.x. La alpha usa otro namespace (`openai_agents` en vez de `agents`), embebe el loop de Codex, reemplaza `Runner` por `agent.run()` y, desde alpha.6, no limita los turnos por defecto (`max_turns=None`). No hay fecha de GA: enseña y usa la 0.x.
+</Callout>
+
+### ChatKit
+
+**ChatKit** es la interfaz de chat embebible de OpenAI (adjuntos, widgets, tool calls visibles). Hoy se conecta a **tu propio servidor** con el ChatKit Python SDK, que a su vez puede usar un agente del Agents SDK. Si tu app usaba *workflow ids* de Agent Builder, tiene que migrar.
+
+### Lo que OpenAI apagó en 2026
+
+<Callout type="danger" title="Tutoriales viejos: revisa la fecha antes de copiar">
+Buena parte del material de 2024–2025 apunta a productos que ya no responden:
+
+- **Assistants API**: apagada el **26-08-2026**. Reemplazo: Responses API + Conversations API.
+- **Agent Builder**: apagado el **30-11-2026**. Reemplazo: Agents SDK o ChatGPT Workspace Agents.
+- **Evals API y su dashboard, Datasets, prompt optimizer y graders**: apagados el **30-11-2026**. Reemplazo sugerido por OpenAI: Promptfoo.
+- **`/v1/prompts`** (prompts reutilizables): apagado el **30-11-2026**.
+- **Fine-tuning self-serve**: apagado el 15-12-2026. `computer-use-preview` se retiró el 23-07-2026.
+</Callout>
+
+### Codex y voz
+
+**Codex** es el agente de programación de OpenAI: CLI (`@openai/codex` 0.179.0, 17-12-2026), extensión de IDE, la app de ChatGPT y Codex Cloud. Importa aquí porque **su harness es el que corre la Agents API**: lo que aprendas de Codex (skills, MCP, subagentes, `AGENTS.md`) se traslada. Más en [Agentes de código](/guia/agentes-de-codigo).
+
+Para voz, OpenAI tiene dos familias, GPT-Realtime y GPT-Live; el detalle está en [Agentes de voz](/guia/agentes-de-voz).
+
+## Anthropic hoy
+
+### Modelos
+
+Cuatro modelos vigentes, todos con contexto de 1M tokens, salida máxima de 128K y *adaptive thinking*. Precios en US$ por 1M de tokens, vistos el 20-dic-2026:
+
+| Id (API) | Para qué (según Anthropic) | Input | Output | Lanzado |
+|---|---|---|---|---|
+| `claude-fable-5-2` | "demanding reasoning and long-horizon agentic work" | 8 | 40 | 09-11-2026 |
+| `claude-opus-5-5` | "long-running agentic coding and knowledge work" | 4 | 20 | 22-09-2026 |
+| `claude-sonnet-5-5` | "best combination of speed and intelligence" | 2 | 10 | 28-09-2026 |
+| `claude-haiku-5-5` | alto volumen y baja latencia | desde 0.10 | desde 0.50 | 07-10-2026 |
+
+La página de modelos da Haiku 5.5 como "desde" 0.10 / 0.50; el precio exacto está a confirmar. Batch cuesta 50% menos y el *fast mode* (`speed: "fast"`) sube Fable 5.2 a 16 / 80 a cambio de hasta 2.5× más tokens de salida por segundo. `claude-mythos-5-2` tiene el mismo precio, pero solo para organizaciones verificadas.
+
+<Callout type="warning" title="Si migras desde Claude 4.x">
+En la generación 5.5 / 5.2 el thinking no se puede desactivar (se regula con `effort`), `tool_choice` con `any` o `tool` devuelve 400 (usa `auto` con *strict tool use*) y computer use exige el nuevo toolset (salvo en Bedrock). Claude Sonnet 4.5 se retiró de la API el 30-11-2026 y Opus 4.5 se retira el 22-01-2027.
+</Callout>
+
+### Las tools de la API
+
+Anthropic separa las tools que corren **en su servidor** de las que corren **en tu aplicación** (cliente): en estas, Claude pide la acción y tu código la ejecuta. Cada tool se declara con un `type` versionado:
+
+| Tool | `type` vigente | Dónde corre |
+|---|---|---|
+| Code execution | `code_execution_20260521` | servidor |
+| Web search / Web fetch | `web_search_20260318` / `web_fetch_20260318` | servidor |
+| MCP connector | `mcp_toolset` (header `mcp-client-2026-11-21`) | servidor |
+| Memory | `memory_20250818` | cliente |
+| Computer use | `computer_toolset_20260801` | cliente |
+| Browser use | `browser_toolset_20260801` | cliente |
+| Wait (async tools) | `wait_20261101` | cliente |
+
+- **Computer use**: una sola entrada del toolset da 17 tools miembro (`screenshot`, `left_click`, `type`, `zoom`…) y tu app ejecuta cada acción en un entorno que controlas. Es estable, pero **no está disponible dentro de Managed Agents**.
+- **Browser use**: Claude actúa en un navegador que corre tu aplicación, por estructura (árbol de accesibilidad, formularios, pestañas) o por capturas y coordenadas. Ambas tools se tratan en [Agentes de navegador](/guia/agentes-de-navegador).
+- **Memory**: Claude pide operaciones de archivo bajo `/memories` y tu app las ejecuta sobre el almacenamiento que elijas.
+- **Code execution**: 1.550 horas gratis al mes por organización; luego US$0.05 por hora por contenedor. Sobre ella funciona el *programmatic tool calling* (estable): Claude escribe código que llama a tus tools dentro del contenedor y se ahorra idas y vueltas.
+- **Async tools** (09-12-2026): respondes una tool lenta con un `tool_result` de `status: "running"`, Claude sigue trabajando y entregas el resultado después.
+
+### Claude Agent SDK y Claude Code
+
+Anthropic ordena sus opciones según **quién corre el loop**: el Client SDK (tu loop), el **Agent SDK** (Claude Code como librería, en tu proceso), el CLI de Claude Code y **Managed Agents** (alojado). El Agent SDK va en `claude-agent-sdk` **0.2.200** en PyPI y `@anthropic-ai/claude-agent-sdk` 0.3.353 en npm (ambos del 18-12-2026), sin cambios que rompan `query`, `ClaudeAgentOptions` ni `AgentDefinition`. Lo básico está en [Otros frameworks](/guia/otros-frameworks#claude-agent-sdk).
+
+**Claude Code** (2.1.353) es el harness detrás del SDK: lee el repositorio, edita archivos y ejecuta comandos, con skills, hooks, MCP, subagentes y lectura de `CLAUDE.md` y `AGENTS.md`. Sus sesiones en la nube corren en infraestructura de Anthropic y siguen aunque cierres el laptop. Más en [Agentes de código](/guia/agentes-de-codigo).
+
+### Claude Managed Agents
+
+**Managed Agents** es el "pre-built, configurable agent harness that runs in managed infrastructure". Está en <Badge tone="preview">beta</Badge> con el header `managed-agents-2026-04-01` y se arma con cuatro conceptos:
+
+1. **Agent**: modelo, prompt, tools, servidores MCP y skills.
+2. **Environment**: el sandbox, en la nube de Anthropic o autoalojado.
+3. **Session**: la conversación en curso con su estado.
+4. **Events**: lo que el agente va haciendo, por SSE.
+
+Trae bash, tools de archivos (read, write, edit, glob, grep), web search, web fetch y MCP. Se cobra en **tokens + US$0.08 por hora de sesión** en estado `running` (visto el 20-dic-2026). Corre en la Claude API, en **Amazon Bedrock** (beta desde el 01-12-2026, operado por AWS con IAM), en Claude Platform on AWS y en Google Cloud, y desde el 12-11-2026 existe una versión **autoalojada**: todo el servicio en tu infraestructura, con acceso por solicitud.
+
+Las piezas que lo separan de un simple loop alojado, todas en beta salvo donde se indica:
+
+- **Memory stores**: memorias por ruta; cada cambio crea una versión inmutable. **Dreams** (*research preview*) revisa sesiones pasadas para curar esa memoria.
+- **Outcomes**: defines qué significa "terminado" y un *grader* con contexto separado evalúa contra una rúbrica.
+- **Dynamic workflows**: el agente escribe un programa que corre muchos agentes por fases.
+- **Workload authorization grants**: el agente llama a un servidor MCP protegido con OAuth "como sí mismo", sin secretos.
+- Despliegues programados (cron), permisos `auto` para tools, proveedor de **Terraform** y `ant apply` para gestionar agentes como código.
+
+### Skills y MCP connector
+
+Las **Agent Skills** son estables en la API: carpetas con instrucciones, metadatos y recursos que Claude carga solo cuando las necesita. Anthropic provee skills de PowerPoint, Excel, Word y PDF. El **MCP connector** (`mcp_toolset`) conecta servidores MCP remotos sin que tu app haga de cliente; desde el 18-12-2026 acepta, en beta, imágenes devueltas por tools MCP. Si Andi expone sus herramientas por [MCP](/guia/mcp), el mismo servidor sirve para la Messages API, el Agent SDK y Managed Agents.
+
+## Cómo se ve un agente administrado
+
+El diagrama sigue a Andi, el agente de Andes Market, respondiendo por el pedido 4821 desde una API de agentes. Fíjate en la frontera: el loop, el modelo, la sesión y el sandbox viven del lado del laboratorio; tus tools llegan por MCP desde su nube.
+
+<Diagram id="lab-managed-agent" />
+
+## Pieza por pieza: laboratorio o nube
+
+Mismas necesidades, distintos dueños. La columna de nube resume lo que cubren los artículos de [AWS](/guia/aws-bedrock-agentcore), [Google](/guia/google-agent-platform) y [Microsoft](/guia/microsoft-foundry-cloudflare):
+
+| Pieza | OpenAI | Anthropic | En una nube |
+|---|---|---|---|
+| **API de modelo** | Responses API (obligatoria para tools en GPT-6 Astra y 6.2) | Messages API | Bedrock, Model Garden, Foundry Models (varios proveedores) |
+| **Runtime administrado** | Agents API (beta pública) | Managed Agents (beta) | AgentCore Runtime y harness (GA), Agent Runtime, Foundry hosted agents |
+| **SDK / harness** | Agents SDK 0.28 (v1 en alpha); Codex SDK | Claude Agent SDK 0.2.200 | Strands, ADK, Agent Framework o cualquier framework en contenedor |
+| **Tools incorporadas** | web search, file search, shell, computer use, MCP | code execution, web search/fetch, computer y browser use, MCP connector | AgentCore Gateway y Browser, Agent Gateway, Toolboxes de Foundry |
+| **Sandbox** | Agents API: alojado, `self_hosted` o ninguno; Hosted Shell: contenedores desde US$0.03 / 20 min | nube de Anthropic o autoalojado; US$0.08 por hora de sesión | microVM por sesión (AgentCore), sandbox por sesión (Foundry) |
+| **Memoria** | sesiones de la Agents API; memoria de sandbox en el SDK | memory tool, memory stores (beta), Dreams | AgentCore Memory, Memory Bank |
+| **Evals** | evaluación de resultados en la Agents API (Evals API apagada) | outcomes con grader (beta) | AgentCore Evaluations, evaluación de ADK |
+| **UI de chat** | ChatKit | sin kit propio verificado en esta guía | publicación en Teams / M365 Copilot o Gemini Enterprise |
+| **Voz** | Realtime API y GPT-Live | sin API de voz verificada en esta guía | Nova Sonic, Gemini Live API, Voice Live |
+| **Identidad y gobierno** | revisión automática de tool calls | workload authorization grants (beta), permisos `auto` | IAM, AgentCore Identity y Policy, Agent Identity, Entra Agent ID |
+
+La última fila es la que más pesa en una empresa grande: en las nubes, identidad y políticas son productos GA conectados a tu directorio; en los laboratorios son funciones recientes y en beta.
+
+## El mismo modelo por una nube o directo
+
+Claude y los GPT también se consumen a través de las nubes, y no es exactamente lo mismo. Lo verificado:
+
+- **Claude en Bedrock** usa ids propios (`global.anthropic.claude-fable-5-2`, `anthropic.claude-opus-5-5`) y no siempre las mismas versiones de tool: fuera de Bedrock, computer use exige `computer_toolset_20260801`, mientras que Bedrock queda exento de ese requisito. Revisa la documentación de cada plataforma antes de asumir paridad.
+- **Managed Agents en Bedrock** está en beta, lo opera AWS y se autoriza con IAM: ganas tu gobierno de AWS y pierdes estar en la versión de Anthropic.
+- **El Claude Agent SDK** apunta a Bedrock con `CLAUDE_CODE_USE_BEDROCK=1` o a Google Cloud con `CLAUDE_CODE_USE_VERTEX=1`, y funciona con Microsoft Foundry: el harness es el mismo y cambia quién factura y quién controla el acceso.
+- **Claude en Foundry** tiene sus propias condiciones de alojamiento y de filtrado de contenido: revísalas en [Claude en Foundry](/guia/microsoft-foundry-cloudflare#claude-en-foundry).
+- **Los modelos de OpenAI en otras nubes**: Voice Live, de Foundry, usa `gpt-realtime-2.1` y `gpt-realtime-2.1-mini`. "Bedrock Managed Agents, powered by OpenAI" se anunció en DevDay (29-09-2026), pero su estado está **a confirmar**.
+- **AgentCore harness** acepta modelos de Bedrock, OpenAI, Gemini o cualquier proveedor compatible con LiteLLM: es la forma de tener un harness administrado sin atarte a un laboratorio.
+
+La regla práctica: por la nube ganas identidad, red, facturación y gobierno que ya tienes; directo ganas las versiones nuevas y las piezas beta del laboratorio en cuanto salen.
+
+## Código mínimo
+
+Andi con el **Agents SDK** 0.x de OpenAI, con historial persistente entre turnos. Sin tools, para no salir de la API verificada; en un caso real, le darías las herramientas de Andes Market por MCP:
+
+```python title="andi_openai.py"
+import asyncio
+from agents import Agent, Runner, SQLiteSession
+
+andi = Agent(
+    name="Andi",
+    instructions=(
+        "Eres Andi, el agente de operaciones de Andes Market (retail online en Chile). "
+        "Respondes sobre pedidos y envíos; si te falta un dato, lo pides."
+    ),
+)
+
+async def main():
+    session = SQLiteSession("cus_7781")          # el historial de Camila entre turnos
+    result = await Runner.run(andi, "¿Dónde está mi pedido 4821?", session=session)
+    print(result.final_output)
+
+asyncio.run(main())
+```
+
+Y un Andi de back office con el **Claude Agent SDK**: el harness de Claude Code revisa un archivo de despachos con tools de solo lectura:
+
+```python title="andi_claude.py"
+import asyncio
+from claude_agent_sdk import query, ClaudeAgentOptions
+
+async def main():
+    async for message in query(
+        prompt="Revisa despachos.csv y dime en qué estado va el pedido 4821 y con qué transportista.",
+        options=ClaudeAgentOptions(
+            allowed_tools=["Read", "Grep", "Glob"],   # sin Bash ni Edit: solo lectura
+        ),
+    ):
+        if hasattr(message, "result"):
+            print(message.result)
+
+asyncio.run(main())
+```
+
+Para la Agents API y Managed Agents no hay ejemplo aquí: el diagrama muestra el flujo, pero los nombres exactos de endpoints y SDK van en su documentación.
+
+## Cómo decidir
+
+Esta es la **recomendación de esta guía**, no de los laboratorios:
+
+<Steps>
+
+1. **Si ya tienes una nube como estándar**, empieza ahí y consume el modelo del laboratorio por esa nube. Identidad, red y auditoría pesan más que tener la tool beta una semana antes.
+2. **Si el producto depende de lo último de un modelo** (computer use, harness de coding, tareas largas), ve directo al laboratorio y aísla tu lógica de negocio detrás de un servidor MCP, para poder cambiar de plataforma sin reescribirla.
+3. **Elige el nivel de control.** Responses o Messages API si quieres tu propio loop; Agents SDK o Claude Agent SDK si quieres un harness en tu proceso; Agents API o Managed Agents si quieres que el laboratorio corra loop y sandbox.
+4. **Antes de adoptar un runtime administrado en beta**, define cómo exportarías sesiones y memoria, y revisa requisitos de cumplimiento (ZDR, HIPAA): Managed Agents no los cubre.
+5. **Revisa fechas, no tutoriales.** Assistants API, Agent Builder y la Evals API de OpenAI ya no existen; cualquier guía que los use está vencida.
+
+</Steps>
+
+<KeyPoints>
+
+- OpenAI y Anthropic ya ofrecen una plataforma de agentes completa: modelo, tools incorporadas, SDK, harness administrado y sandbox.
+- **OpenAI**: Responses API como base (obligatoria para tools en los GPT recientes), **Agents API** con el harness de Codex (beta pública), **Agents SDK 0.28** (v1 en alpha, solo en GitHub) y **ChatKit**. En 2026 apagó Assistants API, Agent Builder, Evals API y `/v1/prompts`.
+- **Anthropic**: tools versionadas (`computer_toolset_20260801`, `browser_toolset_20260801`, `memory_20250818`, `code_execution_20260521`, `wait_20261101`), **Claude Agent SDK** (Claude Code como librería) y **Managed Agents** (beta, US$0.08 por hora de sesión, autoalojable y en Bedrock).
+- Ir directo da lo más nuevo y un harness listo; cuesta atarse a una familia de modelos y tener menos gobierno que en una nube.
+- El mismo modelo por una nube no es idéntico: cambian ids, versiones de tools y estado de las piezas administradas.
+- Protege la portabilidad con MCP para tus tools y con datos de sesión y memoria que sepas exportar.
+
+</KeyPoints>
+
+## Siguientes pasos
+
+<Cards cols={3}>
+  <Card title="Otros frameworks" tag="frameworks" href="/guia/otros-frameworks">OpenAI Agents SDK y Claude Agent SDK, con sus primitivas básicas.</Card>
+  <Card title="AWS Bedrock y AgentCore" tag="plataforma" href="/guia/aws-bedrock-agentcore">Runtime, harness, Gateway y Memory en AWS.</Card>
+  <Card title="Foundry y Cloudflare" tag="plataforma" href="/guia/microsoft-foundry-cloudflare">Hosted agents, Toolboxes y la comparativa multinube.</Card>
+  <Card title="Agentes de código" tag="especializados" href="/guia/agentes-de-codigo">Codex, Claude Code y el resto de los coding agents.</Card>
+  <Card title="Agentes de navegador" tag="especializados" href="/guia/agentes-de-navegador">Computer use y browser use, con sus riesgos.</Card>
+  <Card title="Agentes de voz" tag="especializados" href="/guia/agentes-de-voz">Realtime, GPT-Live y las demás arquitecturas de voz.</Card>
+</Cards>

@@ -46,17 +46,19 @@ export default function Lesson() {
         <Code code={CODE_CURL} lang="bash" title="Prueba local del contrato" highlight={linesOf(CODE_CURL, '/invocations')} />
         <ContractLab />
         <Callout tone="warn" title="Tres cosas que el contrato exige y no se ven en el código">
-          El proceso debe escuchar en <code>0.0.0.0</code>, el contenedor debe ser <strong>ARM64</strong> (una imagen x86 no arranca) y{' '}
+          El proceso debe escuchar en <code>0.0.0.0</code>, la imagen del contenedor debe coincidir con la arquitectura del runtime y{' '}
           <code>GET /ping</code> debe responder <code>{'{"status": "Healthy"}'}</code>. <code>"HealthyBusy"</code> mantiene viva la sesión mientras
-          hay trabajo en segundo plano.
+          hay trabajo en segundo plano. La arquitectura por defecto es <strong>ARM64</strong>; desde el 29-nov-2026 puedes elegir x86_64 en platform version V2
+          con <code>cpuConfigurations</code> (imagen <code>linux/amd64</code>), y no se puede cambiar después de crear el runtime.
         </Callout>
       </Section>
 
       <Section n={2} title="El CLI: create, dev, build, deploy, invoke">
         <p>
-          El despliegue se hace con el <strong>AgentCore CLI</strong>, el paquete de npm <code>@aws/agentcore</code> (versión 1.0.3 al 13 de noviembre
+          El despliegue se hace con el <strong>AgentCore CLI</strong>, el paquete de npm <code>@aws/agentcore</code> (versión 1.7.0, del 10 de diciembre
           de 2026). Reemplazó al <em>starter toolkit</em> de Python (<code>bedrock-agentcore-starter-toolkit</code>): los tutoriales que usan ese
-          toolkit ya no aplican al CLI v1.
+          toolkit ya no aplican al CLI v1. El flujo y los requisitos de esta lección se comprobaron iguales el 20-dic-2026; el detalle de qué cambió entre
+          la 1.1 y la 1.7 no está revisado aquí.
         </p>
         <p>
           El CLI genera un proyecto, lo corre en local, lo empaqueta y lo despliega con AWS CDK y CloudFormation. Reproduce la sesión y mira, abajo,
@@ -149,8 +151,9 @@ export default function Lesson() {
                   <strong>Regiones</strong>
                 </td>
                 <td>
-                  Runtime está en todas las regiones listadas para AgentCore, incluida São Paulo (<code>sa-east-1</code>), que también tiene Memory.
-                  Los modelos Claude se invocan con perfiles <code>global.</code>.
+                  Runtime está en todas las regiones listadas para AgentCore (24 al 20-dic-2026, con China Beijing y Ningxia), incluida São Paulo (
+                  <code>sa-east-1</code>), que tiene V1, V2 en ARM64 y x86_64, y Memory, pero no Instances. V2 en ARM64 está en todas salvo N. California,
+                  Hyderabad y GovCloud. Los modelos Claude se invocan con perfiles <code>global.</code>.
                 </td>
               </tr>
             </tbody>
@@ -239,9 +242,14 @@ export default function Lesson() {
       <Section n={6} title="Cuánto cuesta">
         <p>
           Runtime cobra por consumo: vCPU-hora y GB-hora, facturados por segundo sobre lo que el agente usa activamente. Hay dos <em>platform
-          versions</em> con precio distinto: V1 es la que se usa por defecto; V2 arranca desde un snapshot y permite subir hasta 8 vCPU / 32 GB por
-          sesión.
+          versions</em> con precio distinto. Desde diciembre de 2026 los runtimes nuevos usan <strong>V2</strong> por defecto (salvo en GovCloud): arranca
+          desde un snapshot, permite subir hasta 8 vCPU / 32 GB por sesión y elegir x86_64. V1 es más barata y sigue disponible si la pides al crear (
+          <code>platformVersion: "V1"</code>); los runtimes que ya existían conservan su versión.
         </p>
+        <Callout tone="info" title="Revisa qué versión te quedó">
+          Si <code>agentcore create --template agent-python-strands</code> escribe la platform version en el proyecto o hereda el default V2 del servicio
+          está a confirmar en la documentación. De eso depende la tarifa: mira la versión del runtime en la consola antes de estimar.
+        </Callout>
         <CostLab />
         <Callout tone="tip" title="Probar gastando poco">
           El desarrollo local (<code>agentcore dev</code>) solo consume tokens del modelo. En Runtime, una sesión de prueba de pocos minutos cuesta
@@ -258,7 +266,8 @@ export default function Lesson() {
         items={[
           <>
             El agente no cambia: <code>BedrockAgentCoreApp()</code> + <code>@app.entrypoint</code> + <code>app.run()</code> lo convierten en un
-            servicio que atiende <code>POST /invocations</code> en el puerto 8080 (MCP 8000, A2A 9000), en <code>0.0.0.0</code> y ARM64.
+            servicio que atiende <code>POST /invocations</code> en el puerto 8080 (MCP 8000, A2A 9000), en <code>0.0.0.0</code>. ARM64 por defecto; x86_64
+            solo en V2.
           </>,
           <>
             El flujo actual es el AgentCore CLI de npm: <code>agentcore create --template agent-python-strands</code> → <code>dev</code> →{' '}
@@ -277,7 +286,10 @@ export default function Lesson() {
             <code>invoke_agent_runtime(agentRuntimeArn, runtimeSessionId, payload, qualifier)</code> devuelve <code>contentType</code> y un stream{' '}
             <code>response</code>: JSON o SSE. Payload máximo 100 MB; petición síncrona, 15 minutos.
           </>,
-          <>V1 por consumo en us-east-1: $0.0895 por vCPU-hora + $0.00945 por GB-hora (15-nov-2026). El modelo se cobra aparte.</>,
+          <>
+            V2 es el default de los runtimes nuevos. Por consumo en us-east-1 (20-dic-2026): V2 ARM64 $0.1276 por vCPU-hora + $0.0169 por GB-hora; V1
+            $0.0895 + $0.00945. El modelo se cobra aparte.
+          </>,
         ]}
       />
       <Sources
@@ -291,6 +303,9 @@ export default function Lesson() {
           { label: 'AgentCore · observabilidad (ejemplo de BedrockAgentCoreApp)', href: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-get-started.html' },
           { label: 'AgentCore · regiones', href: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html' },
           { label: 'AgentCore · precios', href: 'https://aws.amazon.com/bedrock/agentcore/pricing/' },
+          { label: 'AWS Price List · AgentCore en us-east-1 (publicado 30-nov-2026)', href: 'https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockAgentCore/current/us-east-1/index.json' },
+          { label: 'AgentCore · release notes (V2 por defecto, dic-2026)', href: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html' },
+          { label: 'What\'s New · x86_64 en Runtime V2 (29-nov-2026)', href: 'https://aws.amazon.com/about-aws/whats-new/2026/11/agentcore-runtime-x86-support/' },
         ]}
       />
     </>

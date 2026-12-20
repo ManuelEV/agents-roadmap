@@ -3,7 +3,7 @@ El **Model Context Protocol (MCP)** es un protocolo abierto para conectar aplica
 Se inspira en el *Language Server Protocol* de los editores: igual que LSP separó "el editor" de "el soporte de cada lenguaje", MCP separa "el agente" de "las integraciones". Desde diciembre de 2025 lo gobierna la **Agentic AI Foundation (AAIF)** de la Linux Foundation, no un solo proveedor.
 
 <Callout type="warning" title="La mayoría de los tutoriales están desactualizados">
-La versión vigente de la especificación es **`2026-07-28`**, la revisión más grande hasta ahora: el protocolo pasó a ser **stateless** (sin handshake `initialize`, sin sesiones, sin requests iniciadas por el servidor). Si un tutorial te habla de `Mcp-Session-Id`, de `sampling/createMessage` o de que el servidor "le pide cosas" al cliente, está describiendo `2025-11-25` o anterior. Abajo detallamos qué cambió.
+La versión vigente de la especificación es **`2026-07-28`**, la revisión más grande hasta ahora: el protocolo pasó a ser **stateless** (sin handshake `initialize`, sin sesiones, sin requests iniciadas por el servidor). Si un tutorial te habla de `Mcp-Session-Id`, de `sampling/createMessage` o de que el servidor "le pide cosas" al cliente, está describiendo `2025-11-25` o anterior. Abajo detallamos qué cambió. A diciembre de 2026 sigue siendo la versión vigente; la próxima está programada para el **30 de marzo de 2027** (el calendario está más abajo).
 </Callout>
 
 ## Arquitectura: host, cliente y servidor
@@ -46,10 +46,7 @@ El antiguo transporte **HTTP+SSE** (dos endpoints) está deprecado desde 2025-03
 
 Del lado del cliente, la única primitiva activa en `2026-07-28` es **Elicitation**: pedir datos al usuario mediante un formulario o una URL (por ejemplo, para confirmar una acción o completar un login externo). **Sampling** (el servidor pide una completación al LLM del cliente) y **Roots** (el cliente informa directorios permitidos) quedaron **deprecados**, igual que **Logging** a nivel protocolo. La spec sugiere migrar a parámetros de tool en vez de Roots, a llamar directamente a la API del proveedor en vez de Sampling y a `stderr` u OpenTelemetry en vez de Logging.
 
-Además del núcleo hay **extensiones oficiales**:
-
-- **Tasks** (`io.modelcontextprotocol/tasks`): operaciones largas con *polling* (`tasks/get`) y entrada adicional (`tasks/update`).
-- **MCP Apps**: el servidor entrega interfaces (`ui://`) que el host renderiza en un **iframe aislado**, por ejemplo un formulario de aprobación o un gráfico interactivo.
+Además del núcleo hay **extensiones oficiales**, siempre opcionales: Tasks (operaciones largas), MCP Apps (interfaces `ui://` que el host renderiza en un **iframe aislado**), Skills over MCP, Events y otras. Tienen su propia sección más abajo, con el estado de cada una.
 
 ## Qué cambió en la spec 2026-07-28
 
@@ -75,9 +72,68 @@ Además del núcleo hay **extensiones oficiales**:
 
 El servidor no guarda nada entre intentos: lo que necesita recordar lo devuelve en `requestState`, un valor opaco que el cliente reenvía tal cual. En el SDK oficial de Python v2, el `Client` ejecuta este ciclo automáticamente y el servidor sella y verifica `requestState`; si despliegas varias réplicas, todas deben compartir las claves de sellado.
 
+### Calendario: una versión cada seis meses
+
+Desde noviembre de 2026 la spec tiene un **ciclo de releases semestral** (SEP-3398): se publica el último martes de marzo y de septiembre. La próxima versión es **`2027-03-30`** y la siguiente apunta al 28 de septiembre de 2027. El anuncio no fija fecha de release candidate ni lista el contenido de `2027-03-30`.
+
+| Hito | Cuándo (respecto del día de release) |
+|---|---|
+| Planificación | 8 meses antes |
+| Revisión de los Core Maintainers | 6 meses antes |
+| *Soft freeze*: los SEP deben estar en Final y mergeados | 2,5 meses antes |
+| Betas de los SDK Tier 1 | 1,5 meses antes |
+| *Hard freeze* | 1 mes antes |
+
+Para planificar: si mantienes un servidor o un cliente, las betas de los SDK Tier 1 son el momento de probar. Mientras tanto, el borrador acumula pocos cambios desde `2026-07-28`: la referencia a CIMD pasa a `draft-ietf-oauth-client-id-metadata-document-03` (las implementaciones con CIMD deben seguir esa versión) y se restaura el campo opcional `_meta` en algunos tipos de elicitation, sampling y roots donde se había perdido por error.
+
+El **roadmap** vigente (agosto de 2026) marca cinco áreas: primitivas de mensajería agéntica (Tasks al núcleo, eventos iniciados por el servidor), unificar el transporte HTTP-nativo (incluido extender Streamable HTTP a servidores locales que hoy usan stdio), identidad de agentes y seguridad enterprise (DPoP, Workload Identity Federation, token exchange, junto con los grupos OAuth y WIMSE del IETF), mejores primitivas (un contrato único para resultados de `tools/call`, descubrimiento progresivo de tools) y experiencia de desarrollo de los SDK con pruebas de conformidad.
+
+## Extensiones oficiales y su ciclo de vida
+
+Lo que no entra al núcleo vive en **extensiones**: capacidades con identificador propio que cliente y servidor activan de forma explícita (siempre están deshabilitadas por defecto). Tienen un ciclo de vida formal (SEP-3392) con tres etapas; el identificador no cambia al pasar de una a otra.
+
+| Etapa | Qué significa para ti |
+|---|---|
+| **Experimental** | Puede cambiar sin aviso. Solo para prototipos. |
+| **Beta** | Uso real bienvenido; los cambios incompatibles son raros y documentados. Cada extensión declara su destino: quedar como extensión *Stable* o pasar al núcleo (*Core*). |
+| **Stable** | Solo cambia junto con una nueva revisión del núcleo. |
+
+Una extensión Beta o Stable puede ser promovida al núcleo mediante un SEP. Estado de las extensiones oficiales al 20 de diciembre de 2026:
+
+| Extensión | Etapa | Para qué sirve | Métodos y piezas |
+|---|---|---|---|
+| **MCP Apps** (`io.modelcontextprotocol/ui`) | <Badge tone="ga">Stable</Badge> | El servidor entrega una interfaz HTML que el host muestra en un iframe aislado: un formulario de aprobación, un gráfico interactivo | Recursos `ui://`; spec de la extensión `2026-01-26`; SDK `@modelcontextprotocol/ext-apps` v2.2.0 |
+| **OAuth Client Credentials** (`io.modelcontextprotocol/oauth-client-credentials`) | <Badge tone="ga">Stable</Badge> | Autorización con el grant *client credentials* de OAuth | — |
+| **Enterprise-Managed Authorization** (`io.modelcontextprotocol/enterprise-managed-authorization`) | <Badge tone="ga">Stable</Badge> desde junio de 2026 | Autorización administrada por la organización | Se apoya en el grant **ID-JAG** del IETF (`draft-ietf-oauth-identity-assertion-authz-grant`) |
+| **Tasks** (`io.modelcontextprotocol/tasks`) | <Badge tone="preview">Beta</Badge> con destino al núcleo | Operaciones largas: la tool responde de inmediato con una tarea y el cliente consulta su avance | `resultType: "task"`, `tasks/get`, `tasks/update`, `tasks/cancel`; estados `working`, `input_required`, `completed`, `failed`, `cancelled`; avisos `notifications/tasks` por `subscriptions/listen` |
+| **Skills over MCP** (`io.modelcontextprotocol/skills`) | <Badge tone="preview">Beta</Badge> | Distribuir [Agent Skills](/guia/context-engineering) desde un servidor MCP | `skills/list`, `skills/get`; los archivos se leen con `resources/read` (URI recomendada `skill://nombre/SKILL.md`) |
+| **Events** (`io.modelcontextprotocol/events`) | <Badge tone="preview">Beta</Badge> | Reaccionar a algo que pasa en un sistema externo (correo nuevo, push a un repo, incidente) sin un usuario presente | `events/list`, y tres modos de entrega: `events/poll`, `events/stream` y `events/subscribe` (webhook) |
+| **Server Cards** (SEP-2127) | <Badge tone="preview">Beta</Badge> | Descubrir un servidor remoto **antes de conectarse**: identidad, endpoints de transporte y versiones de protocolo que soporta | Documento estático en `<streamable-http-url>/server-card`; a nivel de dominio se enlaza desde un **AI Catalog** en `/.well-known/ai-catalog.json` |
+| **File uploads** (`io.modelcontextprotocol/files`) | Experimental (borrador) | Subir y bajar archivos sin meterlos en el JSON-RPC | Argumentos marcados con `x-mcp-file`; el servidor responde `upload_required` y el cliente sube por HTTPS y reintenta |
+
+Algunos detalles que conviene conocer antes de adoptar una:
+
+- **Tasks o Events**: si esperas el resultado de una operación que tú mismo iniciaste, es Tasks; si quieres reaccionar a algo externo, es Events. El diseño de Tasks no cambió; lo nuevo es que figura como Beta con destino al núcleo.
+- **Events** requiere la revisión `2026-07-28` o posterior. `events/list` describe cada tipo de evento (`name`, `inputSchema`, `payloadSchema`, `delivery`). Ningún modo de entrega es obligatorio: `events/poll` no guarda estado por cliente, `events/stream` es una request de larga duración y `events/subscribe` registra un webhook que recibe POST firmados con HMAC (Standard Webhooks) y con TTL renovable. La entrega es *at-least-once*: usa el `eventId` para deduplicar y los cursores opacos para reanudar (`truncated: true` avisa que hubo huecos).
+- **Skills over MCP**: cada entrada trae el frontmatter completo y un **manifiesto** con URI, digest SHA-256 y tamaño de cada archivo. El host debe verificar tamaño y digest antes de cargar, no debe descargar archivos por adelantado, y la aprobación del usuario queda ligada al manifiesto: si un archivo cambia, se revoca. Límite recomendado: 512 archivos o 16 MiB por skill.
+- **Server Cards** excluye a propósito tools, resources, prompts y capacidades, porque son dinámicos y se listan en runtime. Si la card difiere de `server/discover`, gana `server/discover`. El AI Catalog en que se apoya es una especificación aparte (v0.9, candidata a 1.0) que también sirve para publicar Agent Cards de A2A.
+- **MCP Apps** ya no depende de un solo cliente: ChatGPT lo implementa (su Apps SDK es compatible con la spec de MCP Apps y deja `window.openai` solo para capacidades propias de ChatGPT), y la página oficial lista también a Claude, Claude Desktop, VS Code GitHub Copilot, Microsoft 365 Copilot, Goose y Postman, entre otros. **MCP-UI** queda como librería de cliente (`@mcp-ui/client`) para renderizar MCP Apps en tu propio host. Cómo se relaciona con AG-UI y A2UI está en [A2A](/guia/a2a).
+- **File uploads** se publicó como borrador en noviembre de 2026, sin implementación de referencia; sigue en la lista experimental junto con interceptores, variantes, anotaciones de tools y filesystems.
+
+<Callout type="warning" title="Una extensión nueva es una superficie nueva">
+El contenido de una skill y el payload de un evento son **entrada no confiable**, igual que la descripción de una tool: pueden traer prompt injection. En Skills, el campo `allowed-tools` requiere aprobación explícita por skill. Y no todos los clientes soportan todas las extensiones: revisa la [matriz de soporte por cliente](https://modelcontextprotocol.io/extensions/client-matrix) que mantiene la comunidad antes de depender de una.
+</Callout>
+
 ## Construir un servidor MCP en Python
 
 El SDK oficial de Python está en su **línea v2**, que implementa `2026-07-28` y sigue atendiendo clientes de la era 2025 desde el mismo endpoint. Ojo: en v2 la clase `FastMCP` pasó a llamarse **`MCPServer`** y la ruta de import antigua (`mcp.server.fastmcp`) ya no existe.
+
+| SDK | Última versión (al 20-12-2026) | Línea anterior | Novedades |
+|---|---|---|---|
+| **Python** | **v2.4.0** (18 de diciembre) | 1.x en mantenimiento (v1.30.0) | Soporte provisional de Agent Skills (`pip install "mcp[skills]"`), API pública de extensiones (provisional), nuevo cliente OAuth en `mcp.client.oauth`, middleware de cliente y servidor |
+| **TypeScript** | **v2.6.0** (17 de diciembre) | 1.x en v1.32.3 | Paquetes separados (`@modelcontextprotocol/server`, `/client`, `/core`, `/node`, `/express`…); Events, Tasks y Skills como **experimentales** |
+
+Ruby (octubre de 2026) y Swift (diciembre de 2026) pasaron a ser SDK **Tier 1**, con soporte de `2026-07-28` y conformidad completa. Lo marcado como provisional o experimental en un SDK puede cambiar entre versiones menores: fija la versión.
 
 ```python title="server.py"
 # pip install "mcp[cli]"   (SDK v2, Python 3.11+)
@@ -201,10 +257,30 @@ En la práctica empresarial, el servidor de autorización es tu IdP (Entra ID, O
 
 Además, todo **resultado** de una tool también es no confiable: un ticket o un correo puede contener *prompt injection*. Aplica el principio de mínimo privilegio y aprobación humana en acciones irreversibles ([Seguridad y gobernanza](/guia/seguridad-gobernanza)).
 
+### Avisos de seguridad en los SDK oficiales
+
+Las amenazas de la tabla no son teóricas. Entre fines de septiembre y mediados de octubre de 2026 los SDK oficiales de Python y TypeScript publicaron una serie de avisos de seguridad (GHSA), varios de severidad alta, y los fallos repiten casi punto por punto la lista de arriba:
+
+| Clase de fallo | Qué pasaba | Avisos |
+|---|---|---|
+| Servidor de autorización elegido por el servidor MCP | El cliente OAuth podía enviar credenciales a un authorization server indicado por el servidor | Python GHSA-qx49-fqc8-xw99 · TypeScript GHSA-6qxp-vccf-f47h |
+| Validación de audiencia | La autenticación bearer del servidor aceptaba tokens emitidos para otro servicio | Python GHSA-w4fh-qvv9-3v23 · TypeScript GHSA-rvq5-wwqv-78pq |
+| SSRF y redirecciones | El cliente descargaba URLs `$ref` elegidas por el servidor al validar resultados; los transportes seguían redirecciones cross-origin reenviando headers y cuerpos | Python GHSA-rwrf-2pqf-9j8j, GHSA-5h93-6whr-6q8j · TypeScript GHSA-6prh-2h8m-c8cw |
+| Aislamiento entre clientes | Mensajes de un cliente HTTP entregados a otro al compartir instancias; tasks experimentales no ligadas a la sesión | TypeScript GHSA-jm63-cq47-j5jp, GHSA-22jm-h49p-29qw |
+| Límites de recursos | Sesiones Streamable HTTP que nunca se liberaban; cuerpos HTTP y lotes JSON-RPC sin límite de tamaño; agotamiento de memoria | Python GHSA-84m7-p3x7-pcfv, GHSA-fmmv-w9g8-j3gc · TypeScript GHSA-46jr-4wx8-v453, GHSA-f897-62hf-6gxq |
+
+Qué hacer:
+
+- **Actualiza a la última versión de tu línea** (tabla de SDK más arriba) y revisa en cada aviso el campo de versiones corregidas: esta guía no las reproduce. Si sigues en una línea 1.x, comprueba aviso por aviso si te afecta y si hay parche para esa línea.
+- Suscríbete a los avisos de seguridad de los repositorios [python-sdk](https://github.com/modelcontextprotocol/python-sdk/security/advisories) y [typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories) y trata los SDK como cualquier dependencia crítica: versión fijada, actualización deliberada.
+- No delegues todo en el SDK: límites de tamaño de body, timeouts y validación de audiencia también se pueden aplicar en el gateway.
+
 ## Ecosistema: registry, gobernanza y servidores gestionados
 
-- **MCP Registry** <Badge tone="preview">preview</Badge>: catálogo oficial desde septiembre de 2025, aún en preview en octubre de 2026. Describe servidores con `server.json` y namespaces en DNS inverso, y publica una especificación OpenAPI para montar **registries privados** (útil para tu catálogo corporativo aprobado).
-- **Gobernanza**: MCP fue donado a la **Agentic AI Foundation** (anunciada el 9 de diciembre de 2025), junto con goose y AGENTS.md; entre los miembros platinum están AWS, Anthropic, Google, Microsoft y OpenAI. La spec tiene una política formal de deprecación con ventana mínima de 12 meses.
+- **MCP Registry** <Badge tone="preview">preview</Badge>: catálogo oficial desde septiembre de 2025, aún en preview en diciembre de 2026 y sin fecha de disponibilidad general; mientras tanto puede tener cambios incompatibles o reinicios de datos. Describe servidores con `server.json` y namespaces en DNS inverso. Está pensado para que lo consuman **agregadores y marketplaces**, no las apps host directamente, y no admite servidores privados: para tu catálogo corporativo aprobado, monta un **registry propio** que implemente su especificación OpenAPI.
+- **Gobernanza**: MCP fue donado a la **Agentic AI Foundation** (anunciada el 9 de diciembre de 2025), junto con goose y AGENTS.md; entre los miembros platinum están AWS, Anthropic, Google, Microsoft y OpenAI. Un año después la fundación pasó de 49 miembros fundadores a **310 organizaciones** y aloja **10 proyectos**: MCP, goose, AGENTS.md, A2A, agentgateway, Agent Router, Agent Skills, Open Responses, OpenEnv y OpenSandbox, con un ciclo de vida en tres etapas (Sandbox → Growth → Impact). La spec tiene una política formal de deprecación con ventana mínima de 12 meses.
+- **Adopción**: en su segundo aniversario (noviembre de 2026) el proyecto reportó más de 5.000 millones de descargas acumuladas de sus SDK y más de 700 millones en los últimos 30 días.
+- **Comercio**: ACP y UCP tienen un *binding* MCP para el checkout, y x402 y MPP permiten cobrar por llamada a una tool. El detalle está en [Comercio agéntico](/guia/comercio-agentico).
 - **Servidores gestionados**: AgentCore Gateway convierte APIs, Lambdas y OpenAPI en tools MCP; AgentCore Runtime aloja servidores MCP (puerto 8000, `/mcp`); Cloudflare permite servidores MCP remotos en Workers con OAuth; Microsoft Foundry expone **Toolboxes** tras un endpoint MCP gestionado.
 
 <Callout type="tip" title="Diseña tools para el modelo, no para tu API">
@@ -216,7 +292,9 @@ Un servidor MCP que expone 80 endpoints REST tal cual satura el contexto y confu
 - MCP estandariza agente ↔ herramientas/datos: **host → cliente (1:1) → servidor**, sobre JSON-RPC 2.0.
 - **stdio** para local, **Streamable HTTP** para remoto; HTTP+SSE está deprecado.
 - La spec **2026-07-28** es stateless: sin `initialize`, sin `Mcp-Session-Id`, con `server/discover`, **MRTR** y headers `Mcp-Method`/`Mcp-Name`.
-- Sampling, Roots y Logging están deprecados; Tasks y MCP Apps son extensiones.
+- Sampling, Roots y Logging están deprecados. Lo opcional vive en **extensiones** con etapas Experimental → Beta → Stable: MCP Apps es Stable; Tasks, Skills over MCP, Events y Server Cards están en Beta.
+- La próxima versión de la spec está programada para el **30 de marzo de 2027**; desde ahí, una cada seis meses.
+- Mantén los SDK al día: los avisos de seguridad de 2026 repiten las amenazas conocidas (audiencia, SSRF, aislamiento, límites).
 - Autorización OAuth 2.1: **PRM**, **PKCE**, **RFC 8707**, validación de audiencia, **CIMD**, sin token passthrough.
 - Trata descripciones y resultados de tools como **no confiables**.
 

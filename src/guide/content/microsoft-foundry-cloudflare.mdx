@@ -1,11 +1,15 @@
-AWS y Google no son las únicas opciones serias para operar agentes. **Microsoft Foundry** es el camino natural si tu empresa vive en Microsoft 365, Entra ID y Azure: los agentes se publican en Teams y Copilot con la identidad corporativa ya resuelta. **Cloudflare** juega otro partido: agentes con estado que corren en el **edge**, cerca del usuario, con un modelo de costos y latencia muy distinto al de un runtime regional. Este artículo cubre ambos y termina con una **comparativa multinube** y una guía de decisión, con el estado a octubre de 2026.
+AWS y Google no son las únicas opciones serias para operar agentes. **Microsoft Foundry** es el camino natural si tu empresa vive en Microsoft 365, Entra ID y Azure: los agentes se publican en Teams y Copilot con la identidad corporativa ya resuelta. **Cloudflare** juega otro partido: agentes con estado que corren en el **edge**, cerca del usuario, con un modelo de costos y latencia muy distinto al de un runtime regional. Este artículo cubre ambos y termina con una **comparativa multinube** y una guía de decisión, con el estado a octubre de 2026; la parte de Microsoft se revisó el 20 de diciembre de 2026, después de Ignite.
 
 ## Microsoft Foundry Agent Service
 
 **Microsoft Foundry** es el nuevo nombre de Azure AI Foundry desde Ignite (noviembre de 2025). Dentro de Foundry, **Foundry Agent Service** es la plataforma gestionada para construir, desplegar y escalar agentes con cualquier framework y cualquier modelo del catálogo. La nueva generación del servicio llegó a GA en marzo de 2026 y los *hosted agents* el 9 de julio de 2026. Para hacerlo paso a paso, sigue la [sección Azure](/azure).
 
 <Callout type="info" title="Si vienes de material anterior de Azure AI Foundry">
-El servicio actual es **Agents v2 sobre la Responses API**: donde antes había Threads, Messages, Runs y Assistants ahora hay **Conversations, Items, Responses y Agent Versions**, y el SDK es `azure-ai-projects` 2.x (incompatible con 1.x). La Assistants API se retiró el 26-08-2026, los roles `Azure AI User/Owner/…` pasaron a llamarse **`Foundry User`, `Foundry Owner`, `Foundry Account Owner` y `Foundry Project Manager`** (más el nuevo `Foundry Agent Consumer`), y los Workflows visuales del portal se retiran el 01-12-2026.
+El servicio actual es **Agents v2 sobre la Responses API**: donde antes había Threads, Messages, Runs y Assistants ahora hay **Conversations, Items, Responses y Agent Versions**, y el SDK es `azure-ai-projects` 2.x (incompatible con 1.x). La Assistants API se retiró el 26-08-2026, los roles `Azure AI User/Owner/…` pasaron a llamarse **`Foundry User`, `Foundry Owner`, `Foundry Account Owner` y `Foundry Project Manager`** (más el nuevo `Foundry Agent Consumer`), y los Workflows visuales del portal ya están retirados (su API responde `410 Gone`).
+</Callout>
+
+<Callout type="info" title="Lo que cambió entre noviembre y diciembre de 2026">
+**Foundry Control Plane** ahora se llama **Microsoft Foundry governance** y vive en la sección *Manage* del portal (Fleet, Cost, Operations, Compliance; preview). **Azure AI Gateway** dejó de ser un nivel de API Management: es un producto independiente, GA desde el 17-11-2026. Llegaron los modelos `gpt-6.2-sol` y `gpt-6.2-astra`, se retiró la familia `o*` y el registro de *external agents* pasó a GA. Varios estados siguen contradiciéndose entre páginas oficiales: ante la duda, manda la documentación del día.
 </Callout>
 
 ### Tipos de agente
@@ -16,11 +20,11 @@ Foundry cubre todo el espectro entre "declarativo" y "código completo":
 |---|---|---|---|
 | Qué defines | Instrucciones, modelo y tools (portal, SDK, REST o `azd`) | Tu código como contenedor o `.zip` | La definición vive en tu app; cada llamada arma el agente |
 | Código de runtime | Ninguno | Tu lógica de agente | Tu app |
-| Frameworks | — (opcional: *Copilot harness*, preview) | Agent Framework, LangGraph, OpenAI Agents SDK, Anthropic/Claude Agent SDK, Copilot SDK, propio | Cualquiera |
-| Cómputo | Totalmente gestionado | Sandbox gestionado por sesión (0,5–2 vCPU) | El tuyo |
+| Frameworks | — (opcional: *Copilot harness*, preview) | Agent Framework, LangGraph, OpenAI Agents SDK, Claude Agent SDK, Copilot SDK, propio | Cualquiera |
+| Cómputo | Totalmente gestionado | Sandbox gestionado por sesión (0,25–16 vCPU) | El tuyo |
 | Ideal para | Empezar rápido, agentes internos sin orquestación propia | Orquestación propia, multiagente, webhooks, AG-UI | Agentes que ya corren en otro sitio y solo quieren modelos y tools de Foundry |
 
-Hay además **voice-based prompt agents** <Badge tone="preview">Preview</Badge> para conversaciones de voz en tiempo real sobre Voice Live.
+Hay además **voice agents** (prompt agents de voz) para conversaciones en tiempo real sobre Voice Live. El *overview* del servicio los da como GA y la tabla de GA todavía los marca en preview: a confirmar en la documentación antes de comprometer una fecha.
 
 Los **hosted agents** son los comparables con AgentCore Runtime y Agent Runtime: cada sesión corre en un **sandbox aislado por VM** con `$HOME` y `/files` persistentes, escala a cero tras un *idle timeout* configurable (2 a 240 minutos, 15 por defecto) y restaura el estado al volver. Las sesiones inactivas se eliminan tras 30 días. Cada versión es **inmutable** y el endpoint sirve el 100% del tráfico a una sola versión (no hay *traffic splitting*).
 
@@ -34,7 +38,7 @@ Es la misma idea que AgentCore Gateway o Agent Gateway: **un punto único para l
 
 - **Entra Agent ID** <Badge tone="ga">GA</Badge>: cada agente nuevo, sea prompt o hosted, recibe al crearse su propio *agent identity blueprint* y una **identidad Microsoft Entra dedicada** (la identidad compartida por proyecto queda para agentes *legacy*). Con usuario presente (p. ej. en Teams) admite **On-Behalf-Of** para actuar con los permisos delegados del usuario (la delegación para tools sigue en preview); en tareas autónomas usa su propia identidad. Esa identidad nace **sin permisos**: los accesos a recursos externos se asignan con RBAC, a mano.
 - **Red**: los prompt agents admiten red privada; los hosted agents soportan *bring-your-own VNet*, con cada sesión conectada a tu red virtual.
-- **Protocolos**: **Responses** (compatible OpenAI, con historial gestionado), **Invocations** (payload libre: webhooks, AG-UI, batch), Invocations sobre WebSocket (voz) y **A2A v1.0** <Badge tone="ga">GA</Badge> (v0.3 sigue en preview). El protocolo **Activity** se puentea automáticamente al publicar en Microsoft 365.
+- **Protocolos**: **Responses** (compatible OpenAI, con historial gestionado), **Invocations** (payload libre: webhooks, AG-UI, batch), Invocations sobre WebSocket (voz) y **A2A v1.0** <Badge tone="ga">GA</Badge> (v0.3 sigue en preview; en hosted agents, *A2A passthrough* está en preview). El protocolo **Activity** se puentea automáticamente al publicar en Microsoft 365.
 - **Publicación**: versionas el agente, obtienes un endpoint estable y lo distribuyes en **Microsoft Teams**, **Microsoft 365 Copilot** y el **Entra Agent Registry**.
 - **Seguridad**: guardrails contra contenido inseguro e inyección de prompts, incluida la inyección indirecta (XPIA). Son GA para modelos y <Badge tone="preview">Preview</Badge> para agentes; la moderación de llamadas y respuestas de tools no cubre todavía MCP ni function tools.
 
@@ -50,7 +54,7 @@ La documentación indica que Foundry **no aplica filtrado de contenido integrado
 
 ### Microsoft Agent Framework
 
-**Microsoft Agent Framework** es el sucesor de Semantic Kernel y AutoGen: **1.0 GA en .NET y Python el 3 de abril de 2026** (Go en preview; a noviembre, Python `agent-framework` 1.26.0 exige Python 3.11 o superior y el repositorio de AutoGen está archivado). Ofrece workflows en grafo con checkpointing y human-in-the-loop, orquestaciones secuenciales, concurrentes, *handoff*, *group chat* y Magentic-One, además de MCP y A2A. Es la opción "de casa" para hosted agents, aunque no la única:
+**Microsoft Agent Framework** es el sucesor de Semantic Kernel y AutoGen: **1.0 GA en .NET y Python el 3 de abril de 2026** (Go en preview; a diciembre, Python `agent-framework` va en la 1.29.0, exige Python 3.11 o superior, y el repositorio de AutoGen está archivado). Ofrece workflows en grafo con checkpointing y human-in-the-loop, orquestaciones secuenciales, concurrentes, *handoff*, *group chat* y Magentic-One, además de MCP y A2A. Es la opción "de casa" para hosted agents, aunque no la única:
 
 ```python title="agente_gastos.py"
 import asyncio
@@ -78,7 +82,11 @@ async def main():
 asyncio.run(main())
 ```
 
-Para desplegarlo como hosted agent se empaqueta con las librerías de protocolo de Foundry (Responses o Invocations; con Agent Framework, `ResponsesHostServer` del paquete beta `agent-framework-foundry-hosting`) y se publica con `azd` o el SDK; los samples oficiales están en el repositorio `microsoft-foundry/foundry-samples`.
+<Callout type="warning" title="Fija la versión: 1.26.1 y 1.26.2 fueron maliciosas">
+El 17-11-2026 se publicaron en PyPI, sin autorización, las versiones 1.26.1 y 1.26.2 de `agent-framework` con código que roba credenciales; ambas se retiraron y la 1.26.0 y anteriores no están afectadas. Si un entorno llegó a instalarlas, trátalo como comprometido: rota credenciales y reconstruye desde una imagen limpia. Los releases se reanudaron el 08-12-2026 (1.27.0).
+</Callout>
+
+Para desplegarlo como hosted agent se empaqueta con las librerías de protocolo de Foundry (Responses o Invocations; con Agent Framework, `ResponsesHostServer`, que desde la versión 1.28 se importa de `agent_framework.foundry` y llega en el paquete `agent-framework-foundry-hosting-responses`, en release candidate) y se publica con `azd` o el SDK; los samples oficiales están en el repositorio `microsoft-foundry/foundry-samples`.
 
 ## Cloudflare: agentes en el edge
 
@@ -154,11 +162,11 @@ Mismas necesidades, distintos nombres. Estado a octubre de 2026:
 | **Agente sin código** | AgentCore Harness | Managed Agents API (preview), Agent Studio | Prompt agents | — |
 | **Memoria / estado** | AgentCore Memory (corto y largo plazo) | Sessions + Memory Bank | Conversaciones, state store, tool de memoria | SQLite y estado del Durable Object |
 | **Gateway de herramientas** | AgentCore Gateway (MCP) | Agent Gateway (egress) | Toolbox (endpoint MCP) | MCP remoto en Workers |
-| **LLM gateway** | Gateway *inference targets*, o LiteLLM | Apigee, o LiteLLM | Endpoint de proyecto Foundry | AI Gateway |
+| **LLM gateway** | Gateway *inference targets*, o LiteLLM | Apigee, o LiteLLM | Azure AI Gateway (GA nov 2026), o el endpoint de proyecto Foundry | AI Gateway |
 | **Registro de agentes** | AWS Agent Registry | Agent Registry | Entra Agent Registry | Sin equivalente gestionado verificado |
 | **Guardrails** | Bedrock Guardrails (`ApplyGuardrail`), Policy (Cedar) | Model Armor, Semantic Governance | Guardrails de Foundry (incl. XPIA; para agentes, preview) | Sin equivalente verificado en esta guía; usa uno externo |
-| **RAG gestionado** | Knowledge Bases, Managed Knowledge Base | RAG Engine, Agent Search | Azure AI Search, file search | AI Search |
-| **A2A** | Runtime A2A (puerto 9000), Gateway passthrough | Registry con A2A v1.0 (GA); Runtime A2A (preview) | A2A v1.0 GA | No verificado |
+| **RAG gestionado** | Knowledge Bases, Managed Knowledge Base | RAG Engine, Agent Search | Foundry IQ (Azure AI Search), file search | AI Search |
+| **A2A** | Runtime A2A (puerto 9000), Gateway passthrough | Registry con A2A v1.0 (GA); Runtime A2A (preview) | A2A v1.0 GA (entrante en prompt agents; tool saliente GA) | No verificado |
 | **Identidad de agente** | AgentCore Identity (OAuth entrante/saliente) | Agent Identity (SPIFFE) | Entra Agent ID (+ OBO) | OAuth en Workers, Cloudflare Access |
 | **Claude** | Bedrock (perfiles `global.`/`us.`/`eu.`) | Model Garden | Foundry (alojado en Azure o Anthropic) | Vía AI Gateway (Bedrock, Anthropic) |
 

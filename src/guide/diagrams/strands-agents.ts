@@ -7,7 +7,7 @@ const json = (v: unknown) => JSON.stringify(v, null, 2)
  * ──────────────────────────────────────────────────────────────────────────── */
 
 const ORQUESTADOR = `from strands import Agent, tool
-from strands_tools import http_request
+from strands.vended_tools.http_request import http_request
 
 @tool
 def research_assistant(query: str) -> str:
@@ -164,7 +164,7 @@ export const strandsAgentsAsTools: IsoSpec = {
     { id: 'user', label: 'Analista comercial', at: [0, 0], shape: 'person', tone: 'user', icon: 'user', info: 'Pregunta: *"¿Qué factores externos explican la caída de ventas de electrónica en Chile en septiembre?"* y quiere un resumen para gerencia.' },
     { id: 'orch', label: 'Orquestador', sub: 'Agent(tools=[...])', at: [3.2, 0], shape: 'tall', tone: 'agent', icon: 'router', info: 'Un `Agent` cuyo `system_prompt` describe cómo derivar. Sus herramientas son funciones `@tool` que internamente crean y llaman a otros agentes.' },
     { id: 'model', label: 'Claude en Bedrock', sub: 'global.…sonnet-5-5', at: [3.2, -3.4], shape: 'sphere', tone: 'model', icon: 'brain', info: 'El proveedor por defecto de Strands es Amazon Bedrock. Cada agente puede usar un modelo distinto: el orquestador Sonnet, los especialistas Haiku, más barato.' },
-    { id: 'research', label: 'Investigador', sub: '@tool research_assistant', at: [6.8, -3.4], shape: 'tall', tone: 'agent', icon: 'search', scale: 0.85, info: 'Agente especialista con la herramienta comunitaria `http_request` (de `strands_tools`). Devuelve un resumen con enlaces.' },
+    { id: 'research', label: 'Investigador', sub: '@tool research_assistant', at: [6.8, -3.4], shape: 'tall', tone: 'agent', icon: 'search', scale: 0.85, info: 'Agente especialista con la herramienta `http_request` (de `strands.vended_tools`). Devuelve un resumen con enlaces.' },
     { id: 'data', label: 'Analista de datos', sub: '@tool sales_analyst', at: [6.8, 0], shape: 'tall', tone: 'agent', icon: 'chart', scale: 0.85, info: 'Especialista ilustrativo con acceso de solo lectura al data warehouse vía `MCPClient`. Consulta y resume: el orquestador recibe 5 viñetas, no filas.' },
     { id: 'writer', label: 'Redactor', sub: '@tool report_writer', at: [6.8, 3.4], shape: 'tall', tone: 'agent', icon: 'file', scale: 0.85, info: 'Especialista sin herramientas externas: transforma hallazgos en un resumen ejecutivo de máximo 200 palabras.' },
     { id: 'web', label: 'Fuentes web', sub: 'http_request', at: [10.2, -3.4], shape: 'cloud', tone: 'neutral', icon: 'globe', info: 'Noticias y datos públicos que el investigador consulta con `http_request`. Solo el investigador tiene esta herramienta.' },

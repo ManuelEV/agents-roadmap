@@ -296,3 +296,7 @@
 .mod-timeline .arrow {
   fill: var(--tone);
 }
+.mod-timeline .mark {
+  stroke: var(--c-error);
+  stroke-width: 2.5;
+}

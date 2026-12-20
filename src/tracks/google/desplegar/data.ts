@@ -30,7 +30,7 @@ export const TERM_DEPLOY: TermLine[] = [
   out('Copying agent source code...'),
   out('Copying agent source code complete.'),
   out('Initializing Vertex AI...'),
-  out(`Resolved requirements from andes_prod (google-adk[gcp,toolbox,a2a,eval,mcp]>=2.14,<3 …)`),
+  out(`Resolved requirements from andes_prod (google-adk[gcp,toolbox,a2a,eval,mcp]>=2.17,<3 …)`),
   dim('Reading .env file for environment variables...'),
   dim('Tracing: ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=false (no se capturan prompts ni respuestas en los spans)'),
   out('Creating AgentEngine...', 600),
@@ -98,7 +98,7 @@ async for event in app.async_stream_query(user_id="cus_7781", message="¿Dónde 
 remote_agent = client.agent_engines.create(
     agent=app,
     config={
-        "requirements": ["google-cloud-aiplatform[agent_engines,adk]", "google-adk[gcp,toolbox,a2a,mcp]>=2.14,<3"],
+        "requirements": ["google-cloud-aiplatform[agent_engines,adk]", "google-adk[gcp,toolbox,a2a,mcp]>=2.17,<3"],
         "staging_bucket": "${STAGING_BUCKET}",
         "display_name": "Andi · Operaciones",
         "identity_type": types.IdentityType.AGENT_IDENTITY,

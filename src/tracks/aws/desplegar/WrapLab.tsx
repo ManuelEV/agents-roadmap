@@ -57,7 +57,7 @@ function contractNodes(p: Proto): FlowNode[] {
   return [
     { id: 'client', x: 100, y: 80, w: 180, label: 'Quien invoca', sub: 'SigV4 u OAuth 2.0', tone: 'user', icon: User },
     { id: 'rt', x: 400, y: 80, w: 200, label: 'AgentCore Runtime', sub: 'enruta por sesión', tone: 'system', icon: Cloud },
-    { id: 'vm', x: 815, y: 80, w: 230, h: 64, label: 'Tu código en la microVM', sub: `0.0.0.0:${p.port} · ARM64`, tone: 'model', icon: Box, badge: p.label },
+    { id: 'vm', x: 815, y: 80, w: 230, h: 64, label: 'Tu código en la microVM', sub: `0.0.0.0:${p.port} · ARM64 (default)`, tone: 'model', icon: Box, badge: p.label },
     { id: 'ping', x: 815, y: 200, w: 230, label: 'GET /ping', sub: 'Healthy · HealthyBusy', tone: 'guard', icon: HeartPulse },
   ]
 }

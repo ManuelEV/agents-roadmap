@@ -21,7 +21,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 const matches = (p: Piece, f: Filter) =>
   f === 'todo' ||
   (f === 'ga' && p.status === 'ga') ||
-  (f === 'nuevo' && (p.status === 'preview' || p.status === 'pre1' || p.status === 'parcial')) ||
+  (f === 'nuevo' && (p.status === 'preview' || p.status === 'gated' || p.status === 'pre1' || p.status === 'parcial')) ||
   (f === 'cambio' && (!!p.renamed || p.status === 'mant' || p.status === 'retiro'))
 
 export function PieceMap() {

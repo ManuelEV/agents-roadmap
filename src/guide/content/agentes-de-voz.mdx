@@ -1,0 +1,161 @@
+Un **agente de voz** es el mismo agente de siempre (un modelo que decide, llama herramientas y responde) con dos diferencias que lo cambian todo: la persona **escucha** en vez de leer y **espera en silencio** mientras el agente piensa. En texto, unos segundos de espera pasan inadvertidos; en una llamada, se sienten como una línea cortada.
+
+El caso de este artículo: **Camila Rojas** llama a Andes Market para saber dónde está su pedido **4821**, y la atiende **Andi**, el agente que en las otras secciones responde por chat. Para un caso real en producción (DoorDash con Amazon Connect, Lex y Bedrock, con un objetivo de 2,5 s por respuesta), revisa [Atención al cliente](/guia/caso-atencion-cliente).
+
+## Qué cambia cuando el agente habla
+
+- **La latencia es el producto.** El tiempo entre que Camila deja de hablar y escucha la primera sílaba decide si la conversación se siente natural. Pipecat cita como referencia que "typical voice interactions complete in 500-800ms"; Vapi promete "sub-600ms response times". Son cifras de los propios proveedores: úsalas como orden de magnitud, no como garantía.
+- **Turnos e interrupciones.** Nadie aprieta "enviar". El sistema tiene que adivinar cuándo terminó la persona (sin cortarla en una pausa) y dejar de hablar cuando lo interrumpen (sin cortarse por una tos o un "ajá").
+- **No hay pantalla de respaldo.** Ni tablas, ni botones, ni enlaces: todo cabe en frases cortas y los datos largos se dictan.
+- **Los números y nombres fallan.** Un número de pedido, un RUT, una dirección o un código como `AX-88213-CL` suelen ser lo que peor se transcribe, y lo que más daño hace si se equivoca.
+- **La telefonía es otro mundo.** Trunks SIP, tonos DTMF, transferencias, contestadoras y llamadas salientes: piezas que un chat nunca necesitó.
+
+## Tres arquitecturas
+
+OpenAI describe tres caminos para construir un agente de voz: "a continuous conversation with a separate backend, a single voice model, or a pipeline you control stage by stage". Los mismos tres aparecen, con otros nombres, en el resto de los proveedores.
+
+<Steps>
+
+1. **Cascada (STT → LLM → TTS).** Tres piezas en serie: el reconocimiento de voz (STT) transcribe, un LLM con herramientas decide y la síntesis de voz (TTS) habla. OpenAI la sugiere "when each stage needs to be visible or replaceable". Microsoft advierte su costo: "can lead to increased engineering complexity and end-user perceived latency".
+2. **Speech-to-speech con un solo modelo.** "Use one model to interpret audio, decide what to do, and respond in speech": un modelo realtime escucha, llama herramientas y habla, sin texto intermedio.
+3. **Full-duplex con backend delegado.** "The live model handles the spoken interaction and delegates reasoning and tool use to a separate backend". El modelo de voz escucha y habla al mismo tiempo (*full duplex*) y otro agente razona: el tuyo o uno alojado por el proveedor. Es el patrón que marcan los lanzamientos de fines de 2026 (GPT-Live de OpenAI, Muse Realtime Voice de Meta).
+
+</Steps>
+
+Recorre la llamada de Camila en la cascada, etapa por etapa, con la interrupción incluida:
+
+<Diagram id="voz-cascada" />
+
+La misma llamada con un modelo speech-to-speech, y al final la variante full-duplex y la transferencia a una persona:
+
+<Diagram id="voz-s2s" />
+
+### Cómo se comparan
+
+Comparación cualitativa de esta guía; no hay una medición independiente que sirva para todos los casos.
+
+| | Cascada | Speech-to-speech | Full-duplex con backend |
+|---|---|---|---|
+| Latencia | Suma de etapas; exige streaming en cada una | Menos saltos: una sola sesión | Fluida en la voz; el backend puede tardar sin dejar la línea muda |
+| Control y observabilidad | Máximos: ves el texto de cada turno y cambias cada pieza | Menores: el audio sale sin texto intermedio que revisar | Altos en el backend; la voz es una caja negra |
+| Costo | Lo eliges pieza por pieza | Un solo precio, en tokens de audio o por minuto | Voz por minuto más el costo del agente de backend |
+| Herramientas | Las del LLM de texto que elijas, el más probado | Las del modelo realtime; prueba tus casos | Las de tu agente de siempre |
+| Calidad de voz | La del TTS que elijas; suena "leída" si el texto no se adapta | Entonación natural y reacción al tono del usuario | Natural |
+| Idiomas | Combinas STT y TTS con buen soporte de tu idioma | Los del modelo; verifica el tuyo | Los del modelo de voz |
+
+Las unidades de precio no se comparan a simple vista. Al 20-12-2026, `gpt-realtime-2.1` cobra el audio por tokens (US$32 / US$64 por millón, entrada / salida), igual que `gemini-live-1` (US$3,00 / US$12,00), mientras `gpt-live-1.2` cobra US$0,05 por minuto de audio activo y `gemini-live-duplex-1`, US$0,09 por minuto. Convierte todo a **costo por llamada resuelta** con tus duraciones reales.
+
+## Las piezas en diciembre de 2026
+
+### Modelos y APIs en tiempo real
+
+| Proveedor | Opciones | Estado (fecha) |
+|---|---|---|
+| **OpenAI** | Realtime API: `gpt-realtime-2.1`, `gpt-realtime-2.1-mini` (speech-to-speech con razonamiento y tools). Live API: `gpt-live-1.2` (full-duplex con backend delegado y video en vivo) | Realtime: interfaz GA. GPT-Live-1 GA el 10-09-2026; GPT-Live-1.2 el 18-12-2026 (video, 10 voces nuevas, `speech_eagerness`) |
+| **Google** (Gemini API) | `gemini-live-1` (más de 70 idiomas), `gemini-live-duplex-1` (full-duplex, optimizado para inglés), `gemini-4-live`; Live Interactions API por WebRTC y WebSocket | `gemini-live-1` GA desde el 16-12-2026; `gemini-live-duplex-1` en v1beta; `gemini-4-live` GA |
+| **Google** (plataforma cloud) | GA en su Live API: `gemini-3.8-live`, `gemini-live-2.5-flash-native-audio`, `gemini-transcribe-live-1` | `gemini-live-1` no figura ahí: a confirmar en la documentación |
+| **AWS** | Amazon Nova 2.5 Sonic (`amazon.nova-2-5-sonic`): tool use asíncrono, cambio de idioma a mitad de frase, detección de turno configurable | Lanzado el 05-10-2026, solo por `InvokeModelWithBidirectionalStream`. Precio e idiomas, a confirmar |
+| **Microsoft** | Voice Live API (compatible con los eventos de Azure OpenAI Realtime): `gpt-realtime-2.1`, `gpt-realtime-2.1-mini`, `microsoft-realtime-flash-1` y `phi4-mm-realtime` (estos dos en preview). Voice agents en Foundry Agent Service | Estado contradictorio (ver nota) |
+| **Meta** | Muse Realtime Voice: speech-to-speech que delega en un modelo Muse o en tu agente; integra LiveKit y Pipecat | Anunciado el 17-12-2026. Precio por minuto, a confirmar |
+| **xAI** | `grok-voice-3.0`, mayormente compatible con la Realtime API de OpenAI; admite SIP y MCP | Documentación sin fecha, consultada el 20-12-2026 |
+
+<Callout type="warning" title="Foundry: GA o preview, según la página">
+La documentación de Microsoft se contradice. La introducción de Foundry Agent Service dice "Voice agents are generally available, including WebRTC connections for the `realtime` protocol" (canales web, Teams Phone y Twilio; sesiones de hasta 60 minutos), mientras la tabla de disponibilidad general de Foundry sigue listando "Agents — Voice Live: Preview". Aun en la lectura GA, el SIP directo, las campañas de telefonía, `sub_protocol: "live"`, los subagentes inline y `post_call` siguen en preview. Confírmalo antes de comprometer un lanzamiento.
+</Callout>
+
+### Frameworks, transporte y piezas de la cascada
+
+| Pieza | Opciones | Estado (fecha) |
+|---|---|---|
+| **LiveKit Agents** | Agentes en Python o Node.js como participantes en tiempo real; detector de turno; telefonía SIP | `livekit-agents` 1.9.6 y `@livekit/agents` 1.12.1 (18-12-2026) |
+| **Pipecat** | Framework open source en Python (*frames* → *processors* → *pipeline*), más de 150 servicios; Pipecat Flows y Pipecat Cloud | `pipecat-ai` 1.19.0 (18-12-2026) |
+| **OpenAI Agents SDK** | `VoicePipeline` (STT → workflow → TTS) y `RealtimeAgent` / `RealtimeSession` | `openai-agents` 0.28.0 (18-12-2026), aún pre-1.0 |
+| **Strands Agents** | `BidiAgent` + `BidiNovaSonicModel` | Experimental (`strands.experimental.bidi`) |
+| **Plataformas administradas** | Vapi, Retell AI, Bland, Twilio ConversationRelay (Twilio hace STT y TTS; tu app intercambia texto), Telnyx AI Assistants | Consultadas el 20-12-2026 |
+| **Transporte** | **WebRTC** (navegador y apps), **WebSocket** (servidor; Twilio Media Streams), **SIP** (OpenAI, LiveKit, xAI) | Ver telefonía, abajo |
+| **STT** | `gpt-transcribe`, `gpt-live-transcribe`; `gemini-transcribe-live-1`; Deepgram Flux (con detección de turno) y Nova-3; ElevenLabs `scribe_v3_live`; AssemblyAI streaming (con `end_of_turn`); `voxtral-mini-transcribe-realtime-3-0` | Documentación sin fecha, consultada el 20-12-2026 |
+| **TTS** | ElevenLabs `eleven_v4`, `eleven_v4_turbo`, `eleven_v3_conversational`; Cartesia `sonic-3.6` (44 idiomas); `voxtral-mini-tts-3-0` | Ídem. OpenAI depreca `tts-1` y `gpt-4o-mini-tts` (06-01-2027) y `whisper-1` (26-02-2027) |
+
+Si vas a construir sobre la plataforma de un laboratorio, el detalle de la Realtime API, la Live API y el Agents SDK está en [OpenAI y Anthropic](/guia/openai-anthropic).
+
+### Telefonía
+
+Por teléfono, la llamada entra por un **trunk SIP**. Con OpenAI, tu backend recibe un webhook por cada llamada y la acepta, rechaza, transfiere (`/refer`) o cuelga (el paso 1 del segundo diagrama muestra los nombres); las llamadas **salientes** solo van por la Live API, con un máximo de 2 horas. LiveKit ofrece trunks entrantes y salientes, DTMF, transferencia fría (SIP REFER) y cálida, y detección de contestadora basada en LLM; sus números propios son solo de EE. UU., así que para un número chileno tendrás que conectar el trunk de otro proveedor. El formato de audio telefónico de OpenAI y Twilio está a confirmar en su documentación; xAI documenta G.711 μ-law y A-law.
+
+## Herramientas en una llamada
+
+Las herramientas funcionan igual que en texto (si necesitas repasar el mecanismo, está en el lab de [herramientas](/fundamentos/herramientas)). Lo que cambia es **qué pasa en la línea mientras corren**.
+
+- **Di algo antes de esperar.** Si `get_order_status` tarda, el silencio suena a falla. En el mismo turno en que pide la herramienta, el modelo emite una frase corta ("déjame revisar tu pedido 4821") que el TTS dice de inmediato y que, de paso, confirma el número.
+- **Usa herramientas asíncronas para lo lento.** Nova 2.5 Sonic y la Live API de Gemini documentan tool use asíncrono; en ADK, con `run_live` todas las tools corren en tareas de fondo (desde la 2.15.0, 19-11-2026); la API de Claude acepta, desde el 09-12-2026, responder una tool lenta con un `tool_result` de `status: "running"` y entregar el resultado después.
+- **Lee de vuelta los datos críticos.** Número de pedido, RUT, dirección o monto: el agente los repite y pide confirmación. Los códigos largos se dictan por grupos y se ofrece repetirlos. Nada que cambie algo (un `request_refund`, una nueva dirección) se ejecuta sin un "sí" explícito.
+- **Transfiere bien a una persona.** Define cuándo (lo pide la persona, hay frustración, el caso sale del alcance o requiere aprobación, como un reembolso sobre $50.000 CLP), avísalo y entrega a la ejecutiva un resumen para que Camila no repita todo. Es el *handoff* de [Patrones de diseño](/guia/patrones-de-diseno), con la transferencia SIP como mecanismo.
+
+<Callout type="tip" title="Escribe el prompt para el oído">
+Pide frases cortas, sin listas ni formato, números dichos como se dicen y una sola pregunta por turno. Un prompt pensado para chat produce respuestas que, leídas en voz alta, suenan a un formulario.
+</Callout>
+
+## Turnos, interrupciones y qué medir
+
+**Detectar el fin del turno** es el problema central. Hay dos enfoques, y las plataformas combinan ambos:
+
+- **VAD (por silencio).** Detecta si hay voz y corta tras una pausa. Simple y rápido, pero corta a quien se detiene a mitad de frase ("mi pedido es el… cuatro ocho dos uno"). En la Realtime API es `server_vad`.
+- **Fin de turno semántico.** Mira también las palabras para decidir si la idea está completa. En la Realtime API es `semantic_vad`, con un nivel de `eagerness` (low, medium, high o auto). LiveKit trae un modelo detector de turno (`v1` en LiveKit Inference, `v1-mini` en CPU local) y Pipecat, **Smart Turn v3**, que analiza los últimos 8 segundos tras la pausa del VAD en menos de 100 ms en CPU.
+
+Para las **interrupciones** (*barge-in*), el reto es el contrario: callarse cuando la persona interrumpe de verdad, pero no ante un "ajá". LiveKit lo describe así: "adaptive interruption handling can distinguish true interruptions from conversational backchanneling". Al cortar, el historial debe guardar **solo lo que la persona alcanzó a oír**, no la respuesta completa que el agente pensaba decir.
+
+### Qué medir
+
+| Métrica | Qué responde |
+|---|---|
+| **Tiempo al primer audio** | ¿Cuánto espera la persona desde que deja de hablar hasta oír algo? Mídelo por etapa (turno, STT, LLM, herramienta, TTS) para saber dónde se va el tiempo |
+| **Interrupciones** | ¿Se calla cuando lo interrumpen? ¿Se corta por ruido o asentimientos? ¿Corta a la persona en sus pausas? |
+| **Éxito de la tarea** | ¿Camila supo dónde estaba su pedido sin transferencia ni rellamada? ¿Cuántas llamadas terminan en una persona, y por qué? |
+| **Error en entidades** | De los números de pedido, RUT, direcciones y montos dichos, ¿cuántos llegaron bien a la herramienta? |
+
+El error de transcripción general dice poco: un STT puede acertar casi todas las palabras y fallar justo en el número de pedido. Mide el error **por entidad**. Para filtrar candidatos, Artificial Analysis publica un índice de speech-to-speech (visto el 20-12-2026: lideran Gemini Live Duplex 1, con 91, y Gemini Live 1 y Phonic 1.1, con 90; el menor tiempo al primer audio es el de Gemini 4 Live, 0,41 s), pero no reemplaza tus propias llamadas de prueba. Cómo armar evaluaciones y trazas está en [Evaluación y observabilidad](/guia/evaluacion-observabilidad); en voz, guarda además el audio y la transcripción de cada turno, con el consentimiento que corresponda.
+
+## Español y Latinoamérica
+
+El soporte de español existe, pero varía por pieza: Deepgram ofrece `flux-general-multi-v1.5` con español y Nova-3 con `es` y `es-419`; el detector de turno de LiveKit cubre 14 idiomas, español incluido; Muse Realtime Voice validó 11 idiomas, español incluido; para Nova 2 Sonic, AWS documenta `es-US` (voces lupe y carlos). En cambio, Gemini Live Duplex 1 está optimizado para inglés. Que un idioma figure en una lista no garantiza que entienda a Camila: **prueba con acentos locales reales, ruido de calle y la forma en que tus clientes dicen números, RUT y direcciones**.
+
+## Seguridad y cumplimiento
+
+Recomendaciones de esta guía, en términos generales; revisa con tu equipo legal lo que aplica en cada país.
+
+- **Di que es una IA.** El agente se presenta como asistente virtual al inicio ("soy Andi, el asistente virtual de Andes Market") y ofrece una persona cuando se la piden.
+- **Consentimiento de grabación.** Si guardas audio o transcripciones, avísalo al inicio y define cuánto tiempo los conservas.
+- **Datos personales en las transcripciones.** Traen nombres, RUT, direcciones y a veces datos de pago: enmascáralos antes de enviarlos a observabilidad y limita quién puede leerlos.
+- **Clonación de voz.** No clones la voz de una persona real sin su autorización explícita, ni uses una voz que haga creer que habla un humano.
+- **Acciones sensibles.** Una voz no autentica a nadie: antes de un reembolso o un cambio de dirección, verifica la identidad por otro medio y confirma la acción.
+
+## Cómo elegir
+
+Recomendación de esta guía, no de un proveedor:
+
+- **Cascada** si necesitas auditar cada turno en texto, elegir proveedor por etapa (el mejor STT para tu español, el LLM que ya usas) o tus herramientas son complejas y ya funcionan con un LLM de texto. Lo pagas en latencia: streaming en todas las etapas.
+- **Speech-to-speech** si mandan la naturalidad y la latencia, las herramientas son pocas y simples, y el modelo soporta bien tu idioma. Prueba mucho el tool calling.
+- **Full-duplex con backend delegado** si ya tienes un agente de texto que funciona y quieres sumarle voz sin reescribir su lógica.
+- **Empieza con un framework** (LiveKit Agents, Pipecat) o una plataforma administrada antes que con un pipeline propio: turnos, interrupciones y telefonía ya están resueltos ahí.
+
+Un agente de voz y uno de navegador comparten el mismo problema de fondo: actúan en un medio pensado para personas. Las diferencias están en [Agentes de navegador](/guia/agentes-de-navegador).
+
+<KeyPoints>
+
+- En voz, **la latencia es el producto**: mide el tiempo al primer audio por etapa y usa streaming en todas.
+- Tres arquitecturas: **cascada** (STT → LLM → TTS, máximo control), **speech-to-speech** (un modelo, menos saltos) y **full-duplex con backend delegado** (la voz conversa, otro agente razona).
+- Detectar el **fin del turno** combina VAD y señales semánticas; el **barge-in** debe cortar el audio y guardar solo lo que la persona oyó.
+- Mientras corre una herramienta, **di algo**; para lo lento, usa herramientas asíncronas.
+- Los **números y nombres** fallan: léelos de vuelta, confírmalos y mide el error por entidad.
+- Al 20-12-2026: `gemini-live-1` GA (16-12), GPT-Live-1.2 (18-12), Nova 2.5 Sonic (05-10); el estado de los voice agents de Foundry se contradice en la documentación de Microsoft.
+- Español: soporte desigual; prueba con acentos y números locales reales.
+
+</KeyPoints>
+
+## Siguientes pasos
+
+<Cards cols={3}>
+  <Card title="Atención al cliente" href="/guia/caso-atencion-cliente">Casos reales, incluida la voz de DoorDash sobre Amazon Bedrock.</Card>
+  <Card title="Evaluación y observabilidad" href="/guia/evaluacion-observabilidad">Cómo armar evaluaciones y trazas para un agente en producción.</Card>
+  <Card title="OpenAI y Anthropic" href="/guia/openai-anthropic">Realtime API, Live API, Agents SDK y la API de Claude en detalle.</Card>
+</Cards>

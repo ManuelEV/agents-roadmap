@@ -50,7 +50,9 @@ export default function Lesson() {
         <p>
           Bedrock tiene decenas de modelos; para un agente importan tres roles. El <strong>orquestador</strong> decide y redacta, los{' '}
           <strong>workers</strong> ejecutan tareas acotadas y un <strong>router</strong> barato clasifica antes de gastar. En la práctica el modelo principal
-          para agentes en AWS es Claude, y Amazon Nova cubre el extremo barato. La recomendación por rol es de esta guía, no una cita de AWS.
+          para agentes en AWS es Claude, y Amazon Nova cubre el extremo barato. Desde el 1-dic-2026 Amazon tiene además <strong>Ergo-1.0</strong>, un modelo
+          open-weight pensado para agentes (US$ 1 / 3 por 1M con perfil global): está en la tabla para que lo compares. La recomendación por rol es de esta guía, no
+          una cita de AWS.
         </p>
         <p>
           Dos cosas cambian la factura más que el precio de lista: cuántas veces se llama al modelo por pregunta y cuántos tokens de entrada se reenvían cada
@@ -59,8 +61,8 @@ export default function Lesson() {
         <ModelCostLab />
         <Callout tone="warn" title="Dos errores con el id del modelo">
           <p>
-            <strong>Usar el id base de un Claude 5.x.</strong> En <code>bedrock-runtime</code> no tienen endpoint in-region (salvo Opus 5.5 en Londres): se
-            invocan con perfil de inferencia, por ejemplo <code>global.anthropic.claude-sonnet-5-5</code>. Un perfil <code>global.</code> falla si un SCP
+            <strong>Usar el id base de un Claude 5.x.</strong> En <code>bedrock-runtime</code> casi no tienen endpoint in-region (el id base solo funciona en
+            Londres y, para Opus 5.5, también en Seúl): se invocan con perfil de inferencia, por ejemplo <code>global.anthropic.claude-sonnet-5-5</code>. Un perfil <code>global.</code> falla si un SCP
             bloquea cualquiera de sus regiones destino.
           </p>
           <p>
@@ -74,7 +76,7 @@ export default function Lesson() {
       <Section n={4} title="Lo que cambió de nombre o se retiró">
         <p>
           Casi todo lo de este mapa tiene menos de dos años, y en ese tiempo varios nombres cambiaron. Los nombres viejos siguen vivos en blogs, respuestas de
-          foros y paquetes instalados, así que conviene reconocerlos. Estos son los cinco que más confunden.
+          foros y paquetes instalados, así que conviene reconocerlos. Estos son los seis que más confunden.
         </p>
         <div className="table-wrap aws-mapa-renames">
           <table className="tbl">
@@ -102,7 +104,8 @@ export default function Lesson() {
         </div>
         <p>
           La línea de tiempo muestra el ritmo: AgentCore pasó de preview a GA en tres meses y desde entonces suma servicios casi cada mes. Úsala para ubicar la
-          fecha de un tutorial antes de seguirlo.
+          fecha de un tutorial antes de seguirlo. Llega hasta el 20-dic-2026 e incluye re:Invent 2026, donde casi todo lo nuevo salió en
+          preview.
         </p>
         <TimelineLab />
       </Section>
@@ -143,10 +146,11 @@ export default function Lesson() {
           </>,
           <>
             AgentCore es un conjunto de servicios. El núcleo, Runtime, Memory, Gateway, Identity y Observability, es GA desde oct-2025; Policy y Evaluations
-            desde mar-2026. Payments sigue en preview y Strands harness es pre-1.0.
+            desde mar-2026. Lo anunciado en re:Invent 2026 (Strands Box, Claude Managed Agents, IAM for agents, Greenlight, Bedrock Gateway) está en preview, y
+            Strands harness sigue pre-1.0.
           </>,
           <>
-            <strong>Bedrock Agents Classic</strong> está en mantenimiento desde el 30-jul-2026. Lo nuevo se construye con código sobre AgentCore o con
+            <strong>Bedrock Agents Classic</strong> está en mantenimiento y no acepta clientes nuevos desde el 30-jul-2026. Lo nuevo se construye con código sobre AgentCore o con
             AgentCore harness.
           </>,
           <>
@@ -175,6 +179,15 @@ export default function Lesson() {
           { label: 'Strands Agents · documentación', href: 'https://strandsagents.com/' },
           { label: 'Strands · proveedores de modelos', href: 'https://strandsagents.com/docs/user-guide/sdk/model-providers/' },
           { label: 'AWS Summit New York 2026 · anuncios', href: 'https://aws.amazon.com/blogs/aws/top-announcements-of-the-aws-summit-in-new-york-2026/' },
+          { label: 're:Invent 2026 · recap de AgentCore y Strands (14-dic-2026)', href: 'https://aws.amazon.com/blogs/machine-learning/reinvent-2026-recap-control-ai-costs-and-govern-agent-fleets-with-amazon-bedrock-agentcore-and-strands/' },
+          { label: 'Amazon Ergo-1.0 · model card (ids, precio, contexto)', href: 'https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html' },
+          { label: 'Claude Managed Agents for Amazon Bedrock (preview)', href: 'https://docs.aws.amazon.com/bedrock/latest/userguide/claude-managed-agents-bedrock.html' },
+          { label: 'IAM for agents', href: 'https://aws.amazon.com/iam/agents/' },
+          { label: 'AgentCore · regiones', href: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html' },
+          { label: 'AgentCore · precios', href: 'https://aws.amazon.com/bedrock/agentcore/pricing/' },
+          { label: 'Strands · changelog', href: 'https://strandsagents.com/changelog/' },
+          { label: 'Strands · vended tools', href: 'https://strandsagents.com/docs/user-guide/sdk/tools/vended-tools/' },
+          { label: 'Kiro · anuncio de GA (17-nov-2025)', href: 'https://kiro.dev/blog/general-availability/' },
         ]}
       />
     </>

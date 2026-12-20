@@ -1,13 +1,25 @@
 **LangGraph** es el runtime de orquestación de bajo nivel del ecosistema LangChain: modela un agente o un workflow como un **grafo de estado**, donde los nodos son funciones, las aristas definen el flujo y un **checkpointer** persiste el estado tras cada paso. Ese diseño le da tres capacidades que muchos frameworks agregan después: **ejecución durable**, **human-in-the-loop** de primera clase y **control explícito** de cada decisión. Es el framework de referencia cuando el flujo importa tanto como el modelo.
 
-## Estado del proyecto (octubre de 2026)
+## Estado del proyecto (diciembre de 2026)
 
 | Paquete | Versión | Rol |
 |---|---|---|
-| `langgraph` | **1.2.19** (30-10-2026) | Runtime de grafos: estado, nodos, aristas, checkpoints, interrupts, streaming |
-| `langchain` | **1.4.7** | API de alto nivel: `create_agent`, middleware, integraciones de modelos y herramientas |
+| `langgraph` | **1.3.5** (18-12-2026) | Runtime de grafos: estado, nodos, aristas, checkpoints, interrupts, streaming |
+| `langchain` | **1.7.0** (15-12-2026) | API de alto nivel: `create_agent`, middleware, integraciones de modelos y herramientas |
 | `langchain-aws` | 1.x | Integración con Amazon Bedrock (`ChatBedrockConverse`) |
-| LangGraph JS | `@langchain/langgraph` | Port en TypeScript con los mismos conceptos |
+| LangGraph JS | `@langchain/langgraph` **1.8.1** (14-12-2026) | Port en TypeScript con los mismos conceptos |
+| Deep Agents | `deepagents` 0.7.53 (14-12-2026) | Harness sobre LangChain y LangGraph: planificación, filesystem virtual, subagentes y memoria |
+
+**Python 3.11 o superior es obligatorio**: `langchain` dejó Python 3.10 en la 1.5.0 (11-11-2026) y `langgraph` en la 1.3.0 (08-12-2026). Los ejemplos de esta página siguen siendo válidos en 1.3.x.
+
+<Callout type="warning" title="Deprecaciones de diciembre de 2026">
+- **`step_timeout`** en `invoke()` y `stream()` quedó deprecado en `langgraph` 1.3.4 (16-12-2026).
+- El **streaming de eventos v3** (*v3 event streaming*) quedó deprecado en `langgraph` 1.3.3 (12-12-2026).
+- En el SDK de LangSmith Deployment, `client.threads.stream()` está deprecado (SDK 0.4.17), y la CLI 0.5.2 (15-12-2026) muestra un aviso de deprecación para `langgraph up`.
+- En `langchain` 1.7.0, el parámetro `transformers` de `create_agent` y `AgentMiddleware.transformers` están deprecados; se quitan en 2.0.0.
+
+Si tu código usa alguna de estas piezas, lee el changelog oficial antes de subir de versión.
+</Callout>
 
 Ojo con los nombres de producto: en octubre de 2025 **LangGraph Platform pasó a llamarse LangSmith Deployment** y **LangGraph Studio pasó a ser LangSmith Studio**. La librería open source sigue llamándose LangGraph; lo que cambió es la marca del servicio gestionado de despliegue y del IDE visual.
 
@@ -138,6 +150,10 @@ La **ejecución durable** va un paso más allá: el grafo puede sobrevivir reini
 Al reanudar, el nodo que llamó a `interrupt()` **vuelve a ejecutarse desde el principio**, y `interrupt()` devuelve el valor del `Command(resume=...)`. Todo lo que el nodo hace antes del interrupt se repite. Coloca los efectos laterales **después** del interrupt o en un nodo separado, y nunca envuelvas `interrupt()` en un `try/except` genérico.
 </Callout>
 
+Desde `langgraph` 1.2.20 (05-11-2026), cada `interrupt()` dentro de una tarea tiene su propio id, y existe un modo de ***strict resume*** que rechaza las respuestas dirigidas a un interrupt obsoleto (en el SDK: `strict_resume` en `runs.create`, `stream` y `wait`). Actívalo cuando una respuesta tardía no deba aplicarse a una pausa que ya no existe. El patrón `interrupt()` + `Command(resume=...)` no cambió.
+
+Si prefieres que la durabilidad la lleve un motor externo, Temporal declaró GA su integración con LangGraph el 30-10-2026; la comparación de motores está en [orquestación avanzada](/guia/orquestacion-avanzada).
+
 ## Multiagente: subgrafos y supervisor
 
 Un grafo compilado se puede usar como **nodo** de otro grafo (subgrafo). Cada subgrafo tiene su propio estado y lógica, y puede compartir claves con el padre o transformarlas en la frontera. Si el padre tiene checkpointer, se propaga a los subgrafos, así que un interrupt dentro de un subgrafo funciona igual.
@@ -213,13 +229,15 @@ agent = create_agent(
 )
 ```
 
-Hay middleware integrado para resumen de contexto, aprobación humana, detección de PII y límites de llamadas, entre otros; los nombres exactos más allá de `SummarizationMiddleware` y `HumanInTheLoopMiddleware` conviene revisarlos en la página de middleware integrado. Los parámetros de `SummarizationMiddleware` mostrados son ilustrativos.
+Hay middleware integrado para resumen de contexto, aprobación humana, detección de PII y límites de llamadas, entre otros. Las versiones de noviembre y diciembre de 2026 sumaron varios: `ModelRouterMiddleware` y `AutoModeMiddleware` (beta, exigen `classifier=`) y la opción `summarizer=` de `SummarizationMiddleware` en 1.5.0; `ToolSearchMiddleware` (beta) y `ModelFallbackMiddleware(fallback_on=...)` en 1.6.0; `PIIMiddleware(apply_to_output=True)` en 1.7.0. Los parámetros de `SummarizationMiddleware` mostrados en el ejemplo son ilustrativos: confírmalos en la página de middleware integrado.
+
+Cuando lo que buscas es un agente completo ya armado y no un loop que tú configuras, LangChain publica **Deep Agents** (`deepagents`, función `create_deep_agent`): un *harness* con planificación, filesystem virtual, subagentes y memoria, construido sobre LangChain y LangGraph. El paquete de Python sigue en 0.x. El panorama de harnesses está en [otros frameworks](/guia/otros-frameworks).
 
 ## Despliegue y observabilidad
 
 LangGraph corre en cualquier lugar donde corra Python o Node: un contenedor en ECS, Cloud Run o Kubernetes con Postgres como checkpointer. Las opciones gestionadas:
 
-- **LangSmith Deployment** (ex LangGraph Platform): servidor de agentes con persistencia, colas de tareas, cron, double-texting y API de threads. Opciones cloud, híbrida y self-hosted.
+- **LangSmith Deployment** (ex LangGraph Platform): servidor de agentes (la documentación lo llama **Agent Server**) con persistencia, colas de tareas, cron, double-texting y API de threads. Opciones cloud, híbrida y self-hosted. Su endpoint A2A soporta A2UI v1.0, y la eliminación de los endpoints v1 deprecados se movió al 15-02-2027.
 - **LangSmith Studio** (ex LangGraph Studio): IDE visual para ver el grafo, inspeccionar estado y probar interrupts.
 - **Runtimes agnósticos**: AgentCore Runtime en AWS, Agent Runtime en Google Cloud y hosted agents en Microsoft Foundry aceptan agentes LangGraph.
 - **Observabilidad**: LangSmith (nativo) o cualquier backend OpenTelemetry/Langfuse.
@@ -248,6 +266,7 @@ LangGraph corre en cualquier lugar donde corra Python o Node: un contenedor en E
 - `interrupt()` + `Command(resume=...)` es el mecanismo de aprobación humana; el nodo se re-ejecuta al reanudar.
 - Subgrafos y el patrón **supervisor** (agentes como herramientas) cubren el multiagente.
 - LangChain 1.x `create_agent` + **middleware** para agentes estándar; LangSmith Deployment/Studio son los nuevos nombres de la plataforma.
+- A diciembre de 2026: `langgraph` 1.3 y `langchain` 1.7 exigen **Python 3.11+**, y `step_timeout` y el streaming de eventos v3 están deprecados.
 - Con Bedrock: `ChatBedrockConverse` de `langchain-aws` y perfiles de inferencia.
 
 </KeyPoints>

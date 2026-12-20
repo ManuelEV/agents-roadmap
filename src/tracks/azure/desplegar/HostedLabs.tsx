@@ -13,7 +13,7 @@ import { CODE_INVOKE, CODE_INVOKE_REST, HOSTED_AGENT, HOSTED_MODEL, TERM_DEPLOY 
 /* ------------------------------------------------------------------------ */
 const PHASES = [
   { starts: 'az login', label: 'Login (az + azd)' },
-  { starts: 'azd ext install', label: 'Extensión de Foundry' },
+  { starts: 'curl -fsSL https://aka.ms/foundry-devpack', label: 'Foundry Dev Pack' },
   { starts: 'azd ai agent init', label: 'azure.yaml desde la plantilla' },
   { starts: 'azd provision', label: 'Infraestructura' },
   { starts: 'azd ai agent run', label: 'Prueba local (8088)' },
@@ -25,7 +25,7 @@ const PHASES = [
 /* Cada nodo aparece cuando el terminal ya imprimió su marcador. */
 const RES: (FlowNode & { marker: string })[] = [
   { id: 'code', x: 95, y: 70, w: 160, label: 'andes-ops/', sub: 'main.py · azure.yaml', tone: 'model', icon: FileCode, marker: 'Creado azure.yaml' },
-  { id: 'azd', x: 300, y: 70, w: 170, label: 'azd', sub: 'microsoft.foundry', tone: 'system', icon: TerminalIcon, marker: 'Extension installed' },
+  { id: 'azd', x: 300, y: 70, w: 170, label: 'azd', sub: 'Foundry Dev Pack', tone: 'system', icon: TerminalIcon, marker: 'Foundry Dev Pack instalado' },
   { id: 'acr', x: 520, y: 70, w: 190, label: 'Container Registry', sub: 'imagen del agente', tone: 'tool', icon: Package, marker: 'Azure Container Registry' },
   { id: 'agent', x: 790, y: 70, w: 200, h: 64, label: HOSTED_AGENT, sub: 'versión + endpoint', tone: 'model', icon: Bot, marker: 'nueva versión inmutable' },
   { id: 'proj', x: 115, y: 215, w: 200, label: 'Foundry account', sub: 'proyecto + identidad', tone: 'system', icon: Boxes, marker: 'Foundry account + proyecto' },

@@ -250,9 +250,11 @@ Dos estándares abiertos, ambos hoy bajo la Agentic AI Foundation (AAIF) de la L
 
 </Steps>
 
-El estándar se publicó como abierto en diciembre de 2025, tiene adopción en más de 70 plataformas y Anthropic lo donó a la AAIF el 22-10-2026. ADK y el Claude Agent SDK, entre otros, ya lo soportan.
+El estándar se publicó como abierto en diciembre de 2025 y Anthropic lo aportó a la AAIF, que lo anunció como proyecto el 22-10-2026. ADK y el Claude Agent SDK, entre otros, ya lo soportan. La especificación no lleva número de versión y su formato no cambió: `name` (obligatorio; 1 a 64 caracteres en minúsculas, números y guiones, igual al nombre de la carpeta), `description` (obligatoria; hasta 1024 caracteres) y los opcionales `license`, `compatibility`, `metadata` y `allowed-tools` (experimental). Recomienda un `SKILL.md` de menos de 500 líneas y un cuerpo de menos de 5.000 tokens; `skills-ref validate ./mi-skill` valida la carpeta.
 
-**AGENTS.md** es un "README para agentes": un Markdown libre en la raíz del repositorio (anidable en monorepos) con comandos de build y test, convenciones de estilo y reglas de seguridad. Más de 60.000 proyectos lo usan. Es contexto que se precarga, así que mantenlo corto y vigente: un AGENTS.md obsoleto es peor que ninguno.
+Lo nuevo es **cómo se distribuyen**. Con la extensión **Skills over MCP** (etapa Beta), un servidor MCP publica skills con `skills/list` y `skills/get`, y cada una trae un manifiesto con el digest SHA-256 y el tamaño de sus archivos, que el host verifica antes de cargarla; si un archivo cambia, la aprobación del usuario se revoca. Los SDK oficiales de Python (v2.4.0, soporte provisional) y TypeScript (v2.6.0, experimental) ya la incluyen. Una skill remota es contexto que no escribiste: trátala como entrada no confiable y aprueba `allowed-tools` skill por skill. El detalle está en [MCP](/guia/mcp).
+
+**AGENTS.md** es un "README para agentes": un Markdown libre en la raíz del repositorio (anidable en monorepos) con comandos de build y test, convenciones de estilo y reglas de seguridad. Más de 60.000 proyectos lo usan, no tiene versiones y lo leen, entre otros, Codex, Jules, Cursor, Gemini CLI, VS Code y el coding agent de GitHub Copilot. Es contexto que se precarga, así que mantenlo corto y vigente: un AGENTS.md obsoleto es peor que ninguno.
 
 ## Resumen de técnicas
 

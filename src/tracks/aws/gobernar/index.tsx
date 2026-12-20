@@ -53,6 +53,12 @@ export default function Lesson() {
           AgentCore no valida la relación entre un usuario y un <code>runtimeSessionId</code>: que Camila no pueda continuar la sesión de otra persona es tarea de
           tu backend. Y con credenciales del agente (M2M), para el sistema externo todo lo hizo «el agente»: la autorización fina queda en tu tool.
         </Callout>
+        <Callout tone="info" title="Nuevo en preview: IAM for agents">
+          Desde el 1-dic-2026 AWS IAM ofrece en preview <em>agent and workload identity</em>: una identidad verificable por agente, compatible con SPIFFE, encima
+          de su rol IAM. Se referencia en políticas con <code>aws:OriginIdentity/Subject</code> y <code>aws:OriginIdentity/Issuer</code>, y CloudTrail la registra
+          en <code>userIdentity.onBehalfOf</code>. Si creas el runtime o el gateway con un <em>workload identity template</em>, AgentCore no crea la workload
+          identity de AgentCore Identity para ese recurso; OAuth2, OBO y API keys siguen funcionando. Lo de esta sección sigue siendo el camino GA.
+        </Callout>
         <p className="small muted">
           Para sistemas que solo aceptan una clave existe <code>requires_api_key</code> en el mismo módulo. Pedir tokens cuesta $0.010 por cada 1.000, y nada si
           pasa por Runtime o Gateway (visto el 15-nov-2026).
@@ -65,6 +71,11 @@ export default function Lesson() {
           tool (cada equipo lo reimplementa). <strong>Policy in AgentCore</strong> lo saca de ambos: un <em>policy engine</em> adjunto al Gateway intercepta cada
           tool call y la evalúa contra políticas escritas en <strong>Cedar</strong> o en <strong>Dogwood</strong>, un superset de Cedar que la documentación ya
           recomienda y que añade condiciones temporales.
+        </p>
+        <p>
+          Desde el 1-dic-2026 una política también puede consultar <strong>guardrails de terceros</strong> (GA): Check Point, Netskope, Rubrik, SentinelOne y
+          Zscaler. El proveedor devuelve una detección y la política decide; si el check no responde, falla cerrado. En preview, <strong>AWS Greenlight</strong>{' '}
+          convierte políticas y procedimientos escritos en reglas deterministas y las despliega al Gateway.
         </p>
         <p>
           Una política nombra un principal (<code>AgentCore::OAuthUser</code> o <code>AgentCore::IamEntity</code>), una acción (el nombre de la tool en el Gateway,{' '}
@@ -119,7 +130,8 @@ export default function Lesson() {
         <Callout tone="danger" title="Puntos ciegos documentados">
           <p>
             <strong>Resultados de tools.</strong> Prompt Attack no evalúa <code>toolResult</code> ni las definiciones de tools: no detiene la inyección indirecta.
-            Para eso, Guardrails dentro de Policy en el Gateway.
+            Para eso, Guardrails dentro de Policy en el Gateway. Los <em>stateful guardrails</em> (API <code>InvokeGuardrailChecks</code>) sí revisan el historial
+            y los resultados de tools, pero desde el 29-nov-2026 son un preview cerrado, solo para clientes en allowlist.
           </p>
           <p>
             <strong>InvokeModel sin tags.</strong> Con esa API tienes que envolver el input del usuario en tags <code>amazon-bedrock-guardrails-guardContent</code>;
@@ -148,7 +160,7 @@ export default function Lesson() {
               <tr>
                 <th>Pieza</th>
                 <th>Cómo se obtiene</th>
-                <th>Precio (visto el 15-nov-2026)</th>
+                <th>Precio (visto el 20-dic-2026)</th>
               </tr>
             </thead>
             <tbody>
@@ -172,16 +184,21 @@ export default function Lesson() {
                 <td>
                   <code>agentcore add online-eval</code> (continuo, con muestreo); también on-demand y batch
                 </td>
-                <td>$2.40 / $12.00 por 1M de tokens de entrada / salida (batch: $1.80 / $9.00)</td>
+                <td>$0.50 por 1.000 <em>orchestration tasks</em> (una por evaluador y job) + $0.20 / $1.00 por 1M de tokens de entrada / salida; batch al mismo precio</td>
               </tr>
               <tr>
                 <td>Evaluadores custom</td>
                 <td>Un LLM con tu rúbrica o código en Lambda</td>
-                <td>$1.50 por 1.000 evaluaciones, más el uso del modelo</td>
+                <td>$0.50 por 1.000 orchestration tasks; el modelo se paga aparte</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <p className="small muted">
+          El esquema de precios de Evaluations cambió el 1-dic-2026 y sale de la página de precios; el AWS Price List publicado el 30-nov-2026 todavía mostraba el
+          anterior ($2.40 / $12.00). Las evaluaciones fallidas o reintentadas no se cobran. También desde el 1-dic-2026, Observability estima en preview el costo en
+          dólares por sesión, traza y span (Oregon, N. Virginia y Ohio).
+        </p>
         <Callout tone="info" title="Si las trazas no aparecen">
           Casi siempre es una de dos: falta CloudWatch Transaction Search (en la consola de CloudWatch: Application Signals (APM) → Transaction search → Enable
           Transaction Search) o no pasaron los ~10 minutos iniciales. Para seguir una conversación entera, propaga <code>session.id</code> como baggage de
@@ -232,6 +249,12 @@ export default function Lesson() {
           { label: 'AgentCore Observability · primeros pasos', href: `${AC}observability-get-started.html` },
           { label: 'AgentCore Evaluations', href: `${AC}evaluations.html` },
           { label: 'Precios de AgentCore', href: 'https://aws.amazon.com/bedrock/agentcore/pricing/' },
+          { label: 'IAM for agents', href: 'https://aws.amazon.com/iam/agents/' },
+          { label: 'AgentCore · agent and workload identity en Runtime (preview)', href: `${AC}runtime-agent-workload-identity.html` },
+          { label: 'What\'s New · guardrails de terceros en Policy (1-dic-2026)', href: 'https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-policy-3-p-guardrails/' },
+          { label: 'What\'s New · stateful guardrails en gated preview (29-nov-2026)', href: 'https://aws.amazon.com/about-aws/whats-new/2026/11/bedrock-guardrails-stateful-guardrails-preview/' },
+          { label: 'What\'s New · precios de Evaluations y cost visibility (1-dic-2026)', href: 'https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-agent-fleet-cost-visibility/' },
+          { label: 'AWS Greenlight', href: 'https://aws.amazon.com/greenlight' },
         ]}
       />
     </>

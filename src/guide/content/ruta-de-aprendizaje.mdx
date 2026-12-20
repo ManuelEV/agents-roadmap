@@ -1,10 +1,10 @@
-Esta ruta va **de los fundamentos a la orquestación multiagente en producción** en siete niveles. Está pensada para alguien con experiencia de desarrollo que quiere construir agentes en un entorno empresarial, y ordena los temas según dependen unos de otros: no tiene sentido diseñar un sistema multiagente sin saber evaluar un agente único, ni evaluar sin entender el loop.
+Esta ruta va **de los fundamentos a la orquestación multiagente en producción** en siete niveles, más un octavo optativo para agentes especializados (navegador, voz y código). Está pensada para alguien con experiencia de desarrollo que quiere construir agentes en un entorno empresarial, y ordena los temas según dependen unos de otros: no tiene sentido diseñar un sistema multiagente sin saber evaluar un agente único, ni evaluar sin entender el loop.
 
 <Callout type="tip" title="Cómo usarla">
 Cada nivel tiene **temas**, un **proyecto hito** y **criterios de salida** concretos. No avances hasta cumplir los criterios: son los que separan "lo vi en un tutorial" de "lo puedo operar en producción". Las semanas son orientativas para dedicación parcial (5–8 h/semana).
 </Callout>
 
-## Los siete niveles
+## Los niveles
 
 Selecciona un nivel para ver su detalle, los artículos de esta guía que lo cubren y recursos externos:
 
@@ -24,6 +24,7 @@ En lugar de siete proyectos sueltos, los hitos se encadenan en un **asistente de
 | Construiste agentes con un framework (p. ej. ADK) | Nivel 2 o 4 | Que tu loop tenga límites y validación de herramientas |
 | Tienes un agente con framework, AI gateway y modelo gestionado funcionando | Nivel 4 | MCP 2026-07-28, evals en CI y seguridad (nivel 5) |
 | Operas sistemas distribuidos y observabilidad | Nivel 5 acelerado | Evals de trayectoria, que no existen en el software clásico |
+| Necesitas que el agente use un portal web, el teléfono o tu repositorio | Nivel 7, después del 5 | Seguridad (nivel 5): páginas, audio y código ajeno son entrada no confiable |
 
 ## Cómo estudiar cada nivel
 
@@ -57,6 +58,7 @@ Para el camino AWS, el curso corto gratuito más directo es *Serverless Agentic 
 - Orden: **fundamentos → tools → RAG → workflows/framework → protocolos → producción → multiagente**.
 - Cada nivel termina con un proyecto **medido**: sin métricas no hay criterio de salida.
 - El proyecto integrador te obliga a evolucionar un sistema real, que es el verdadero trabajo en empresa.
-- Multiagente es el último nivel por una razón: multiplica costo (≈15× tokens vs. chat) y complejidad.
+- Multiagente es el último nivel obligatorio por una razón: multiplica costo (≈15× tokens vs. chat) y complejidad.
+- El nivel 7 es optativo: navegador, voz o código solo cuando no alcanza con una API o un servidor MCP.
 
 </KeyPoints>

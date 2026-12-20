@@ -7,16 +7,16 @@ import { PrivilegeLab } from './PrivilegeLab'
 import './lesson.css'
 
 const OWASP: [string, string, boolean][] = [
-  ['LLM01', 'Prompt Injection', true],
-  ['LLM02', 'Sensitive Information Disclosure', true],
-  ['LLM03', 'Supply Chain', false],
-  ['LLM04', 'Data and Model Poisoning', false],
-  ['LLM05', 'Improper Output Handling', true],
-  ['LLM06', 'Excessive Agency', true],
-  ['LLM07', 'System Prompt Leakage', false],
-  ['LLM08', 'Vector and Embedding Weaknesses', false],
-  ['LLM09', 'Misinformation', false],
-  ['LLM10', 'Unbounded Consumption', false],
+  ['LLM01:2026', 'Prompt Injection', true],
+  ['LLM02:2026', 'Sensitive Information Disclosure', true],
+  ['LLM03:2026', 'Excessive Agency', true],
+  ['LLM04:2026', 'Supply Chain', false],
+  ['LLM05:2026', 'Data and Model Poisoning', false],
+  ['LLM06:2026', 'Unbounded Consumption', false],
+  ['LLM07:2026', 'Misinformation', false],
+  ['LLM08:2026', 'Hidden Context Exposure', false],
+  ['LLM09:2026', 'Vector and Embedding Weaknesses', false],
+  ['LLM10:2026', 'Improper Output Handling', true],
 ]
 
 const GATE = `HIGH_RISK = {"emitir_reembolso", "enviar_correo_externo"}
@@ -44,7 +44,7 @@ export default function Lesson() {
         </p>
         <p>
           La <Term tip="Instrucciones que un atacante cuela en el texto que procesa el modelo para cambiar su comportamiento.">prompt injection</Term> es
-          el riesgo número uno del <strong>OWASP Top 10 for LLM Applications</strong> (2025). Puede ser <strong>directa</strong> (el usuario escribe
+          el riesgo número uno del <strong>OWASP Top 10 for LLM Applications</strong> (edición 2026, publicada en agosto de 2026). Puede ser <strong>directa</strong> (el usuario escribe
           "ignora tus instrucciones") o <strong>indirecta</strong>: viene escondida en un documento, una reseña, un correo o el resultado de una
           herramienta, y el usuario ni se entera.
         </p>
@@ -53,7 +53,7 @@ export default function Lesson() {
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Riesgo (OWASP LLM 2025)</th>
+                <th>Riesgo (OWASP LLM 2026)</th>
                 <th>En esta lección</th>
               </tr>
             </thead>
@@ -104,7 +104,7 @@ export default function Lesson() {
       <Section n={4} title="Mínimo privilegio y aprobación humana">
         <p>
           La pregunta no es solo "¿pueden engañar a mi agente?" sino "si lo engañan, ¿qué puede hacer?". OWASP lo llama{' '}
-          <strong>Excessive Agency</strong> (LLM06): más herramientas, permisos o autonomía de los necesarios. Dale a cada agente solo las herramientas de
+          <strong>Excessive Agency</strong> (LLM03:2026; era LLM06 en la edición 2025): más herramientas, permisos o autonomía de los necesarios. Dale a cada agente solo las herramientas de
           su rol, limitadas a los datos del usuario, y exige aprobación humana en lo irreversible.
         </p>
         <PrivilegeLab />

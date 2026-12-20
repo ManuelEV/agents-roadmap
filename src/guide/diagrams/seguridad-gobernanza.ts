@@ -212,7 +212,7 @@ None                                                      # sin credenciales en 
     },
     {
       title: '6 · Guardrail de salida',
-      body: 'La respuesta se revisa con `source="OUTPUT"`: PII, grounding y formato, antes de llegar al usuario o a otro sistema (OWASP LLM05: manejo inseguro de salidas). Si interviene por PII, `outputs` trae el texto **enmascarado**.',
+      body: 'La respuesta se revisa con `source="OUTPUT"`: PII, grounding y formato, antes de llegar al usuario o a otro sistema (OWASP LLM10:2026, manejo inseguro de salidas). Si interviene por PII, `outputs` trae el texto **enmascarado**.',
       flows: ['agent>gout', 'gout>user'],
       data: {
         title: 'ApplyGuardrail sobre la respuesta (forma simplificada)',

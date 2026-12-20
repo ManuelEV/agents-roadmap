@@ -167,6 +167,7 @@ La spec MCP `2026-07-28` ayuda directamente a este tipo de gateway: los headers 
 La frontera entre ambas familias se está borrando:
 
 - **LiteLLM**, **Kong**, **Portkey** y **Agent Router** nacieron como LLM gateways y hoy incluyen gateway MCP.
+- La **Agentic AI Foundation** (AAIF), que gobierna MCP y A2A, aloja también dos gateways entre sus 10 proyectos: **Agent Router**, que entró el 9 de septiembre de 2026 con mantenedores de Bloomberg, Nutanix, AMD, Tetrate y Netflix, y **agentgateway**.
 - **AgentCore Gateway** nació como tool gateway y desde mediados de 2026 acepta **inference targets** (modelos como destino), con fallback de modelo agregado en octubre de 2026.
 - **Google Agent Gateway** (GA junio de 2026) gobierna el tráfico de agentes y herramientas dentro de Gemini Enterprise Agent Platform, mientras **Apigee** sigue siendo la pieza de gestión de APIs, con conector `ApigeeLlm` en ADK.
 
@@ -181,7 +182,7 @@ La consecuencia práctica: puedes empezar con **un solo producto para ambos tipo
 | **Vercel AI Gateway** | LLM | SaaS | API compatible OpenAI/Anthropic, fallbacks, presupuestos, BYOK, sin recargo sobre el precio del proveedor |
 | **Kong AI Gateway** | LLM + MCP | OSS / enterprise | Plugins sobre Kong; `ai-mcp-proxy`, caché semántica; natural si ya usas Kong |
 | **Portkey** | LLM + MCP | SaaS / OSS (desde marzo de 2026) | Ruteo, guardrails y observabilidad; adquirida por Palo Alto Networks en 2026 (según fuentes secundarias) |
-| **Agent Router** (ex Envoy AI Gateway) | LLM + MCP | OSS en Kubernetes | Proyecto de la AAIF sobre Envoy; 22+ proveedores; rate limit por tokens |
+| **Agent Router** (ex Envoy AI Gateway) | LLM + MCP | OSS en Kubernetes | Proyecto de la AAIF desde el 9-9-2026; Envoy como data plane, interfaz compatible con OpenAI hacia los modelos y un solo router para tools MCP; v1.1 desde agosto de 2026; 22+ proveedores; rate limit por tokens |
 | **AWS Multi-Provider GenAI Gateway** | Arquitectura de referencia | Tu cuenta AWS | LiteLLM en ECS/EKS + ALB/WAF + RDS + Secrets Manager; Guardrails para cualquier proveedor |
 | **AgentCore Gateway** | Tools/MCP (+ inferencia) | Gestionado AWS | APIs/Lambda/OpenAPI/MCP → MCP; Identity; Policy con Cedar; inference targets |
 | **Docker MCP Gateway** | MCP | Local / autoalojado | `docker mcp gateway run`; cada servidor MCP en un contenedor aislado |

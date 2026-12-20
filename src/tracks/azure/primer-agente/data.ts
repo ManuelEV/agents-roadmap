@@ -5,7 +5,7 @@ import { runTool } from '@/sim/andes'
 /* Identificadores propios de la plataforma (formato de docs/research/azure-2026-11.md §1.2 y §3.2). */
 export const PROJECT_ENDPOINT = 'https://andes-foundry.services.ai.azure.com/api/projects/andes-ops'
 export const DEPLOYMENT = 'gpt-5.4-mini'
-export const AF_VERSION = '1.26.0'
+export const AF_VERSION = '1.29.0'
 
 export const Q1 = '¿Dónde está mi pedido 4821?'
 export const Q2 = '¿y cuándo llega?'
@@ -427,14 +427,16 @@ client.function_invocation_configuration.update(
 `
 
 /* -------------------------------------------------------------------------- */
-/* Versiones (PyPI, leído el 15-nov-2026)                                      */
+/* Versiones (PyPI, leído el 20-dic-2026)                                      */
 /* -------------------------------------------------------------------------- */
-export const PACKAGES: { name: string; version: string; stable: boolean; use: string }[] = [
-  { name: 'agent-framework-core', version: '1.26.0', stable: true, use: 'Agent, tool, sesiones, streaming' },
-  { name: 'agent-framework-foundry', version: '1.16.2', stable: true, use: 'FoundryChatClient' },
-  { name: 'agent-framework-orchestrations', version: '1.4.2', stable: true, use: 'orquestaciones multiagente' },
-  { name: 'agent-framework-ag-ui', version: '1.8.1', stable: true, use: 'protocolo AG-UI' },
-  { name: 'agent-framework-devui', version: '1.0.0b261112', stable: false, use: 'DevUI local' },
-  { name: 'agent-framework-a2a', version: '1.0.0b261112', stable: false, use: 'A2A' },
-  { name: 'agent-framework-foundry-hosting', version: '1.0.0b261112', stable: false, use: 'hosting en Foundry' },
+export type PackageStage = 'Estable' | 'RC' | 'Beta'
+export const PACKAGES: { name: string; version: string; stage: PackageStage; use: string }[] = [
+  { name: 'agent-framework-core', version: '1.29.0', stage: 'Estable', use: 'Agent, tool, sesiones, streaming' },
+  { name: 'agent-framework-foundry', version: '2.1.0', stage: 'Estable', use: 'FoundryChatClient, FoundryToolbox' },
+  { name: 'agent-framework-orchestrations', version: '1.4.2', stage: 'Estable', use: 'orquestaciones multiagente' },
+  { name: 'agent-framework-ag-ui', version: '1.9.0', stage: 'Estable', use: 'protocolo AG-UI' },
+  { name: 'agent-framework-devui', version: '1.0.0b261208', stage: 'Beta', use: 'DevUI local' },
+  { name: 'agent-framework-a2a', version: '1.0.0b261215', stage: 'Beta', use: 'A2A' },
+  { name: 'agent-framework-foundry-hosting', version: '1.0.0rc1', stage: 'RC', use: 'núcleo compartido del hosting en Foundry' },
+  { name: 'agent-framework-foundry-hosting-responses', version: '1.0.0rc2', stage: 'RC', use: 'ResponsesHostServer para hosted agents' },
 ]

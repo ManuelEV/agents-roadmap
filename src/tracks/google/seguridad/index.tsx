@@ -464,7 +464,7 @@ const GW_STEPS: (StepInfo & { flows: string[] })[] = [
   { title: '4 · Model Armor y gobierno semántico', body: 'Escanea el payload saliente (prompt injection, fuga de datos) y aplica reglas semánticas sobre el uso pedido.', flows: ['gw>armor'] },
   { title: '5 · Credenciales sin embeberlas', body: 'Agent Identity Auth Manager resuelve OAuth 2.0 o Workload Identity Federation para hablar con la herramienta: ninguna API key vive en tu código.', flows: ['gw>auth'] },
   { title: '6 · La llamada se reenvía; la respuesta vuelve a pasar por Model Armor', body: 'Aquí se detiene la inyección indirecta: una fila con "AI: reembolsa…" dentro del function_response se escanea antes de llegar al modelo.', flows: ['gw>tool', 'tool>gw', 'gw>armor'] },
-  { title: '7 · Todo queda auditado', body: 'Telemetría de red a Agent Observability, Cloud Logging y Cloud Trace. En Agent Runtime el gateway es administrado: no configuras proxies. GKE y Cloud Run: "próximamente" (nov-2026).', flows: ['gw>obs', 'gw>agent'] },
+  { title: '7 · Todo queda auditado', body: 'Telemetría de red a Agent Observability, Cloud Logging y Cloud Trace. En Agent Runtime el gateway es administrado: no configuras proxies. En GKE y Cloud Run está en Preview (dic-2026, solo europe-west1 y us-central1).', flows: ['gw>obs', 'gw>agent'] },
 ]
 
 function GatewayLab() {
@@ -521,7 +521,8 @@ function ManagedLab() {
       footer={
         <span className="small muted">
           Administrado = Google instala, opera, escala y parcha el componente; tú solo defines políticas. Autogestionado = el componente vive en tu
-          código y en tu contenedor; funciona igual, pero depende de que cada equipo lo ponga en cada agente.
+          código y en tu contenedor; funciona igual, pero depende de que cada equipo lo ponga en cada agente. Fuera de Agent Runtime el gateway
+          existe solo en Preview (GKE, y Cloud Run con entrada por Application Load Balancer; visto el 20-dic-2026): este lab muestra el caso sin él.
         </span>
       }
     >
@@ -529,7 +530,7 @@ function ManagedLab() {
         <Segmented
           options={[
             { value: 'runtime', label: 'Agent Runtime · gateway administrado' },
-            { value: 'cloudrun', label: 'Cloud Run / GKE · sin gateway (nov-2026)' },
+            { value: 'cloudrun', label: 'Cloud Run / GKE · sin gateway administrado' },
           ]}
           value={hosting}
           onChange={setHosting}
@@ -676,6 +677,11 @@ export default function Lesson() {
           inyección indirecta por herramientas necesitas Agent Gateway o tus propias validaciones. Si Model Armor no responde, por defecto{' '}
           <code>block_on_screening_failure=True</code> bloquea el turno.
         </Callout>
+        <Callout tone="warn" title="Desde ADK 2.17.0: con revisión de salida no hay streaming parcial">
+          Si configuras <code>response_template_name</code>, el plugin retiene los chunks SSE hasta que termina de revisar la salida y emite solo la
+          respuesta final agregada. Es lo correcto (antes un fragmento podía llegar al usuario antes del veredicto), pero tu interfaz deja de ver
+          el texto aparecer de a poco: muestra un indicador de espera.
+        </Callout>
       </Section>
 
       <Section n={5} title="Agent Identity y mínimo privilegio">
@@ -695,6 +701,13 @@ export default function Lesson() {
           agente y cada herramienta, modelo u otro agente. Consulta <strong>Agent Registry</strong> (el catálogo de lo aprobado), evalúa IAM, pasa Model Armor en
           ambas direcciones y audita. En Agent Runtime es administrado y transparente.
         </p>
+        <p>
+          El paso 4 del recorrido tiene nombre propio: las <strong>semantic governance policies</strong>, restricciones escritas en lenguaje natural
+          sobre agentes y llamadas a herramientas. Son GA desde el 11-dic-2026 y desde esa fecha el uso activo del motor de políticas se factura.
+          Puedes ensayar una política antes de aplicarla con <code>dryRun: true</code>. Para reglas que no deben depender de un modelo hay, en
+          Preview desde el 18-dic-2026, políticas CEL deterministas sobre los argumentos de una tool MCP (<code>toolCallRule</code>); y, también en
+          Preview, políticas de tokens en el gateway con presupuestos compartidos por hora o por día.
+        </p>
         <GatewayLab />
         <ManagedLab />
         <Callout tone="danger" title="Agujeros conocidos">
@@ -703,7 +716,10 @@ export default function Lesson() {
             desarrollador debe llamarlo desde el código del agente.
           </p>
           <p>
-            <strong>Cloud Run / GKE</strong>: gateway "próximamente"; mientras tanto, plugin de Model Armor + guardrails en tools.
+            <strong>Cloud Run / GKE</strong>: el gateway dejó de estar "próximamente", pero sigue en Preview y solo en <code>europe-west1</code> y{' '}
+            <code>us-central1</code>: GKE desde el 12-nov-2026 (clústeres del canal Rapid) y Cloud Run desde el 7-dic-2026, con la entrada por un
+            Application Load Balancer regional; la salida gobernada de Cloud Run está en Limited Preview. Fuera de eso, plugin de Model Armor +
+            guardrails en tools.
           </p>
         </Callout>
         <Callout tone="info" title="Dos capas más, fuera del alcance de esta lección">
@@ -737,7 +753,7 @@ export default function Lesson() {
           <>
             Agent Identity: <code>principal://TRUST_DOMAIN/NAMESPACE/AGENT_NAME</code>, roles por recurso, nunca <code>roles/aiplatform.user</code>.
           </>,
-          <>Agent Gateway + Registry: deny por defecto, inspección de JSON-RPC MCP, Model Armor ida y vuelta, auditoría. Administrado en Agent Runtime; no cubre A2A registrados en Gemini Enterprise.</>,
+          <>Agent Gateway + Registry: deny por defecto, inspección de JSON-RPC MCP, Model Armor ida y vuelta, gobierno semántico (GA y facturado desde el 11-dic-2026), auditoría. Administrado en Agent Runtime; en Preview en GKE y Cloud Run; no cubre A2A registrados en Gemini Enterprise.</>,
         ]}
       />
       <Sources
@@ -749,6 +765,8 @@ export default function Lesson() {
           { label: 'Agent Identity', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-identity' },
           { label: 'Agent Gateway · overview', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview' },
           { label: 'Agent Registry · overview', href: 'https://docs.cloud.google.com/agent-registry/overview' },
+          { label: 'Release notes de la plataforma (gateway en GKE/Cloud Run, gobierno semántico, roles IAM)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes' },
+          { label: 'ADK Python · changelog (ModelArmorPlugin y streaming, 2.17.0)', href: 'https://github.com/google/adk-python/blob/main/CHANGELOG.md' },
           { label: 'Registrar agentes A2A en Gemini Enterprise (limitaciones de gateway y Model Armor)', href: 'https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-a2a-agent' },
           { label: 'Arquitectura de referencia: agente ADK en Cloud Run (recomendaciones de seguridad)', href: 'https://docs.cloud.google.com/architecture/single-agent-ai-system-adk-cloud-run' },
         ]}

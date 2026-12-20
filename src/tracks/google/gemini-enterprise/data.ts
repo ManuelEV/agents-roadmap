@@ -7,7 +7,7 @@ export const APP_ID = 'andes-empleados_1762440100'
 export type RegScreen = 'apps' | 'agents-empty' | 'add' | 'auth' | 'configure' | 'created' | 'gallery'
 export type RegStep = StepInfo & { screen: RegScreen; focus?: string }
 
-/* Pasos exactos de la documentación (register-and-manage-an-adk-agent), nov-2026. */
+/* Pasos exactos de la documentación (register-and-manage-an-adk-agent), reverificados el 20-dic-2026: sin cambios desde nov-2026. */
 export const REG_STEPS: RegStep[] = [
   {
     title: 'Abre la app de Gemini Enterprise',
@@ -29,7 +29,7 @@ export const REG_STEPS: RegStep[] = [
   },
   {
     title: 'Authorizations (opcional)',
-    body: 'Si el agente debe actuar en nombre del usuario sobre recursos de Google Cloud (por ejemplo leer su Drive), aquí agregas un cliente OAuth: Authorization name, Client ID, Client secret, Token URI y Authorization URI. Andi usa su propia identidad y Toolbox, así que no lo necesita: Next.',
+    body: 'Si el agente debe actuar en nombre del usuario sobre recursos de Google Cloud (por ejemplo leer su Drive), aquí agregas un cliente OAuth: Authorization name, Client ID, Client secret, Token URI y Authorization URI. La guía aclara que la página puede quedar vacía si todas las tools protegidas usan Agent Identity auth manager. Andi usa su propia identidad y Toolbox, así que no lo necesita: Next.',
     screen: 'auth',
     focus: 'next',
   },

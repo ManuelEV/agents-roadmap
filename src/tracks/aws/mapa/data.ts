@@ -1,10 +1,15 @@
 import type { Tone } from '@/components/ui'
 import { runTool } from '@/sim/andes'
 
-/* Todo lo de este archivo sale de docs/research/aws-2026-11.md (§1, §2, §9, §10, §11).
+/* Todo lo de este archivo sale de docs/research/aws-2026-11.md (§1, §2, §9, §10, §11)
+   y del delta docs/research/delta-2026-12/aws.md (verificado el 20-dic-2026).
    Los identificadores de cuenta, ARN y nombres de target son de ejemplo, con el formato de la doc. */
 
+/** Fecha de los precios de Claude y Nova (AWS Price List). El delta de diciembre no los reabrió. */
 export const PRICE_DATE = '15-nov-2026'
+/** Fecha en que se reabrieron los hechos del delta (versiones, estados, precio de Ergo y de Web Search). */
+export const DELTA_DATE = '20-dic-2026'
+const WN = 'https://aws.amazon.com/about-aws/whats-new/'
 const AC = 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/'
 const BR = 'https://docs.aws.amazon.com/bedrock/latest/userguide/'
 
@@ -12,12 +17,13 @@ const BR = 'https://docs.aws.amazon.com/bedrock/latest/userguide/'
 /* Lab 1 · Mapa de piezas                                                      */
 /* -------------------------------------------------------------------------- */
 
-export type Status = 'ga' | 'disp' | 'parcial' | 'preview' | 'pre1' | 'mant' | 'retiro'
+export type Status = 'ga' | 'disp' | 'parcial' | 'preview' | 'gated' | 'pre1' | 'mant' | 'retiro'
 export const STATUS: Record<Status, { label: string; tone: Tone }> = {
   ga: { label: 'GA', tone: 'ok' },
   disp: { label: 'Disponible', tone: 'ok' },
   parcial: { label: 'GA parcial', tone: 'guard' },
   preview: { label: 'Preview', tone: 'guard' },
+  gated: { label: 'Gated preview', tone: 'guard' },
   pre1: { label: 'pre-1.0', tone: 'guard' },
   mant: { label: 'Mantenimiento', tone: 'error' },
   retiro: { label: 'En retirada', tone: 'error' },
@@ -55,12 +61,12 @@ export const PIECES: Piece[] = [
     name: 'Strands Agents SDK',
     tone: 'model',
     status: 'ga',
-    when: 'Open source desde el 16-may-2025 · 1.0 el 15-jul-2025 · Python 1.65.0 y TypeScript 1.25.0 (13-nov-2026)',
+    when: 'Open source desde el 16-may-2025 · 1.0 el 15-jul-2025 · Python 1.70.0 y TypeScript 1.29.0 (15-dic-2026) · SDK para Rust 0.1.0 en developer preview (1-dic-2026)',
     formerly: 'la doc lo presenta ahora como Strands Harness SDK',
     renamed: true,
-    what: 'SDK open source y model-driven para escribir agentes en Python o TypeScript.',
+    what: 'SDK open source y model-driven para escribir agentes en Python o TypeScript (y en Rust, en developer preview).',
     detail:
-      'Tú declaras modelo, prompt y herramientas (@tool); el modelo decide el siguiente paso. El paquete sigue llamándose strands-agents y el repo es strands-agents/harness-sdk. Habla con Bedrock por defecto, pero tiene proveedores para Anthropic, OpenAI, Gemini, Ollama y otros.',
+      'Tú declaras modelo, prompt y herramientas (@tool); el modelo decide el siguiente paso. El paquete sigue llamándose strands-agents y el repo es strands-agents/harness-sdk. Habla con Bedrock por defecto, pero tiene proveedores para Anthropic, OpenAI, Gemini, Ollama y otros. La 1.70.0 deprecó los conversation managers y los session managers basados en repositorio: se eliminan en la v2.0.0.',
     doc: 'https://strandsagents.com/',
     lesson: 'primer-agente',
   },
@@ -70,9 +76,9 @@ export const PIECES: Piece[] = [
     name: 'Strands harness',
     tone: 'model',
     status: 'pre1',
-    when: 'strands-harness 0.4.0 (12-nov-2026) · CLI @strands-agents/cli 0.3.0',
+    when: 'strands-harness 0.8.0 (15-dic-2026) · CLI @strands-agents/cli 0.7.1 (16-dic-2026)',
     what: 'Un agente ya ensamblado sobre el SDK, con su CLI strands.',
-    detail: 'Es pre-1.0: sirve para explorar, no para fijar una API en producción. No lo confundas con AgentCore harness, que es un servicio gestionado de AWS.',
+    detail: 'Es pre-1.0: sirve para explorar, no para fijar una API en producción. Desde la 0.5.0 (23-nov-2026) su modelo por defecto es Claude Opus 5.5 en Bedrock. No lo confundas con AgentCore harness, que es un servicio gestionado de AWS.',
     doc: 'https://strandsagents.com/docs/user-guide/harness/quickstart/',
   },
   {
@@ -81,7 +87,7 @@ export const PIECES: Piece[] = [
     name: 'Strands Evals',
     tone: 'system',
     status: 'ga',
-    when: 'strands-agents-evals 1.9.0 (4-nov-2026)',
+    when: 'strands-agents-evals 1.14.0 (16-dic-2026)',
     what: 'Casos, evaluadores y experimentos para medir un agente desde Python.',
     detail: 'Defines Case y Experiment, eliges evaluadores y corres run_evaluations. Por defecto el juez es Claude en Bedrock.',
     doc: 'https://strandsagents.com/docs/user-guide/evals-sdk/quickstart/',
@@ -91,12 +97,26 @@ export const PIECES: Piece[] = [
     layer: 'framework',
     name: 'strands-agents-tools',
     tone: 'tool',
-    status: 'pre1',
-    when: '0.9.0 (4-nov-2026)',
-    what: 'Herramientas comunitarias listas: calculator, file_read, http_request…',
-    detail: 'Se importan desde strands_tools. El quickstart nuevo usa además las vended tools del propio SDK (from strands.vended_tools import file_editor).',
-    doc: 'https://strandsagents.com/docs/user-guide/sdk/quickstart/python/',
-    lesson: 'primer-agente',
+    status: 'retiro',
+    when: '0.9.0 (4-nov-2026) · paquete deprecado; sin versión nueva al 20-dic-2026',
+    formerly: 'reemplazado por las vended tools del SDK (strands.vended_tools)',
+    renamed: true,
+    what: 'El paquete de herramientas comunitarias (módulo strands_tools). Está deprecado.',
+    detail:
+      'Desde la 0.9.0 los imports from strands_tools import … lanzan error; las versiones anteriores funcionan, pero sin actualizaciones. Las herramientas viven ahora en el SDK: from strands.vended_tools.http_request import http_request, y lo mismo para shell, edit y notebook.',
+    doc: 'https://strandsagents.com/docs/user-guide/sdk/tools/vended-tools/',
+  },
+  {
+    id: 'strands-box',
+    layer: 'framework',
+    name: 'Strands Box',
+    tone: 'guard',
+    status: 'preview',
+    when: 'Preview · Box v0.4.1 (10-dic-2026) · en AgentCore Runtime, preview desde el 1-dic-2026',
+    what: 'Sandbox open source que revisa cada ruta de archivo, comando, petición HTTP y tool call MCP del agente contra una política Dogwood.',
+    detail:
+      'Corre en macOS (Apple silicon) y Linux (ARM64 y x86-64). En Runtime, el agente corre en un sandbox dentro de la microVM y lo permitido sale por un Box gateway que inyecta credenciales desde Identity. Plantilla del CLI: agent-python-strands-box-container.',
+    doc: 'https://strandsagents.com/box/',
   },
 
   /* --- AgentCore --- */
@@ -106,10 +126,10 @@ export const PIECES: Piece[] = [
     name: 'Runtime',
     tone: 'system',
     status: 'ga',
-    when: 'Preview jul-2025 · GA oct-2025 · platform version V2 y compute type Instances en 2026',
+    when: 'Preview jul-2025 · GA oct-2025 · platform version V2 y compute type Instances en 2026 · x86_64 en V2 (29-nov-2026) · V2 por defecto para runtimes nuevos (dic-2026)',
     what: 'Hosting serverless de agentes y herramientas, con cada sesión aislada en su propia microVM.',
     detail:
-      'Habla cuatro protocolos: HTTP, MCP, A2A y AG-UI. Una sesión vive hasta 8 horas y se apaga tras 15 minutos sin actividad. Hospeda Strands, pero también LangGraph, CrewAI, LlamaIndex, Google ADK y OpenAI Agents SDK.',
+      'Habla cuatro protocolos: HTTP, MCP, A2A y AG-UI. Una sesión vive hasta 8 horas y se apaga tras 15 minutos sin actividad. Hospeda Strands, pero también LangGraph, CrewAI, LlamaIndex, Google ADK y OpenAI Agents SDK. Los runtimes nuevos usan platform version V2 (salvo en GovCloud); ARM64 es la arquitectura por defecto y x86_64 se elige al crear, solo en V2.',
     doc: `${AC}agents-tools-runtime.html`,
     lesson: 'desplegar',
   },
@@ -119,10 +139,10 @@ export const PIECES: Piece[] = [
     name: 'Harness',
     tone: 'model',
     status: 'ga',
-    when: 'Preview abr-2026 · GA anunciada en AWS Summit New York (17-jun-2026); las release notes la listan en julio',
+    when: 'Preview abr-2026 · GA anunciada en AWS Summit New York (17-jun-2026); las release notes la listan en julio · Connections en preview (29-nov-2026)',
     what: 'Loop de agente gestionado: declaras modelo, prompt y herramientas, sin escribir el loop.',
     detail:
-      'CreateHarness / InvokeHarness. Corre dentro de Runtime y está «powered by Strands Agents». No deja elegir framework ni usar patrones graph/workflow; se puede exportar a código Strands.',
+      'CreateHarness / InvokeHarness. Corre dentro de Runtime y está «powered by Strands Agents». No deja elegir framework ni usar patrones graph/workflow; se puede exportar a código Strands. Connections (preview) deja adjuntar como tool un connector MCP de un catálogo de AWS con una credencial que configuró un administrador.',
     doc: `${AC}harness.html`,
   },
   {
@@ -131,7 +151,7 @@ export const PIECES: Piece[] = [
     name: 'Memory',
     tone: 'memory',
     status: 'ga',
-    when: 'GA oct-2025 · memoria episódica dic-2025 · TTL de registros y precio por consumo oct-2026',
+    when: 'GA oct-2025 · memoria episódica dic-2025 · TTL de registros y precio por consumo oct-2026 · retención de corto plazo hasta 10 años (17-nov-2026)',
     what: 'Memoria de corto plazo (eventos de la conversación) y de largo plazo (registros extraídos por estrategias).',
     detail: 'El corto plazo se guarda por actorId + sessionId. El largo plazo lo extrae un LLM de forma asíncrona con estrategias como SEMANTIC o USER_PREFERENCE.',
     doc: `${AC}memory.html`,
@@ -143,7 +163,7 @@ export const PIECES: Piece[] = [
     name: 'Gateway',
     tone: 'tool',
     status: 'ga',
-    when: 'GA oct-2025 · inference y HTTP targets en 2026 · model fallback y Step Functions oct-2026',
+    when: 'GA oct-2025 · inference y HTTP targets en 2026 · model fallback y Step Functions oct-2026 · cuota por defecto de 2.000 TPS (nov-2026)',
     what: 'Punto de entrada único a las herramientas: convierte APIs, Lambda y servicios en tools MCP.',
     detail: 'El Gateway es un servidor MCP. Agrega funciones Lambda, esquemas OpenAPI, modelos Smithy y servidores MCP remotos; además hace proxy HTTP hacia agentes A2A y enruta inferencia.',
     doc: `${AC}gateway.html`,
@@ -155,9 +175,9 @@ export const PIECES: Piece[] = [
     name: 'Identity',
     tone: 'guard',
     status: 'ga',
-    when: 'GA oct-2025 · OBO token exchange abr-2026 · Consent Portal sep-2026',
+    when: 'GA oct-2025 · OBO token exchange abr-2026 · Consent Portal sep-2026 · convive con «IAM for agents» (preview, dic-2026)',
     what: 'Identidad propia del agente (workload identity), OAuth entrante y saliente, API keys y token vault.',
-    detail: 'El agente nunca ve secretos de larga duración: pide credenciales al token vault. Soporta acceso delegado por el usuario (3LO) y autónomo (2LO).',
+    detail: 'El agente nunca ve secretos de larga duración: pide credenciales al token vault. Soporta acceso delegado por el usuario (3LO) y autónomo (2LO). Si creas el runtime o el gateway con un workload identity template de IAM (preview), AgentCore no crea esta workload identity; OAuth2, OBO y API keys siguen funcionando.',
     doc: `${AC}identity.html`,
     lesson: 'gobernar',
   },
@@ -167,9 +187,9 @@ export const PIECES: Piece[] = [
     name: 'Policy',
     tone: 'guard',
     status: 'ga',
-    when: 'Preview 2-dic-2025 · GA mar-2026 · Guardrails dentro de políticas en 2026',
+    when: 'Preview 2-dic-2025 · GA mar-2026 · Guardrails dentro de políticas en 2026 · guardrails de terceros GA (1-dic-2026)',
     what: 'Control determinista de cada llamada a herramienta, aplicado en el Gateway y fuera del código del agente.',
-    detail: 'Las políticas se escriben en Cedar o en Dogwood (compatible con Cedar; añade condiciones temporales). En modo ENFORCE todo está denegado salvo lo que una política permita.',
+    detail: 'Las políticas se escriben en Cedar o en Dogwood (compatible con Cedar; añade condiciones temporales). En modo ENFORCE todo está denegado salvo lo que una política permita. Una política puede consultar además guardrails de terceros (Check Point, Netskope, Rubrik, SentinelOne, Zscaler): si el check no responde, falla cerrado.',
     doc: `${AC}policy.html`,
     lesson: 'gobernar',
   },
@@ -179,9 +199,9 @@ export const PIECES: Piece[] = [
     name: 'Observability',
     tone: 'system',
     status: 'ga',
-    when: 'GA oct-2025',
+    when: 'GA oct-2025 · cost visibility en preview (1-dic-2026; Oregon, N. Virginia y Ohio)',
     what: 'Trazas, métricas y logs del agente en Amazon CloudWatch, en formato OpenTelemetry.',
-    detail: 'Los agentes desplegados con el CLI quedan instrumentados automáticamente. Sirve también para agentes que corren fuera de Runtime.',
+    detail: 'Los agentes desplegados con el CLI quedan instrumentados automáticamente. Sirve también para agentes que corren fuera de Runtime. Cost visibility (preview) estima el costo en dólares por sesión, traza y span.',
     doc: `${AC}observability.html`,
     lesson: 'gobernar',
   },
@@ -191,7 +211,7 @@ export const PIECES: Piece[] = [
     name: 'Evaluations',
     tone: 'system',
     status: 'ga',
-    when: 'Preview 2-dic-2025 · GA mar-2026 · batch GA en 2026 · dataset en preview',
+    when: 'Preview 2-dic-2025 · GA mar-2026 · batch GA en 2026 · dataset evaluation y dataset generation en public preview (nov-2026) · esquema de precios nuevo anunciado el 1-dic-2026',
     what: 'Evaluación de agentes sobre sus trazas: online, on-demand, batch y simulación.',
     detail: 'LLM-as-a-Judge con evaluadores integrados (Builtin.Helpfulness, Builtin.GoalSuccessRate…) o propios. Evalúa agentes dentro o fuera de Runtime.',
     doc: `${AC}evaluations.html`,
@@ -202,9 +222,9 @@ export const PIECES: Piece[] = [
     name: 'Optimization',
     tone: 'system',
     status: 'parcial',
-    when: 'Preview may-2026 · Recommendations y A/B testing GA en 2026 · Insights en preview',
+    when: 'Preview may-2026 · Recommendations y A/B testing GA en 2026 · Insights documentado en nov-2026 (Builtin.FailureAnalysis)',
     what: 'Recomendaciones generadas por IA sobre prompts y descripciones de herramientas, con A/B testing vía Gateway.',
-    detail: 'Guarda la configuración en configuration bundles versionados para comparar variantes con tráfico real.',
+    detail: 'Guarda la configuración en configuration bundles versionados para comparar variantes con tráfico real. Insights agrupa los fallos del tráfico en vivo con causa raíz y arreglo sugerido; hay que habilitar el Agent Insight Store por región.',
     doc: `${AC}optimization.html`,
   },
   {
@@ -213,10 +233,10 @@ export const PIECES: Piece[] = [
     name: 'Registry',
     tone: 'data',
     status: 'ga',
-    when: 'Preview abr-2026 · GA ago-2026',
+    when: 'Preview abr-2026 · GA ago-2026 · fleet view GA (1-dic-2026)',
     formerly: 'nombre completo: AWS Agent Registry',
     what: 'Catálogo gobernado de agentes, servidores MCP, herramientas, skills y recursos propios.',
-    detail: 'Búsqueda híbrida sobre lo que tu organización ya publicó, para no construir dos veces la misma herramienta.',
+    detail: 'Búsqueda híbrida sobre lo que tu organización ya publicó, para no construir dos veces la misma herramienta. Fleet view muestra todos los agentes de la organización (detecta los de Runtime, Gateway y Amazon EKS, entre otros) y permite poner uno en cuarentena: Runtime niega invocaciones nuevas y corta las sesiones vivas.',
     doc: `${AC}registry.html`,
   },
   {
@@ -247,9 +267,9 @@ export const PIECES: Piece[] = [
     name: 'Web Search',
     tone: 'tool',
     status: 'ga',
-    when: 'Web Search Tool (connector de Gateway) GA en 2026 · API InvokeWebSearch y connector Web Answer nuevos en nov-2026',
+    when: 'Web Search Tool (connector de Gateway) GA en 2026 · API InvokeWebSearch y connector Web Answer nuevos en nov-2026 · tramo gratis desde el 17-nov-2026 · Frankfurt y Singapur (dic-2026)',
     what: 'Búsqueda web gestionada, como connector del Gateway o como API directa.',
-    detail: 'Web Answer solo está en us-east-1. Es de lo más caro del catálogo para pruebas: US$ 7,00 por 1.000 consultas (visto el 15-nov-2026).',
+    detail: 'Web Answer solo está en us-east-1. Las primeras 5.000 consultas al mes son gratis por organización, compartidas entre el Web Search Tool y la API; después, US$ 7,00 por 1.000 consultas (visto el 20-dic-2026).',
     doc: `${AC}web-search-api.html`,
   },
   {
@@ -257,10 +277,11 @@ export const PIECES: Piece[] = [
     layer: 'agentcore',
     name: 'Payments',
     tone: 'tool',
-    status: 'preview',
-    when: 'Preview may-2026 · si ya es GA está por confirmar en la documentación',
-    what: 'Micropagos para agentes con los protocolos x402 y Machine Payments Protocol (MPP).',
-    detail: 'Usa wallets de Coinbase CDP y Stripe (Privy).',
+    status: 'disp',
+    when: 'Preview may-2026 · agentic commerce desde el 29-nov-2026 · la documentación ya no lo rotula preview (20-dic-2026), pero que sea GA está por confirmar',
+    what: 'Pagos para agentes: micropagos con x402 y Machine Payments Protocol (MPP), y cobro dentro de la conversación (agentic commerce).',
+    detail:
+      'Los micropagos usan wallets de Coinbase CDP y Stripe (Privy). En agentic commerce, el agente de compras del comercio cobra con Stripe, PayPal o Amazon Pay, en USD o EUR, y el comprador aprueba en un widget. Las APIs de agentic commerce no tienen cargo adicional de AgentCore.',
     doc: `${AC}payments.html`,
   },
   {
@@ -269,7 +290,7 @@ export const PIECES: Piece[] = [
     name: 'AgentCore CLI',
     tone: 'system',
     status: 'ga',
-    when: 'Preview feb-2026 · GA mar-2026 (v0.4.0) · v1.0 oct-2026 · actual 1.0.3 (13-nov-2026)',
+    when: 'Preview feb-2026 · GA mar-2026 (v0.4.0) · v1.0 oct-2026 · actual 1.7.0 (10-dic-2026)',
     formerly: 'reemplaza al starter toolkit de Python (bedrock-agentcore-starter-toolkit)',
     renamed: true,
     what: 'El comando agentcore: crea, prueba en local, despliega e invoca proyectos de AgentCore.',
@@ -296,8 +317,8 @@ export const PIECES: Piece[] = [
     name: 'Modelos en Bedrock',
     tone: 'model',
     status: 'ga',
-    when: 'GA · Claude Fable 5.2 y Mythos 5.2 llegaron el 9-nov-2026',
-    what: 'Inferencia gestionada sobre modelos de Anthropic, Amazon (Nova), OpenAI, Meta, Mistral, xAI, DeepSeek, Google (Gemma) y otros.',
+    when: 'GA · Claude Fable 5.2 y Mythos 5.2 el 9-nov-2026 · GPT-6.2 Astra y Sol el 17-nov-2026 · Amazon Ergo-1.0 el 1-dic-2026 · GPT-6.3 Astra el 11-dic-2026',
+    what: 'Inferencia gestionada sobre modelos de Anthropic, Amazon (Nova y Ergo), OpenAI, Meta, Mistral, xAI, DeepSeek, Google (Gemma) y otros.',
     detail: 'Los Claude son modelos de terceros facturados vía AWS Marketplace: aparecen en la factura bajo el proveedor, no bajo «Amazon Bedrock».',
     doc: `${BR}model-cards.html`,
   },
@@ -323,7 +344,7 @@ export const PIECES: Piece[] = [
     when: 'GA',
     what: 'Id de modelo con prefijo de alcance (global., us., eu., au., jp.…) que enruta la petición a varias regiones.',
     detail:
-      'Los Claude 5.x no tienen endpoint in-region en bedrock-runtime (salvo Opus 5.5 en Londres): se invocan con perfil, por ejemplo global.anthropic.claude-sonnet-5-5. IAM y los SCP deben permitir todas las regiones destino.',
+      'Los Claude 5.x casi no tienen endpoint in-region en bedrock-runtime: el id base solo funciona en Londres (Opus 5.5, Sonnet 5.5 y Haiku 5.5) y en Seúl (Opus 5.5). En el resto se invocan con perfil, por ejemplo global.anthropic.claude-sonnet-5-5. IAM y los SCP deben permitir todas las regiones destino.',
     doc: `${BR}inference-profiles-support.html`,
     lesson: 'primer-agente',
   },
@@ -333,9 +354,10 @@ export const PIECES: Piece[] = [
     name: 'Bedrock Guardrails',
     tone: 'guard',
     status: 'ga',
-    when: 'GA',
+    when: 'GA · stateful guardrails en gated preview (29-nov-2026)',
     what: 'Políticas de contenido reutilizables: filtros de contenido, temas denegados, PII, grounding y Automated Reasoning.',
-    detail: 'Se aplican en línea con Converse, con la API ApplyGuardrail sobre cualquier modelo, o dentro de Policy en el Gateway.',
+    detail:
+      'Se aplican en línea con Converse, con la API ApplyGuardrail sobre cualquier modelo, o dentro de Policy en el Gateway. El filtro Prompt Attack clásico no evalúa resultados ni definiciones de tools; los stateful guardrails (API InvokeGuardrailChecks, solo clientes en allowlist) sí revisan el historial de la sesión y los resultados de tools.',
     doc: `${BR}guardrails.html`,
     lesson: 'gobernar',
   },
@@ -358,7 +380,7 @@ export const PIECES: Piece[] = [
     status: 'ga',
     when: 'GA',
     what: 'Cache checkpoints sobre system, messages y tools para no pagar el mismo prefijo a precio completo.',
-    detail: 'En Claude 5.x: mínimo 512 tokens por checkpoint, máximo 4 checkpoints y TTL de 5 minutos o 1 hora.',
+    detail: 'En Claude 5.x: mínimo 512 tokens por checkpoint, máximo 4 checkpoints y TTL de 5 minutos o 1 hora ("cachePoint": {"type": "default", "ttl": "1h"}). En Amazon Ergo-1.0: mínimo 1.024 tokens, TTL de 30 minutos y solo sobre system y tools.',
     doc: `${BR}prompt-caching.html`,
   },
   {
@@ -375,6 +397,31 @@ export const PIECES: Piece[] = [
       'Los clientes existentes siguen funcionando. La migración recomendada es a AgentCore harness o a agentes en código sobre AgentCore. Si un tutorial habla de action groups, es de esta generación.',
     doc: `${BR}agents-classic-maintenance-mode.html`,
   },
+  {
+    id: 'managed-agents',
+    layer: 'bedrock',
+    name: 'Claude Managed Agents',
+    tone: 'model',
+    status: 'preview',
+    when: 'Preview desde el 1-dic-2026 · 14 regiones',
+    formerly: 'nombre completo: Claude Managed Agents for Amazon Bedrock',
+    what: 'El harness de agentes de Anthropic como servicio gestionado y operado por AWS.',
+    detail:
+      'AWS corre el loop y guarda las sesiones y los memory stores; las tools corren en tu cuenta. La API sigue la Claude API, firmada con credenciales AWS, y las tools MCP pasan por AgentCore Gateway. Sin cargo adicional: pagas los modelos y los recursos. No es AgentCore harness, que está construido sobre Strands.',
+    doc: `${BR}claude-managed-agents-bedrock.html`,
+  },
+  {
+    id: 'bedrock-gateway',
+    layer: 'bedrock',
+    name: 'Amazon Bedrock Gateway',
+    tone: 'guard',
+    status: 'gated',
+    when: 'Gated preview desde el 1-dic-2026, junto con smart routing',
+    what: 'Capa gestionada de gobierno de inferencia: quién usa qué modelo y con qué límite en dólares.',
+    detail:
+      'Conecta tu IdP o IAM, fija límites diarios, semanales o mensuales, define modelos de fallback y deja cada petición en S3 con llamador, modelo y costo. No lo confundas con AgentCore Gateway, que es el de las herramientas MCP.',
+    doc: `${WN}2026/12/amazon-bedrock-gateway-smart-routing-gated-preview/`,
+  },
 
   /* --- Alrededor --- */
   {
@@ -383,9 +430,9 @@ export const PIECES: Piece[] = [
     name: 'Amazon Nova Act',
     tone: 'tool',
     status: 'ga',
-    when: 'GA dic-2025 · solo en US East (N. Virginia)',
+    when: 'GA dic-2025 · solo en US East (N. Virginia) · sin anuncios entre el 15-nov y el 20-dic-2026',
     what: 'Servicio para construir y operar flotas de agentes que automatizan flujos de interfaz en el navegador.',
-    detail: 'Tiene modelo propio y SDK de Python, y despliega sobre AgentCore Runtime y Browser.',
+    detail: 'Tiene modelo propio y SDK de Python, y despliega sobre AgentCore Runtime y Browser. Precio: US$ 4,75 por agent hour (visto el 20-dic-2026).',
     doc: 'https://docs.aws.amazon.com/nova-act/latest/userguide/what-is-nova-act.html',
   },
   {
@@ -394,11 +441,11 @@ export const PIECES: Piece[] = [
     name: 'AWS Quick',
     tone: 'user',
     status: 'ga',
-    when: 'Lanzado como Amazon Quick Suite el 9-oct-2025',
+    when: 'Lanzado como Amazon Quick Suite el 9-oct-2025 · disponible en São Paulo desde el 10-dic-2026',
     formerly: 'Amazon Quick Suite',
     renamed: true,
     what: 'Espacio de trabajo con IA para empleados: chat, research, flows, apps sin código y dashboards.',
-    detail: 'No es donde programas agentes: es donde los empleados los usan.',
+    detail: 'No es donde programas agentes: es donde los empleados los usan. Componentes con nombre: Quick Docs (preview), Flows, Quick Agents y Quick Assist.',
     doc: 'https://aws.amazon.com/quick/',
   },
   {
@@ -406,8 +453,8 @@ export const PIECES: Piece[] = [
     layer: 'alrededor',
     name: 'Kiro',
     tone: 'system',
-    status: 'disp',
-    when: 'Disponible · la fecha de GA está por confirmar en la documentación',
+    status: 'ga',
+    when: 'GA el 17-nov-2025 · CLI 3.13.0 (18-dic-2026) e IDE 1.7.54 (17-dic-2026)',
     formerly: 'sucesor recomendado de Amazon Q Developer (IDE)',
     renamed: true,
     what: 'Sistema de ingeniería agéntica para desarrollo guiado por specs: IDE, CLI, web y app móvil.',
@@ -422,8 +469,32 @@ export const PIECES: Piece[] = [
     status: 'ga',
     when: 'GA',
     what: 'Categoría de AWS Marketplace con agentes pre-construidos, herramientas (incluye servidores MCP), knowledge bases y guardrails.',
-    detail: 'Algunos de esos agentes y herramientas se ejecutan con AgentCore Runtime o se conectan vía AgentCore Gateway.',
+    detail:
+      'Algunos de esos agentes y herramientas se ejecutan con AgentCore Runtime o se conectan vía AgentCore Gateway. Desde el 19-nov-2026 un agente puede comprar por petición productos de Marketplace sobre x402 pagando con AWS Billing, sin wallet.',
     doc: 'https://aws.amazon.com/marketplace/solutions/ai-agents-and-tools',
+  },
+  {
+    id: 'iam-agents',
+    layer: 'alrededor',
+    name: 'IAM for agents',
+    tone: 'guard',
+    status: 'preview',
+    when: 'Agent and workload identity en preview (1-dic-2026) · IAM Credential Broker en preview (29-nov-2026)',
+    what: 'El paraguas de AWS IAM para agentes: una identidad verificable por agente, compatible con SPIFFE, encima de su rol IAM.',
+    detail:
+      'La identidad se referencia en políticas con aws:OriginIdentity/Subject y aws:OriginIdentity/Issuer, y CloudTrail la registra en userIdentity.onBehalfOf. Funciona con EKS, AgentCore Runtime y AgentCore Gateway. El Credential Broker entrega tokens OAuth y API keys para servicios externos.',
+    doc: 'https://aws.amazon.com/iam/agents/',
+  },
+  {
+    id: 'greenlight',
+    layer: 'alrededor',
+    name: 'AWS Greenlight',
+    tone: 'guard',
+    status: 'preview',
+    when: 'Preview desde el 1-dic-2026 · 7 regiones (São Paulo no está entre ellas)',
+    what: 'Servicio de automated reasoning que convierte políticas y procedimientos en reglas deterministas.',
+    detail: 'Detecta huecos y conflictos entre reglas y despliega las políticas a AgentCore Gateway y a Strands Box. Se distribuye como power de Kiro y como plugin de Claude Code y Codex.',
+    doc: 'https://aws.amazon.com/greenlight',
   },
 ]
 
@@ -598,13 +669,15 @@ export type Model = {
   id: string
   name: string
   vendor: 'Anthropic' | 'Amazon'
+  /** fecha y fuente del precio cuando no es la del resto de la tabla (PRICE_DATE, AWS Price List) */
+  priceSeen?: string
   baseId: string
   released: string
   ctx: number
   maxOut: number
   /** perfil global. */
   global?: Price
-  /** filas del Price List sin sufijo _global (10 % más caras en Claude); en Nova, in-region us-east-1 */
+  /** filas del Price List sin sufijo _global (10 % más caras en Claude); en Nova, in-region us-east-1; en Ergo, perfil us. */
   other: Price
   /** tarifa larga de Haiku 5.5 cuando el prompt supera `over` tokens */
   long?: { over: number; global: Price; other: Price }
@@ -670,6 +743,20 @@ export const MODELS: Model[] = [
     otherPrefix: 'us.',
     role: 'worker',
     note: 'Para workers y subagentes: 20 veces más barato que Sonnet 5.5 en entrada. Ojo con el escalón: si el prompt pasa de 100.000 tokens, toda la petición se cobra a la tarifa larga (5×).',
+  },
+  {
+    id: 'ergo',
+    name: 'Amazon Ergo-1.0',
+    vendor: 'Amazon',
+    baseId: 'amazon.ergo-1.0',
+    released: '1-dic-2026',
+    ctx: 1_000_000,
+    maxOut: 128_000,
+    global: [1, 3],
+    other: [1.1, 3.3],
+    otherPrefix: 'us.',
+    priceSeen: 'su model card, 20-dic-2026',
+    note: 'Modelo open-weight de Amazon para ingeniería de software y flujos agénticos. No tiene endpoint in-region: solo perfiles us. y global., en bedrock-runtime. Razona siempre a esfuerzo fijo. Esta guía todavía no lo recomienda para un rol.',
   },
   {
     id: 'nova2lite',
@@ -791,6 +878,31 @@ export const TIMELINE: { date: string; year: 2023 | 2025 | 2026; cat: TimeCat; t
   { date: 'nov-2026', year: 2026, cat: 'modelos', text: 'Claude Fable 5.2 y Mythos 5.2 (9-nov).', key: true },
   { date: 'nov-2026', year: 2026, cat: 'strands', text: 'Strands 1.65.0 (13-nov); la doc pasa a llamar al SDK «Strands Harness SDK».' },
   { date: 'nov-2026', year: 2026, cat: 'agentcore', text: 'Runtime V2 en más regiones, API InvokeWebSearch y soporte de la versión 2026-07-28 de MCP.' },
+  { date: '17-nov-2026', year: 2026, cat: 'agentcore', text: 'Memory retiene eventos de corto plazo hasta 10 años; primeras 5.000 consultas de Web Search al mes, gratis.' },
+  { date: '17-nov-2026', year: 2026, cat: 'modelos', text: 'GPT-6.2 Astra y GPT-6.2 Sol en Bedrock.' },
+  { date: '29-nov-2026', year: 2026, cat: 'agentcore', text: 'x86_64 en Runtime V2; Connections en harness (preview); agentic commerce en Payments con Stripe, PayPal y Amazon Pay.' },
+  { date: '1-dic-2026', year: 2026, cat: 'modelos', text: 're:Invent 2026: Amazon Ergo-1.0 GA, el modelo open-weight de Amazon para agentes.', key: true },
+  { date: '1-dic-2026', year: 2026, cat: 'modelos', text: 'Claude Managed Agents for Amazon Bedrock (preview) y Amazon Bedrock Gateway con smart routing (gated preview).' },
+  {
+    date: '1-dic-2026',
+    year: 2026,
+    cat: 'agentcore',
+    text: 're:Invent 2026: Strands Box en Runtime (preview), guardrails de terceros en Policy (GA), fleet view de Agent Registry (GA), esquema de precios nuevo en Evaluations e identidad de agente en IAM (preview).',
+    key: true,
+  },
+  { date: '1-dic-2026', year: 2026, cat: 'agentcore', text: 'AWS Greenlight (preview): despliega políticas a AgentCore Gateway y a Strands Box.' },
+  { date: '1-dic-2026', year: 2026, cat: 'strands', text: 'SDK y harness de Strands para Rust, 0.1.0 en developer preview; Strands Stash.' },
+  { date: '2-dic-2026', year: 2026, cat: 'retiros', text: 'AWS DevOps Agent pasa a llamarse AWS Ops Agent; AWS Security Agent, AWS Continuum for penetration testing (1-dic).' },
+  { date: 'dic-2026', year: 2026, cat: 'agentcore', text: 'Los runtimes nuevos usan platform version V2 por defecto (salvo en GovCloud).', key: true },
+  { date: '11-dic-2026', year: 2026, cat: 'modelos', text: 'GPT-6.3 Astra en Bedrock.' },
+  { date: '14 / 18-dic-2026', year: 2026, cat: 'modelos', text: 'Claude in-region: Sonnet 5.5 y Haiku 5.5 con id base en Londres (14-dic); Opus 5.5 en Seúl (18-dic).' },
+  {
+    date: '15-dic-2026',
+    year: 2026,
+    cat: 'strands',
+    text: 'Strands 1.70.0: conversation managers y session managers basados en repositorio quedan deprecados; se eliminan en la v2.0.0.',
+    key: true,
+  },
 ]
 
 export const RENAMES: { before: string; after: string; since: string; note: string }[] = [
@@ -811,6 +923,12 @@ export const RENAMES: { before: string; after: string; since: string; note: stri
     after: 'Strands Harness SDK (en la doc)',
     since: 'nov-2026',
     note: 'El paquete sigue siendo strands-agents y el import, from strands import Agent.',
+  },
+  {
+    before: 'strands-agents-tools (from strands_tools import …)',
+    after: 'Vended tools del SDK · strands.vended_tools',
+    since: 'los imports antiguos fallan desde la 0.9.0 (4-nov-2026)',
+    note: 'Las versiones anteriores a la 0.9.0 siguen funcionando, sin actualizaciones. El import nuevo: from strands.vended_tools.http_request import http_request.',
   },
   {
     before: 'Amazon Quick Suite',
@@ -868,7 +986,7 @@ export const EQUIV: Equiv[] = [
     google: 'Managed Agents API / Agent Studio',
     aws: 'AgentCore harness',
     match: 'aprox',
-    note: 'El harness es configuración en vez de código, como Managed Agents. Pero no hay un equivalente visual low-code verificado en AWS para Agent Studio.',
+    note: 'El harness es configuración en vez de código, como Managed Agents. Desde el 1-dic-2026 Bedrock ofrece además Claude Managed Agents for Amazon Bedrock (preview), el harness de Anthropic operado por AWS. No hay un equivalente visual low-code verificado en AWS para Agent Studio.',
   },
   {
     id: 'sessions',
@@ -915,7 +1033,7 @@ export const EQUIV: Equiv[] = [
     google: 'Agent Identity',
     aws: 'AgentCore Identity',
     match: 'directa',
-    note: 'Workload identity, token vault y OAuth 2LO / 3LO.',
+    note: 'Workload identity, token vault y OAuth 2LO / 3LO. AWS suma en preview «IAM for agents»: una identidad de agente compatible con SPIFFE encima del rol IAM.',
     lesson: 'gobernar',
   },
   {
@@ -943,9 +1061,9 @@ export const EQUIV: Equiv[] = [
   {
     id: 'modelos',
     google: 'Gemini (modelos propios)',
-    aws: 'Amazon Nova',
+    aws: 'Amazon Nova y Amazon Ergo',
     match: 'aprox',
-    note: 'Nova es la familia propia de Amazon, pero en la práctica el modelo principal para agentes en AWS es Claude.',
+    note: 'Nova es la familia propia de Amazon y Ergo-1.0 (1-dic-2026) su modelo open-weight orientado a agentes, pero en la práctica el modelo principal para agentes en AWS es Claude.',
   },
   { id: 'app', google: 'Gemini Enterprise (app para empleados, ex Agentspace)', aws: 'AWS Quick (ex Amazon Quick Suite)', match: 'directa', note: 'La app donde los empleados usan agentes, no donde se programan.' },
   {
@@ -970,7 +1088,13 @@ export const EQUIV: Equiv[] = [
     match: 'sin',
     note: 'No hay un equivalente verificado del lado de Google para esta categoría de Marketplace.',
   },
-  { id: 'payments', google: '—', aws: 'AgentCore Payments (x402 / MPP)', match: 'sin', note: 'No hay un equivalente verificado del lado de Google.' },
+  {
+    id: 'payments',
+    google: '—',
+    aws: 'AgentCore Payments (x402 / MPP y agentic commerce)',
+    match: 'sin',
+    note: 'Micropagos entre agentes y, desde el 29-nov-2026, cobro dentro de la conversación con Stripe, PayPal y Amazon Pay. No hay un equivalente verificado del lado de Google.',
+  },
 ]
 
 /* -------------------------------------------------------------------------- */

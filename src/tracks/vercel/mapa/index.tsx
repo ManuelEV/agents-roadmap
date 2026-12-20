@@ -47,7 +47,25 @@ export default function Lesson() {
         <Callout tone="info" title="Tres clases de agente, tres momentos">
           <code>ToolLoopAgent</code> para un loop dentro de una app, en memoria. <code>WorkflowAgent</code> cuando el agente tiene que sobrevivir a un
           reinicio o esperar días una aprobación. <code>HarnessAgent</code> (experimental) cuando quieres manejar un harness completo como Claude Code
-          desde la misma API. Esta sección trabaja las dos primeras.
+          desde la misma API; su versión 2 (16-dic-2026) lo vuelve durable si le pasas un <code>world</code> del Workflow SDK. Esta sección trabaja las
+          dos primeras.
+        </Callout>
+        <Callout tone="info" title="Dos vecinos: OpenAI Agents SDK y Claude Agent SDK">
+          <p>
+            <strong>OpenAI Agents SDK</strong> (<code>openai-agents</code> 0.28.0 en PyPI, <code>@openai/agents</code> 0.24.0 en npm) sigue en 0.x. La v1
+            está en alpha y solo en GitHub Releases (alpha.7 del 14-dic-2026): cambia el namespace a <code>openai_agents</code> y embebe el loop de Codex;
+            no tiene fecha de GA. Agent Builder, la pieza de AgentKit, se apagó el 30-nov-2026, y la guía de agentes de OpenAI hoy presenta cuatro caminos:
+            Agents API, Agents SDK, Responses API y ChatKit.
+          </p>
+          <p>
+            <strong>Claude Agent SDK</strong> (<code>@anthropic-ai/claude-agent-sdk</code> 0.3.353, <code>claude-agent-sdk</code> 0.2.200) es Claude Code
+            como librería: su loop y sus tools en un proceso que operas tú. Claude Managed Agents, el harness administrado, ya no corre solo en la nube de
+            Anthropic: hay una modalidad self-hosted (12-nov-2026) y otra en Amazon Bedrock, en beta (1-dic-2026).
+          </p>
+          <p>
+            El punto de contacto con Vercel es <code>HarnessAgent</code>, que maneja Claude Code y Codex como harness desde el AI SDK. Versiones vistas el
+            20-dic-2026.
+          </p>
         </Callout>
       </Section>
 
@@ -73,7 +91,7 @@ export default function Lesson() {
         <p>
           Un modelo se escribe <code>"proveedor/modelo"</code>, por ejemplo <code>"anthropic/claude-sonnet-5.5"</code>. En el AI SDK, AI Gateway es
           el proveedor global por defecto: ese string ya pasa por el gateway, sin instalar el SDK de Anthropic ni manejar su API key. La lista viva de
-          ids y precios es pública, sin key: <code>https://ai-gateway.vercel.sh/v1/models</code> (507 modelos el {PRICE_DATE}).
+          ids y precios es pública, sin key: <code>https://ai-gateway.vercel.sh/v1/models</code> (549 modelos el {PRICE_DATE}).
         </p>
         <Code code={MODEL_ID_CODE} lang="ts" title="cuatro formas de nombrar un modelo" />
         <p>
@@ -100,7 +118,9 @@ export default function Lesson() {
           </p>
           <p>
             <strong>BYOK no evita todo cargo.</strong> Puedes traer tus propias keys de proveedor sin cambiar código, pero si la llamada con tu key
-            falla, el gateway reintenta con las de Vercel y eso sí descuenta de tus créditos.
+            falla, el gateway reintenta por defecto con las de Vercel y eso sí descuenta de tus créditos. Desde el 1-dic-2026 puedes apagar «Fallback
+            to Vercel Keys» y hacer el fallback solo con keys propias; en ese modo se cobran US$ 0,20 por cada 1.000 requests exitosas (visto el
+            20-dic-2026).
           </p>
         </Callout>
         <p>
@@ -120,6 +140,33 @@ export default function Lesson() {
           las instrucciones, el historial y los resultados de las tools. Ajusta el tráfico de Andi y compara.
         </p>
         <CostLab />
+        <p>
+          La lista se mueve rápido. Entre el 15-nov-2026 y el {PRICE_DATE} el catálogo pasó de 507 a 549 modelos y aparecieron ids insignia nuevos:{' '}
+          <code>openai/gpt-6.2-astra</code> y <code>openai/gpt-6.3-astra</code> (8.00 / 40.00), <code>openai/gpt-6.2-sol</code> (2.00 / 10.00),{' '}
+          <code>google/gemini-4-neon</code> (3.00 / 15.00) y <code>google/gemini-helium</code> (1.50 / 7.50). De las doce filas del lab, once tienen el
+          mismo precio que en noviembre; <code>google/gemini-4-argon</code>, que entonces anotamos a 2.00 / 10.00, hoy figura a 4.00 / 20.00.
+        </p>
+        <Callout tone="info" title="Cuatro novedades del gateway (nov–dic 2026)">
+          <p>
+            <strong>Caché de prompts.</strong> <code>{"providerOptions: { gateway: { caching: 'auto' } }"}</code> activa el prompt caching entre
+            proveedores; lo leído y lo escrito en caché llega en <code>usage.inputTokenDetails</code> (<code>cacheReadTokens</code>,{' '}
+            <code>cacheWriteTokens</code>).
+          </p>
+          <p>
+            <strong>Modelos de decisión.</strong> 30 modelos del catálogo son de tipo <code>evaluation</code>: clasificadores como{' '}
+            <code>typesafe-ai/jev</code> o <code>google/gemini-decision-2</code>, que se usan con <code>experimental_decide</code> del AI SDK (una API
+            experimental) para rutear o decidir si una tool puede correr.
+          </p>
+          <p>
+            <strong>Private Inference y Audited ZDR.</strong> Desde el 16-nov-2026 el gateway enruta a endpoints propios con ids{' '}
+            <code>private/&lt;slug&gt;</code>. Audited ZDR está activo desde el 17-dic-2026, con modos Standard y Strict y el mismo cargo que ZDR: US$ 0,10
+            por 1.000 requests.
+          </p>
+          <p>
+            <strong>Token Pass.</strong> Dejó de ser acceso anticipado: está en los planes Hobby y Pro para modelos open-weight destacados. Desde el
+            18-dic-2026 cuesta US$ 5 al mes (hasta US$ 100 de uso) y Token Pass Plus, US$ 20 al mes (hasta US$ 200).
+          </p>
+        </Callout>
         <Callout tone="tip" title="La combinación que usa esta sección">
           Es una recomendación nuestra, no de Vercel: <code>anthropic/claude-sonnet-5.5</code> como orquestador (es también el modelo de casi todos los
           ejemplos de la documentación del AI SDK), <code>openai/gpt-6.1-terra</code> o <code>google/gemini-3.8-flash</code> para sub-agentes y{' '}
@@ -133,6 +180,10 @@ export default function Lesson() {
           El AI SDK sacó tres versiones mayores en once meses, y la 7 renombró buena parte de la API. Casi todo lo que encuentres en blogs y videos,
           y algunos restos en la propia documentación, usa nombres anteriores. Varios siguen funcionando como alias deprecados con un warning, pero
           conviene reconocerlos y escribir los actuales.
+        </p>
+        <p>
+          Lo que viene es más tranquilo. AI SDK 7.1 (3-dic-2026) es un minor que no renombró ninguna API estable, y con él Vercel fijó la cadencia: un
+          minor al mes y un major al año, en junio. No hay AI SDK 8. El soporte de AI SDK 5 termina a fines de 2026 y el de AI SDK 6, el 1-jun-2027.
         </p>
         <Timeline />
         <p>
@@ -208,7 +259,23 @@ export default function Lesson() {
           { label: 'Vercel Sandbox', href: 'https://vercel.com/docs/vercel-sandbox' },
           { label: 'Fluid compute', href: 'https://vercel.com/docs/fluid-compute' },
           { label: 'Changelog · AI SDK 7', href: 'https://vercel.com/changelog/ai-sdk-7' },
+          { label: 'Blog · AI SDK 7.1', href: 'https://vercel.com/blog/ai-sdk-7-1' },
+          { label: 'AI SDK · Harnesses (HarnessAgent)', href: 'https://ai-sdk.dev/docs/ai-sdk-harnesses/overview' },
+          { label: 'Changelog · HarnessAgent v2', href: 'https://vercel.com/changelog/harnessagent-v2-durable-execution' },
+          { label: 'Blog · eve, disponibilidad general', href: 'https://vercel.com/blog/eve-is-now-generally-available' },
+          { label: 'AI Gateway · caché automático', href: 'https://vercel.com/docs/ai-gateway/models-and-providers/automatic-caching' },
+          { label: 'AI Gateway · decisiones (experimental_decide)', href: 'https://vercel.com/docs/ai-gateway/getting-started/decision' },
+          { label: 'Changelog · BYOK con fallback a keys propias', href: 'https://vercel.com/changelog/byok-teams-on-ai-gateway-can-now-use-their-own-keys-for-fallback' },
+          { label: 'Changelog · Private Inference en AI Gateway', href: 'https://vercel.com/changelog/ai-gateway-now-supports-private-inference' },
+          { label: 'Changelog · Audited ZDR', href: 'https://vercel.com/changelog/audited-zdr-is-now-live-on-ai-gateway' },
+          { label: 'Changelog · Token Pass', href: 'https://vercel.com/changelog/token-pass-now-starts-at-5-for-up-to-100-in-tokens' },
+          { label: 'Vercel Board', href: 'https://vercel.com/docs/board' },
           { label: 'Blog · Agent Stack', href: 'https://vercel.com/blog/agent-stack' },
+          { label: 'OpenAI · guía de agentes', href: 'https://developers.openai.com/api/docs/guides/agents' },
+          { label: 'OpenAI · deprecaciones (Agent Builder)', href: 'https://developers.openai.com/api/docs/deprecations' },
+          { label: 'OpenAI Agents SDK · releases (v1 alpha)', href: 'https://github.com/openai/openai-agents-python/releases' },
+          { label: 'Claude Agent SDK · overview', href: 'https://code.claude.com/docs/en/agent-sdk/overview' },
+          { label: 'Claude Platform · release notes (Managed Agents)', href: 'https://platform.claude.com/docs/en/release-notes/overview' },
         ]}
       />
     </>

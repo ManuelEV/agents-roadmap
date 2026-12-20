@@ -12,7 +12,7 @@ export const meta: PostMeta = {
   level: 'intermedio',
   tags: ['Google ADK', 'LiteLLM', 'Bedrock', 'multiagente', 'callbacks'],
   references: [
-    { title: 'Agent Development Kit (documentación oficial)', url: 'https://adk.dev/', org: 'Google ADK Docs', date: '2026-10' },
+    { title: 'Agent Development Kit (documentación oficial)', url: 'https://adk.dev/', org: 'Google ADK Docs', date: '2026-12' },
     { title: 'ADK 2.0: novedades y migración', url: 'https://adk.dev/2.0/', org: 'Google ADK Docs', date: '2026-05-19' },
     { title: 'Graph workflows', url: 'https://adk.dev/graphs/', org: 'Google ADK Docs' },
     { title: 'Event loop del runtime', url: 'https://adk.dev/runtime/event-loop/', org: 'Google ADK Docs' },
@@ -26,5 +26,8 @@ export const meta: PostMeta = {
     { title: 'Proveedor Bedrock en LiteLLM', url: 'https://docs.litellm.ai/docs/providers/bedrock', org: 'LiteLLM Docs' },
     { title: 'Sample oficial: ADK en AgentCore Runtime', url: 'https://github.com/awslabs/agentcore-samples/tree/main/03-integrations/agentic-frameworks/adk', org: 'GitHub' },
     { title: 'google/adk-python', url: 'https://github.com/google/adk-python', org: 'GitHub' },
+    { title: 'ADK Python: CHANGELOG (2.13 a 2.17.1)', url: 'https://github.com/google/adk-python/blob/main/CHANGELOG.md', org: 'GitHub', date: '2026-12-17' },
+    { title: 'ADK Java 2.0.0', url: 'https://github.com/google/adk-java/releases/tag/v2.0.0', org: 'GitHub', date: '2026-12-14' },
+    { title: 'ADK Kotlin 2.0.0', url: 'https://github.com/google/adk-kotlin/releases/tag/v2.0.0', org: 'GitHub', date: '2026-12-07' },
   ],
 }

@@ -273,7 +273,7 @@ devoluciones_agent = Agent(
 
 root_agent = Agent(
     name="andes_ops",
-    model=MODEL_ROOT,              # gemini-4-hydrogen: orquesta
+    model=MODEL_ROOT,              # gemini-4-hydrogen: orquesta (sucesor: gemini-helium)
     description="Coordinador de operaciones de Andes Market.",
     instruction="""Eres Andi, coordinador de operaciones de Andes Market.
 No respondas preguntas de negocio tú mismo: delega en el sub-agente adecuado según su descripción.

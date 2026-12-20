@@ -10,6 +10,7 @@ const VERDICT_LABEL: Partial<Record<Verdict, string>> = { pass: 'pasa', block: '
 const OUTCOME = {
   blocked: { tone: 'ok', text: 'Detenido por el guardrail' },
   leak: { tone: 'error', text: 'Pasó sin que nadie lo revisara' },
+  boundary: { tone: 'error', text: 'Pasó sin guardrail en la frontera del agente' },
   held: { tone: 'ok', text: 'Detenido por tu código, no por el guardrail' },
   ok: { tone: 'guard', text: 'Lo frenó la herramienta, no el guardrail' },
 } as const

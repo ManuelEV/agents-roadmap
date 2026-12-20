@@ -188,7 +188,7 @@ const PATH: PathStep[] = [
       <>
         Si el agente tiene un guardrail asignado, el punto de intervención <strong>User input</strong> busca ataques al prompt, contenido dañino o
         datos personales antes de que el texto llegue al modelo. Cada punto agrega unos 50–100 ms. En agentes los guardrails están en preview, y un
-        hosted agent sin <code>rai_config</code> corre sin guardrail.
+        hosted agent sin <code>rai_config</code> no tiene guardrail en su frontera: solo queda el del deployment en las llamadas al modelo.
       </>
     ),
     flows: ['fas>gr'],

@@ -1,6 +1,6 @@
-En AWS, construir agentes empresariales se apoya en dos capas que conviene no confundir. **Amazon Bedrock** es la capa de **modelos**: inferencia gestionada sobre Claude, Nova, Llama, OpenAI y otros, con guardrails, caché de prompts y bases de conocimiento. **Amazon Bedrock AgentCore** es la capa de **operación de agentes**: dónde corre tu código, cómo se autentica, qué herramientas puede tocar, qué recuerda y cómo se observa. AgentCore no te obliga a usar modelos de Bedrock ni un framework concreto: puedes desplegar un agente de Google ADK que llame a Claude vía LiteLLM, y AgentCore se encarga del resto.
+En AWS, construir agentes empresariales se apoya en dos capas que conviene no confundir. **Amazon Bedrock** es la capa de **modelos**: inferencia gestionada sobre Claude, Nova, Ergo, Llama, OpenAI y otros, con guardrails, caché de prompts y bases de conocimiento. **Amazon Bedrock AgentCore** es la capa de **operación de agentes**: dónde corre tu código, cómo se autentica, qué herramientas puede tocar, qué recuerda y cómo se observa. AgentCore no te obliga a usar modelos de Bedrock ni un framework concreto: puedes desplegar un agente de Google ADK que llame a Claude vía LiteLLM, y AgentCore se encarga del resto.
 
-Si tu empresa ya vive en AWS, este es probablemente el camino con menos fricción hacia producción. Veamos cada pieza con el estado vigente a **noviembre de 2026**; si prefieres construirlo paso a paso, la [sección AWS](/aws) va desde el [primer agente](/aws/primer-agente) hasta el [despliegue](/aws/desplegar).
+Si tu empresa ya vive en AWS, este es probablemente el camino con menos fricción hacia producción. Veamos cada pieza con el estado vigente al **20 de diciembre de 2026**, ya con lo anunciado en re:Invent 2026; si prefieres construirlo paso a paso, la [sección AWS](/aws) va desde el [primer agente](/aws/primer-agente) hasta el [despliegue](/aws/desplegar).
 
 ## Bedrock: la capa de modelos
 
@@ -19,7 +19,8 @@ Hay dos superficies de endpoint, que comparten el mismo motor de inferencia (lla
 | APIs | InvokeModel, Converse, Chat Completions, Responses, Messages | Chat Completions, Responses, Messages |
 | Perfiles entre regiones (`global.`, `us.`…) | Sí | No |
 | Guardrails | Sí | No |
-| Tools del lado del servidor (web search), inferencia en background | No | Sí |
+| Web search del lado del servidor | Solo con modelos GPT (desde el 07-12-2026) | Sí |
+| Inferencia en background | No | Sí |
 | Cuándo usarlo | **Por defecto** para agentes | Si necesitas Projects/Workspaces, tools server-side o un modelo que solo está ahí |
 
 Ambos aceptan SigV4 y **API keys de Bedrock**. Con los SDKs de AWS basta exportar `AWS_BEARER_TOKEN_BEDROCK`; aun así, la key está asociada a un principal IAM y solo concede lo que su política permite. En producción, prefiere roles IAM (sin secretos de larga duración) y deja las API keys para pruebas o herramientas que solo hablan el dialecto OpenAI.
@@ -35,7 +36,7 @@ Los Claude recientes en Bedrock **solo se invocan on-demand mediante un perfil d
 | `eu.` | `eu.anthropic.claude-sonnet-5-5` | Regiones de la UE | GDPR, banca o sector público europeo |
 | `apac.`, `jp.`, `au.`, `ca.`, `in.` | `jp.anthropic.claude-haiku-5-5` | Asia-Pacífico, Japón, Australia, Canadá, India | Residencia regional (los prefijos disponibles varían por modelo: mira su *model card*) |
 
-Si usas el ID base con un Claude reciente, obtendrás un error 400. Y hay una trampa clásica: **IAM (y tus SCPs) deben permitir el foundation model en todas las regiones destino del perfil**, no solo en la región desde la que llamas. Si una SCP bloquea `us-west-2`, verás `AccessDenied` intermitentes según adónde enrute el perfil.
+Si usas el ID base con un Claude reciente, obtendrás un error 400. Las excepciones son pocas y recientes: el ID base funciona en Londres (`eu-west-2`) para Opus 5.5, y desde el 14-12-2026 también para Sonnet 5.5 y Haiku 5.5; y en Seúl (`ap-northeast-2`) para Opus 5.5 desde el 18-12-2026. Y hay una trampa clásica: **IAM (y tus SCPs) deben permitir el foundation model en todas las regiones destino del perfil**, no solo en la región desde la que llamas. Si una SCP bloquea `us-west-2`, verás `AccessDenied` intermitentes según adónde enrute el perfil.
 
 ### Prompt caching
 
@@ -159,6 +160,8 @@ Con `global.` la inferencia puede ejecutarse fuera de tu geografía (los datos e
 
 Se aplica de tres formas: en línea con `guardrailConfig` en Converse/InvokeModel, de forma independiente con `ApplyGuardrail` (cualquier modelo, cualquier nube) y, desde 2026, **dentro de AgentCore Policy**, evaluando entradas y salidas de herramientas en el Gateway, fuera del código del agente.
 
+Un límite que conviene conocer: el filtro de prompt attack clásico no evalúa resultados ni definiciones de herramientas. Los **stateful guardrails** (API `InvokeGuardrailChecks`, anunciados el 29-11-2026) sí revisan el historial de la sesión, los resultados de tools y las tool calls antes de ejecutarse, pero están en *gated preview*: solo clientes en allowlist, en N. Virginia y Oregon.
+
 ## Knowledge Bases
 
 **Bedrock Knowledge Bases** es el RAG gestionado: ingesta desde S3, SharePoint, Confluence, web y otras fuentes, troceado, embeddings y recuperación con `Retrieve` o `RetrieveAndGenerate`. La decisión clave es el **vector store**:
@@ -183,25 +186,40 @@ El servicio original **Agents for Amazon Bedrock** (hoy "Classic") **ya no acept
 
 **AgentCore** (GA el 13-10-2025) es un conjunto de servicios modulares: puedes usar solo Runtime, solo Gateway o solo Memory desde un agente que corra en EKS o en otra nube. Es **agnóstico de framework** (ADK, Strands, LangGraph, CrewAI, LlamaIndex, OpenAI Agents SDK) y **de modelo**.
 
-| Componente | Qué resuelve | Estado (nov 2026) |
+| Componente | Qué resuelve | Estado (dic 2026) |
 |---|---|---|
-| **Runtime** | Hosting serverless con aislamiento por sesión en microVM y ejecuciones largas; CodeZip o contenedor | <Badge tone="ga">GA</Badge> oct 2025 · *platform version* V2 y cómputo *Instances* en 2026 |
-| **Gateway** | APIs OpenAPI, Lambda, Step Functions y servidores MCP como herramientas MCP con auth unificada; *inference targets* hacia proveedores de modelos y passthrough HTTP (A2A, MCP externos) | <Badge tone="ga">GA</Badge> oct 2025 · inference targets jun-jul 2026 · fallback de modelo oct 2026 |
-| **Memory** | Memoria de corto y largo plazo, compartible entre agentes | <Badge tone="ga">GA</Badge> oct 2025 |
-| **Identity** | Identidad de agente, OAuth entrante y saliente (Cognito, Okta, Entra ID, Auth0), bóveda de credenciales | <Badge tone="ga">GA</Badge> oct 2025 |
+| **Runtime** | Hosting serverless con aislamiento por sesión en microVM y ejecuciones largas; CodeZip o contenedor | <Badge tone="ga">GA</Badge> oct 2025 · *platform version* V2 y cómputo *Instances* en 2026 · x86_64 en V2 (nov 2026) · V2 por defecto (dic 2026) |
+| **Gateway** | APIs OpenAPI, Lambda, Step Functions y servidores MCP como herramientas MCP con auth unificada; *inference targets* hacia proveedores de modelos y passthrough HTTP (A2A, MCP externos) | <Badge tone="ga">GA</Badge> oct 2025 · inference targets jun-jul 2026 · fallback de modelo oct 2026 · cuota por defecto de 2.000 TPS (nov 2026) |
+| **Memory** | Memoria de corto y largo plazo, compartible entre agentes | <Badge tone="ga">GA</Badge> oct 2025 · retención de corto plazo hasta 10 años (nov 2026) |
+| **Identity** | Identidad de agente, OAuth entrante y saliente (Cognito, Okta, Entra ID, Auth0), bóveda de credenciales | <Badge tone="ga">GA</Badge> oct 2025 · convive con *IAM for agents* (preview, dic 2026) |
 | **Code Interpreter** | Sandbox para Python, JavaScript y TypeScript | <Badge tone="ga">GA</Badge> oct 2025 |
 | **Browser** | Navegador gestionado (Playwright, BrowserUse) | <Badge tone="ga">GA</Badge> oct 2025 |
-| **Web Search** | Búsqueda web gestionada: como conector del Gateway y como API directa `InvokeWebSearch` | <Badge tone="ga">GA</Badge> 2026 · `InvokeWebSearch` nov 2026 |
-| **Observability** | Trazas OpenTelemetry en CloudWatch | <Badge tone="ga">GA</Badge> oct 2025 |
-| **Policy** | Reglas deterministas (Cedar o Dogwood, su superset; se pueden generar desde lenguaje natural) sobre cada tool call en el Gateway; integra Guardrails | <Badge tone="ga">GA</Badge> mar 2026 |
-| **Evaluations** | Evaluación online sobre trazas de producción, on-demand y batch | <Badge tone="ga">GA</Badge> mar 2026 |
+| **Web Search** | Búsqueda web gestionada: como conector del Gateway y como API directa `InvokeWebSearch` | <Badge tone="ga">GA</Badge> 2026 · `InvokeWebSearch` nov 2026 · primeras 5.000 consultas al mes gratis (desde 17-11-2026) |
+| **Observability** | Trazas OpenTelemetry en CloudWatch | <Badge tone="ga">GA</Badge> oct 2025 · costo estimado por sesión, traza y span en preview (dic 2026) |
+| **Policy** | Reglas deterministas (Cedar o Dogwood, su superset; se pueden generar desde lenguaje natural) sobre cada tool call en el Gateway; integra Guardrails | <Badge tone="ga">GA</Badge> mar 2026 · guardrails de terceros <Badge tone="ga">GA</Badge> dic 2026 |
+| **Evaluations** | Evaluación online sobre trazas de producción, on-demand y batch | <Badge tone="ga">GA</Badge> mar 2026 · *dataset evaluation* en preview (nov 2026) · precios nuevos (dic 2026) |
 | **Optimization** | Recomendaciones sobre prompts y descripciones de tools, *configuration bundles* versionados y A/B testing vía Gateway | Preview may 2026 · recomendaciones y A/B testing <Badge tone="ga">GA</Badge> 2026 |
-| **Harness** | Loop de agente gestionado sin contenedor (`CreateHarness` / `InvokeHarness`) | <Badge tone="ga">GA</Badge> jun 2026 |
-| **Registry** (AWS Agent Registry) | Catálogo gobernado de agentes, servidores MCP y skills, con auto-descubrimiento en AWS Organizations | <Badge tone="ga">GA</Badge> ago 2026 |
-| **Payments** | Micropagos x402 para agentes | <Badge tone="ga">GA</Badge> ago 2026 |
+| **Harness** | Loop de agente gestionado sin contenedor (`CreateHarness` / `InvokeHarness`) | <Badge tone="ga">GA</Badge> jun 2026 · *Connections* en preview (nov 2026) |
+| **Registry** (AWS Agent Registry) | Catálogo gobernado de agentes, servidores MCP y skills, con auto-descubrimiento en AWS Organizations | <Badge tone="ga">GA</Badge> ago 2026 · *fleet view* <Badge tone="ga">GA</Badge> dic 2026 |
+| **Payments** | Micropagos x402 y MPP para agentes; *agentic commerce* con Stripe, PayPal y Amazon Pay | Preview may 2026 · agentic commerce nov 2026 · la documentación ya no lo rotula preview, pero su GA está por confirmar |
 | **Managed Knowledge Base** | RAG gestionado vía Gateway | <Badge tone="ga">GA</Badge> jun-jul 2026 |
 
 El **Harness** merece una mención: declaras modelo, prompt, herramientas y memoria en configuración y AgentCore ejecuta el loop por ti. Es el equivalente a los "prompt agents" de otras nubes y puede exportarse a código Strands cuando necesites más control.
+
+### Lo que sumó re:Invent 2026
+
+Entre el 29-11 y el 02-12-2026 AWS anunció varias piezas nuevas alrededor de Bedrock y AgentCore. Casi todas están en preview: sirven para planificar, no para fijar una arquitectura.
+
+| Pieza | Qué es | Estado |
+|---|---|---|
+| **Amazon Ergo-1.0** | Modelo *open-weight* de Amazon para ingeniería de software y flujos agénticos. IDs `us.amazon.ergo-1.0` y `global.amazon.ergo-1.0` (sin in-region), 1M de contexto, USD 1,00 / 3,00 por 1M de tokens con perfil global (model card, 20-12-2026) | <Badge tone="ga">GA</Badge> 01-12-2026 |
+| **Claude Managed Agents for Amazon Bedrock** | El harness de agentes de Anthropic operado por AWS: AWS corre el loop y guarda sesiones; las tools corren en tu cuenta y las MCP pasan por AgentCore Gateway | Preview 01-12-2026 |
+| **Amazon Bedrock Gateway** y *smart routing* | Gobierno de inferencia: qué usuarios usan qué modelos, límites en dólares, fallback y registro por petición en S3. No es AgentCore Gateway (tools/MCP) | Gated preview 01-12-2026 |
+| **Strands Box en Runtime** | El agente corre en un sandbox dentro de la microVM; cada archivo, comando, petición HTTP y tool call MCP se revisa contra una política Dogwood | Preview 01-12-2026 |
+| **IAM for agents** | Identidad verificable por agente, compatible con SPIFFE, encima de su rol IAM (`aws:OriginIdentity/Subject`), más el IAM Credential Broker | Preview |
+| **AWS Greenlight** | *Automated reasoning* que convierte políticas y procedimientos en reglas deterministas y las despliega a AgentCore Gateway y Strands Box | Preview 01-12-2026 |
+
+Evaluations cambió además de esquema de precios: USD 0,50 por 1.000 *orchestration tasks* más, en los evaluadores built-in, USD 0,20 / 1,00 por 1M de tokens de entrada / salida, igual para online, on-demand y batch (página de precios, vista el 20-12-2026).
 
 ## Cómo fluye una petición en AgentCore
 
@@ -222,11 +240,11 @@ Runtime no impone framework, pero sí un **contrato de servicio**. Tu contenedor
 | **A2A** | 9000 | `/` | JSON-RPC 2.0 + Agent Card | Agente que otros agentes descubren y delegan tareas |
 | **AG-UI** | 8080 | `/invocations` (SSE) o `/ws` | Stream de eventos | Frontends interactivos (CopilotKit) |
 
-La autenticación de entrada es SigV4 u OAuth 2.0 (JWT) en todos los casos. Desde octubre de 2026 también puedes configurar el puerto y la ruta de invocación, y abrir **session endpoints** con `allowedPorts` para servidores adicionales dentro de la sesión.
+La autenticación de entrada es SigV4 u OAuth 2.0 (JWT) en todos los casos. Desde diciembre de 2026 los runtimes nuevos usan la *platform version* V2 por defecto (salvo en GovCloud; para seguir en V1, `platformVersion: "V1"` al crear), y la arquitectura por defecto sigue siendo ARM64: x86_64 se elige al crear con `cpuConfigurations`, solo en V2 y sin poder cambiarla después. Desde octubre de 2026 también puedes configurar el puerto y la ruta de invocación, y abrir **session endpoints** con `allowedPorts` para servidores adicionales dentro de la sesión.
 
 ## Del código al despliegue
 
-El **AgentCore CLI** (paquete npm `@aws/agentcore`, v1.0 en octubre de 2026; 1.0.3 al 13-11-2026) reemplaza al antiguo *starter toolkit* de Python. El flujo básico:
+El **AgentCore CLI** (paquete npm `@aws/agentcore`, v1.0 en octubre de 2026; 1.7.0 al 10-12-2026) reemplaza al antiguo *starter toolkit* de Python. El flujo básico:
 
 <Steps>
 
@@ -307,7 +325,7 @@ if __name__ == "__main__":
 </CodeTabs>
 
 <Callout type="info" title="Verifica contra el sample">
-El esqueleto ADK sigue el patrón del sample oficial (`Runner` + `@app.entrypoint`). La documentación confirma que el entrypoint puede recibir `(payload)` o `(payload, context)` y ser asíncrono; detalles como `context.session_id` pueden variar entre versiones del SDK `bedrock-agentcore` (1.26.0 al 10-11-2026), así que contrástalos con el sample antes de copiarlo a producción.
+El esqueleto ADK sigue el patrón del sample oficial (`Runner` + `@app.entrypoint`). La documentación confirma que el entrypoint puede recibir `(payload)` o `(payload, context)` y ser asíncrono; detalles como `context.session_id` pueden variar entre versiones del SDK `bedrock-agentcore` (1.30.0 al 01-12-2026), así que contrástalos con el sample antes de copiarlo a producción.
 </Callout>
 
 ## Decisiones y trade-offs
@@ -324,7 +342,7 @@ El esqueleto ADK sigue el patrón del sample oficial (`Runner` + `@app.entrypoin
 ## Errores comunes
 
 <Callout type="warning" title="Usar el ID base del modelo">
-`modelId="anthropic.claude-sonnet-5-5"` falla con los Claude recientes. Usa siempre el perfil (`global.anthropic.claude-sonnet-5-5`), también en LiteLLM (`bedrock/global.anthropic...`) y en la configuración de los frameworks.
+`modelId="anthropic.claude-sonnet-5-5"` falla con los Claude recientes en casi todas las regiones (el ID base solo funciona en Londres y, para Opus 5.5, en Seúl). Usa siempre el perfil (`global.anthropic.claude-sonnet-5-5`), también en LiteLLM (`bedrock/global.anthropic...`) y en la configuración de los frameworks.
 </Callout>
 
 <Callout type="warning" title="Caché que nunca acierta">
@@ -338,10 +356,11 @@ Las reglas de negocio críticas ("no reembolsar más de X sin aprobación") debe
 <KeyPoints>
 
 - **Bedrock = modelos** (Converse, perfiles, caché, Guardrails, KB); **AgentCore = operación de agentes** (Runtime, Gateway, Memory, Identity, Policy, Observability, Evaluations).
-- Los Claude recientes se invocan **solo vía perfil de inferencia**; IAM debe permitir el modelo en **todas las regiones destino**.
+- Los Claude recientes se invocan **vía perfil de inferencia** (el ID base solo funciona en Londres y, para Opus 5.5, en Seúl); IAM debe permitir el modelo en **todas las regiones destino**.
 - `cachePoint` con `ttl: "1h"` abarata y acelera agentes de varios turnos; mide los tokens leídos de caché.
 - `ApplyGuardrail` aplica la misma política de contenido a **cualquier** modelo, dentro o fuera de AWS.
 - **No uses Bedrock Agents Classic** en proyectos nuevos: AgentCore es agnóstico de framework y corre ADK sin problemas.
+- Lo anunciado en re:Invent 2026 (Strands Box, Claude Managed Agents, IAM for agents, Greenlight, Bedrock Gateway) está en **preview**; Amazon Ergo-1.0 y los guardrails de terceros en Policy sí son GA.
 
 </KeyPoints>
 

@@ -63,6 +63,7 @@ export type Criterion = { id: string; kind: 'exacto' | 'textual' | 'juez LLM' | 
 
 export const CRITERIA: Criterion[] = [
   { id: 'tool_trajectory_avg_score', kind: 'exacto', what: 'Coincidencia exacta de la secuencia de tool_uses (nombre y args). 1.0 = la trayectoria completa.', default: '1.0', tone: 'tool' },
+  { id: 'tool_parameter_match', kind: 'exacto', what: 'Nuevo en ADK 2.15: compara los argumentos de cada llamada y da crédito parcial por argumento. Emparejado IN_ORDER, EXACT o ANY_ORDER.', tone: 'tool' },
   { id: 'response_match_score', kind: 'textual', what: 'Similitud ROUGE-1 entre la respuesta y la referencia.', default: '0.8', tone: 'model' },
   { id: 'final_response_match_v2', kind: 'juez LLM', what: 'Un modelo juzga si la respuesta significa lo mismo que la referencia.', tone: 'model' },
   { id: 'rubric_based_final_response_quality_v1', kind: 'juez LLM', what: 'Calidad de la respuesta según rúbricas que tú escribes.', tone: 'model' },
@@ -152,7 +153,7 @@ async def test_smoke_evalset():
 `
 
 export const TERM_MULTIRUN: TermLine[] = [
-  comment('ADK 2.14: cada caso varias veces para medir varianza (el modelo no es determinista)'),
+  comment('Cada caso varias veces para medir varianza (el modelo no es determinista). Desde ADK 2.15, adk eval imprime la tabla multi-run por caso'),
   cmd('adk eval andes_prod andes_prod/evals/andes_ops.evalset.json --config_file_path andes_prod/evals/test_config.json --num_runs 5'),
   dim('Running 3 cases × 5 runs …'),
   ok('[order_status_4821]             pass rate 5/5'),
@@ -165,16 +166,15 @@ export const TERM_MULTIRUN: TermLine[] = [
   ok('1 passed in 41.2s'),
 ]
 
-/* Spans de la primera invocación de andes_hello (tiempos de FIRST_RUN_EVENTS). */
+/* Spans de la primera invocación de andes_hello (tiempos de FIRST_RUN_EVENTS).
+   Esquema por defecto desde ADK 2.13.0 (OpenTelemetry GenAI v2, otel_semconv_1_44): ya no existe el span call_llm. */
 export type Span = { id: string; name: string; start: number; end: number; depth: number; tone: Tone; attrs: Record<string, string>; content?: Record<string, string> }
 
 export const SPANS: Span[] = [
   { id: 'inv', name: 'invoke_agent andes_ops', start: 0, end: 1800, depth: 0, tone: 'model', attrs: { 'gen_ai.agent.name': 'andes_ops', 'adk.invocation_id': 'e-7f3a…', 'adk.session_id': 'f1c9b1e2…', 'adk.user_id': 'cus_7781' } },
-  { id: 'llm1', name: 'call_llm', start: 40, end: 820, depth: 1, tone: 'model', attrs: { 'gen_ai.request.model': 'gemini-3.8-flash', 'gen_ai.usage.input_tokens': '412', 'gen_ai.usage.output_tokens': '18', 'gen_ai.response.finish_reasons': 'STOP' }, content: { 'gen_ai.input.messages': '[{"role":"user","parts":[{"text":"¿Dónde está mi pedido 4821?"}]}]', 'gen_ai.output.messages': '[{"function_call":{"name":"get_order_status","args":{"order_id":"4821"}}}]' } },
-  { id: 'gen1', name: 'generate_content', start: 60, end: 810, depth: 2, tone: 'model', attrs: { 'gen_ai.system': 'gcp.vertex.agent', 'server.address': 'us-central1-aiplatform.googleapis.com' } },
+  { id: 'llm1', name: 'generate_content', start: 40, end: 820, depth: 1, tone: 'model', attrs: { 'gen_ai.system': 'gcp.vertex.agent', 'server.address': 'us-central1-aiplatform.googleapis.com', 'gen_ai.request.model': 'gemini-3.8-flash', 'gen_ai.usage.input_tokens': '412', 'gen_ai.usage.output_tokens': '18', 'gen_ai.response.finish_reasons': 'STOP' }, content: { 'gen_ai.input.messages': '[{"role":"user","parts":[{"text":"¿Dónde está mi pedido 4821?"}]}]', 'gen_ai.output.messages': '[{"function_call":{"name":"get_order_status","args":{"order_id":"4821"}}}]' } },
   { id: 'tool', name: 'execute_tool get_order_status', start: 830, end: 905, depth: 1, tone: 'tool', attrs: { 'gen_ai.tool.name': 'get_order_status', 'gen_ai.tool.call.id': 'call_1' }, content: { 'gen_ai.tool.call.arguments': '{"order_id":"4821"}', 'gen_ai.tool.call.result': '{"status":"success","state":"en_ruta","tracking":"AX-88213-CL",…}' } },
-  { id: 'llm2', name: 'call_llm', start: 910, end: 1760, depth: 1, tone: 'model', attrs: { 'gen_ai.request.model': 'gemini-3.8-flash', 'gen_ai.usage.input_tokens': '498', 'gen_ai.usage.output_tokens': '61', 'gen_ai.response.finish_reasons': 'STOP' }, content: { 'gen_ai.output.messages': '[{"text":"Tu pedido 4821 (Zapatillas trekking…) va en ruta con AndesExpress…"}]' } },
-  { id: 'gen2', name: 'generate_content', start: 930, end: 1750, depth: 2, tone: 'model', attrs: { 'gen_ai.system': 'gcp.vertex.agent' } },
+  { id: 'llm2', name: 'generate_content', start: 910, end: 1760, depth: 1, tone: 'model', attrs: { 'gen_ai.system': 'gcp.vertex.agent', 'gen_ai.request.model': 'gemini-3.8-flash', 'gen_ai.usage.input_tokens': '498', 'gen_ai.usage.output_tokens': '61', 'gen_ai.response.finish_reasons': 'STOP' }, content: { 'gen_ai.output.messages': '[{"text":"Tu pedido 4821 (Zapatillas trekking…) va en ruta con AndesExpress…"}]' } },
 ]
 
 export const TRACE_ENABLE = `# 1) Al desplegar en Agent Runtime: exporta trazas a Cloud Trace
@@ -185,6 +185,10 @@ adk deploy agent_engine --project=$GOOGLE_CLOUD_PROJECT --region=$GOOGLE_CLOUD_L
 
 # 2) Con el SDK (AdkApp)
 app = agent_engines.AdkApp(agent=root_agent, enable_tracing=True)
+
+# Desde ADK 2.13 el esquema por defecto es OpenTelemetry GenAI v2 (sin el span call_llm).
+# Si tus tableros todavía filtran por call_llm, vuelve al esquema anterior con:
+#   ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_36
 
 # 3) En tu propio runtime (Cloud Run, GKE)
 from google.adk.telemetry import google_cloud

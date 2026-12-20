@@ -202,7 +202,8 @@ export const ROLES: RoleOpt[] = [
   { id: 'secret', label: 'roles/secretmanager.secretAccessor sobre erp-db-password', grants: ['secret'] },
   { id: 'invoker', label: 'roles/run.invoker sobre el servicio toolbox', grants: ['toolbox'] },
   { id: 'bq', label: 'roles/bigquery.dataViewer + jobUser sobre andes_analytics', grants: ['bq'] },
-  { id: 'aiuser', label: 'roles/aiplatform.user en el proyecto (NO)', grants: ['gemini', 'sessions', 'allagents', 'deploy'], risky: true },
+  // Desde el 7-dic-2026 roles/aiplatform.user ya no incluye los permisos de Sessions ni de Memory Bank.
+  { id: 'aiuser', label: 'roles/aiplatform.user en el proyecto (NO)', grants: ['gemini', 'allagents', 'deploy'], risky: true },
   { id: 'editor', label: 'roles/editor en el proyecto (NO)', grants: ['gemini', 'sessions', 'apis', 'secret', 'toolbox', 'bq', 'allagents', 'deploy', 'allsecrets', 'storage'], risky: true },
 ]
 

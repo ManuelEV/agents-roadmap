@@ -5,8 +5,68 @@ import { Callout, DetailDock, DocLink, KeyIdeas, Lab, Pill, Section, Sources, Te
 import { FlowDiagram, type FlowEdge, type FlowNode } from '@/components/Flow'
 import { Narration, PlayerBar, type StepInfo } from '@/components/Player'
 import { usePlayer } from '@/lib/hooks'
-import { COMPONENTS, PILLARS, RENAMES, componentsOf, type PlatformComponent } from '@/sim/google/platform'
+import { COMPONENTS as BASE_COMPONENTS, PILLARS, RENAMES, type PillarId, type PlatformComponent } from '@/sim/google/platform'
 import './lesson.css'
+
+/* Lo que cambió en el mapa entre el 13-nov y el 20-dic-2026 (release notes de la plataforma, changelog de ADK y de Agents CLI).
+   Se aplica sobre el catálogo compartido para que las fichas de esta lección digan lo vigente. */
+const RN = 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes'
+const PATCH: Record<string, Partial<PlatformComponent>> = {
+  adk: {
+    oneLiner: 'Framework open source (Python, TypeScript, Go, Java, Kotlin) para programar agentes.',
+    detail:
+      'ADK 2.x ejecuta agentes, herramientas y funciones como nodos de un grafo (Workflow Runtime). Python va en la versión 2.17.1 (17-dic-2026) y requiere Python ≥ 3.11. Los workflows de grafo llegaron también a Kotlin (2.0.0, 7-dic-2026) y a Java (2.0.0, 14-dic-2026). Corre en tu laptop, en Cloud Run o en Agent Runtime.',
+  },
+  'agent-studio': {
+    detail:
+      'Útil para iterar un system prompt o comparar modelos lado a lado antes de llevarlo a código con ADK. La documentación empezó a llamarlo «Studio» a secas (visto el 20-dic-2026).',
+  },
+  'agent-gateway': {
+    detail:
+      'Deniega por defecto; inspecciona JSON-RPC de MCP para aplicar políticas por herramienta; aplica Model Armor en ida y vuelta. Administrado en Agent Runtime y Gemini Enterprise. En GKE está en Preview (12-nov-2026) y en Cloud Run la entrada por un Application Load Balancer regional también (7-dic-2026), ambos solo en europe-west1 y us-central1. Cross-cloud sigue en Limited Preview.',
+  },
+  evaluation: {
+    detail:
+      'Casos en *.evalset.json; criterios en test_config.json; cada caso se puede correr varias veces para medir varianza (pass@k y pass^k desde ADK 2.15). La plataforma sumó en Preview (15-dic-2026) la evaluación de tareas multi-paso en sandboxes Harbor.',
+  },
+  observability: {
+    oneLiner: 'Trazas OpenTelemetry (invoke_agent, generate_content, execute_tool) en Cloud Trace, logs y métricas.',
+  },
+  'agents-cli': {
+    oneLiner: 'CLI que encadena scaffold → eval → deploy → publish y trae skills para asistentes de código.',
+    detail:
+      'uvx google-agents-cli setup. Estable 1.18.1 (18-dic-2026): la guía ya no lo marca como preview. Hay una 2.0 alpha con Agent Command Center (agents-cli ui) que cambia flags. Windows solo vía WSL 2. Complementa a la CLI de ADK, no la reemplaza.',
+  },
+}
+const EXTRA: PlatformComponent[] = [
+  {
+    id: 'governance-policies',
+    name: 'Governance Policies',
+    pillar: 'govern',
+    tone: 'guard',
+    oneLiner: 'Políticas de gobierno: Content Protection y gobierno semántico (reglas en lenguaje natural).',
+    detail:
+      'Las semantic governance policies son GA desde el 11-dic-2026: restricciones en lenguaje natural sobre agentes y llamadas a herramientas, aplicadas por un motor de políticas cuyo uso activo se factura desde esa fecha. Cada política admite modo de prueba (dryRun). En Preview: reglas CEL deterministas sobre los argumentos de una tool MCP (18-dic) y presupuestos de tokens en Agent Gateway (8-dic).',
+    lesson: 'seguridad',
+    docs: RN,
+  },
+]
+const COMPONENTS: PlatformComponent[] = [...BASE_COMPONENTS.map((c) => ({ ...c, ...PATCH[c.id] })), ...EXTRA]
+const componentsOf = (p: PillarId) => COMPONENTS.filter((c) => c.pillar === p)
+
+/* Novedades del periodo, con la lección donde se trabajan. */
+const NEWS: { date: string; what: string; lesson?: string }[] = [
+  { date: '12-nov / 7-dic', what: 'Agent Gateway sale de "próximamente" fuera de Agent Runtime: GKE en Preview y, en Cloud Run, entrada por Application Load Balancer regional en Preview (europe-west1 y us-central1).', lesson: 'seguridad' },
+  { date: '13-nov', what: '3-legged OAuth para agentes A2A en Gemini Enterprise pasa a GA: el agente actúa como el usuario y Agent Identity auth manager guarda las credenciales.', lesson: 'gemini-enterprise' },
+  { date: '18-nov', what: 'Gemini 4 Neon (GA): frontier para flujos agénticos largos, US$ 3 / 15 por 1M de tokens.', lesson: 'modelos' },
+  { date: '7-dic', what: 'Cambio que rompe en IAM: roles/aiplatform.user ya no incluye permisos de Sessions ni de Memory Bank. Hay roles dedicados (sessionUser, memoryUser…).', lesson: 'preparar' },
+  { date: '7-dic / 14-dic', what: 'ADK Kotlin 2.0 y ADK Java 2.0: los workflows de grafo ya están en los cinco SDK (Python, TypeScript, Go, Java, Kotlin).' },
+  { date: '11-dic', what: 'Semantic governance policies GA y facturadas. Verify AI, GA por lista de acceso (9-dic).', lesson: 'seguridad' },
+  { date: '15-dic', what: 'La Gemini API depreca gemini-4-argon (enruta a Carbon); la plataforma cloud lo sigue listando GA. Sale gemini-decision-2 para la Decisions API. Evaluación en sandboxes Harbor (Preview).', lesson: 'modelos' },
+  { date: '16-dic', what: 'gemini-live-1 (voz en tiempo real) pasa a GA.', lesson: 'modelos' },
+  { date: '18-dic', what: 'Gemini Helium (GA), sucesor de Hydrogen al mismo precio. Agents CLI 2.0 alpha con Agent Command Center. MCP Toolbox v1.21.0, sin cambios en tools.yaml.', lesson: 'modelos' },
+  { date: '31-dic', what: 'Cierra Jules (el 11-nov fue el último día para terminar sesiones; desde entonces está en solo lectura). El sucesor que señala Google es Antigravity, que usa Neon por defecto desde el 18-nov.' },
+]
 
 /* ------------------------------------------------------------------------ */
 /* Lab 1 · Mapa de pilares                                                   */
@@ -103,7 +163,7 @@ const PATH: (StepInfo & { flows: string[]; active?: string[] })[] = [
   },
   {
     title: 'ADK consulta Memory Bank y llama a Gemini',
-    body: 'Antes de llamar al modelo, el agente recupera memorias del usuario (preferencias, pedidos recientes). Luego envía instrucción + historial + declaraciones de herramientas a Gemini (p. ej. gemini-4-hydrogen).',
+    body: 'Antes de llamar al modelo, el agente recupera memorias del usuario (preferencias, pedidos recientes). Luego envía instrucción + historial + declaraciones de herramientas a Gemini (p. ej. gemini-4-hydrogen o su sucesor gemini-helium).',
     flows: ['rt>mem', 'rt>gem'],
   },
   {
@@ -113,7 +173,7 @@ const PATH: (StepInfo & { flows: string[]; active?: string[] })[] = [
   },
   {
     title: 'El resultado vuelve al modelo y sale la respuesta',
-    body: 'ADK agrega el function_response al contexto, Gemini redacta "Tu pedido va en ruta, llega el 14…", Model Armor revisa la respuesta y Gemini Enterprise se la muestra a Camila. La traza completa (invoke_agent → call_llm → execute_tool) queda en Cloud Trace.',
+    body: 'ADK agrega el function_response al contexto, Gemini redacta "Tu pedido va en ruta, llega el 14…", Model Armor revisa la respuesta y Gemini Enterprise se la muestra a Camila. La traza completa (invoke_agent → generate_content → execute_tool) queda en Cloud Trace.',
     flows: ['db>tb', 'tb>rt', 'rt>gem', 'rt>tr'],
   },
   {
@@ -218,7 +278,7 @@ export default function Lesson() {
           evaluar y observar. Aparte está <strong>Gemini Enterprise</strong>, la aplicación donde los empleados chatean y descubren agentes.
         </p>
         <p>
-          Este tutorial recorre exactamente ese camino: programas con <Term tip="Agent Development Kit: framework open source de Google para agentes (Python, TypeScript, Go, Java).">ADK</Term>,
+          Este tutorial recorre exactamente ese camino: programas con <Term tip="Agent Development Kit: framework open source de Google para agentes (Python, TypeScript, Go, Java, Kotlin).">ADK</Term>,
           despliegas en <Term tip="Hosting administrado para agentes; antes se llamaba Vertex AI Agent Engine.">Agent Runtime</Term>, gobiernas con Model Armor e
           identidades propias, evalúas con <code>adk eval</code> y publicas en Gemini Enterprise. Haz clic en cada pieza para ubicarla.
         </p>
@@ -233,8 +293,9 @@ export default function Lesson() {
         </p>
         <PathLab />
         <Callout tone="info" title="Simplificación">
-          En Agent Runtime el gateway es administrado y transparente; en Cloud Run o GKE todavía está "próximamente" (nov-2026) y lo reemplazas con
-          Model Armor desde ADK. Agent Registry, Cloud Logging y la autenticación de Camila no aparecen en el diagrama para no saturarlo.
+          En Agent Runtime el gateway es administrado y transparente. En GKE y en Cloud Run (entrada por un Application Load Balancer regional) está
+          en Preview desde nov/dic-2026, solo en <code>europe-west1</code> y <code>us-central1</code>; fuera de eso lo reemplazas con Model Armor
+          desde ADK. Agent Registry, Cloud Logging y la autenticación de Camila no aparecen en el diagrama para no saturarlo.
         </Callout>
       </Section>
 
@@ -269,6 +330,12 @@ export default function Lesson() {
           </table>
         </div>
         <RenameQuiz />
+        <Callout tone="info" title="Otro cambio de nombre en curso (visto el 20-dic-2026)">
+          La documentación empezó a decir <strong>«Gemini platform»</strong> donde antes decía Gemini Enterprise Agent Platform, «Studio» en vez de
+          Agent Studio y «Gemini platform API» para <code>aiplatform.googleapis.com</code> (el endpoint no cambió). No hay anuncio formal de renombre:
+          las release notes mezclan ambos nombres, la página de precios conserva la URL anterior y los roles IAM siguen llamándose «Agent Platform
+          User». Este tutorial mantiene el nombre anunciado en abril de 2026 hasta que Google lo confirme.
+        </Callout>
       </Section>
 
       <Section n={4} title="¿Qué uso para qué?">
@@ -281,6 +348,35 @@ export default function Lesson() {
           ADK, MCP Toolbox for Databases, el protocolo A2A y Agents CLI son open source: corren en tu laptop, en otra nube o en on-prem. Lo que es
           exclusivo de Google es el hosting (Agent Runtime), Sessions/Memory Bank, Model Armor, Agent Identity/Gateway/Registry y Gemini Enterprise.
         </Callout>
+      </Section>
+
+      <Section n={5} title="Novedades de noviembre y diciembre de 2026">
+        <p>
+          El mapa se mueve rápido. Esto es lo que cambió entre el 13-nov y el 20-dic-2026 y que afecta cómo construyes o gobiernas un agente, con la
+          lección donde lo vas a encontrar. No hubo un evento con anuncios: todo salió por release notes y publicaciones sueltas.
+        </p>
+        <div className="table-wrap">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Fecha (2026)</th>
+                <th>Qué cambió</th>
+                <th>Dónde</th>
+              </tr>
+            </thead>
+            <tbody>
+              {NEWS.map((n) => (
+                <tr key={n.date + n.what.slice(0, 12)}>
+                  <td className="mono small" style={{ whiteSpace: 'nowrap' }}>
+                    {n.date}
+                  </td>
+                  <td>{n.what}</td>
+                  <td>{n.lesson ? <Link to={`/google/${n.lesson}`}>{n.lesson}</Link> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Section>
 
       <KeyIdeas
@@ -307,6 +403,13 @@ export default function Lesson() {
           { label: 'Agent Registry · overview', href: 'https://docs.cloud.google.com/agent-registry/overview' },
           { label: 'Registrar agentes ADK en Gemini Enterprise', href: 'https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-adk-agent' },
           { label: 'ADK · documentación', href: 'https://adk.dev/' },
+          { label: 'Release notes de la plataforma (Agent Gateway, IAM, gobierno semántico)', href: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes' },
+          { label: 'Release notes de Gemini Enterprise', href: 'https://docs.cloud.google.com/gemini/enterprise/docs/release-notes' },
+          { label: 'Gemini API · changelog (modelos nuevos y deprecaciones)', href: 'https://aistudio.google.com/docs/changelog' },
+          { label: 'ADK Java 2.0.0', href: 'https://github.com/google/adk-java/releases/tag/v2.0.0' },
+          { label: 'ADK Kotlin 2.0.0', href: 'https://github.com/google/adk-kotlin/releases/tag/v2.0.0' },
+          { label: 'Agents CLI · releases', href: 'https://github.com/google/agents-cli/releases' },
+          { label: 'Jules · changelog (aviso de cierre)', href: 'https://jules.google/docs/changelog' },
           { label: 'Arquitectura de referencia: agente ADK en Cloud Run', href: 'https://docs.cloud.google.com/architecture/single-agent-ai-system-adk-cloud-run' },
         ]}
       />
